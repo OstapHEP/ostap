@@ -5,6 +5,8 @@
 // ============================================================================
 #include <cmath>
 #include <climits>
+#include <unordered_map>
+#include <array> 
 // ============================================================================
 // Ostap
 // ============================================================================
@@ -14,6 +16,7 @@
 #include "Ostap/SymmetricMatrixTypes.h"
 #include "Ostap/GenericMatrixTypes.h"
 #include "Ostap/MoreMath.h"
+#include "Ostap/Hash.h"
 // ============================================================================
 // ROOT
 // ============================================================================
@@ -22,6 +25,8 @@
 // Local
 // ============================================================================
 #include "local_math.h"
+#include "local_hash.h"   // hash_combine
+#include "syncedcache.h"  // the cache
 // ============================================================================
 /** @file 
  *  Implementation file for functions from the file Ostap/Kinematics.h
@@ -1104,9 +1109,9 @@ double Ostap::Kinematics::phasespace3s
   
   static constexpr long double s_norm = 0.25L * s_pi2 ;
 
-  const double xm1 = std::max ( 0.0 , m1 ) ;
-  const double xm2 = std::max ( 0.0 , m2 ) ;
-  const double xm3 = std::max ( 0.0 , m3 ) ;
+  const double xm1 = m1 <= 0 || s_zero ( m1 ) ? 0.0 : m1 ;
+  const double xm2 = m2 <= 0 || s_zero ( m2 ) ? 0.0 : m2 ;
+  const double xm3 = m3 <= 0 || s_zero ( m3 ) ? 0.0 : m3 ;
 
   if ( x <= xm1 + xm2 + xm3 ) { return 0.0 ; }
 
@@ -1133,6 +1138,22 @@ double Ostap::Kinematics::phasespace3s
     if ( xm1 < mmax ) { return phasespace3 ( x , xm2 , xm3 ) ; }
     if ( xm2 < mmax ) { return phasespace3 ( x , xm1 , xm3 ) ; }
     if ( xm3 < mmax ) { return phasespace3 ( x , xm1 , xm2 ) ; }
+  }
+  
+  // =========================================================================
+  typedef std::array<double,4>          KEY   ;
+  typedef double                        VALUE ;
+  typedef std::unordered_map<KEY,VALUE> MAP   ;
+  typedef SyncedCache<MAP>              CACHE ;
+  // =========================================================================
+  static CACHE s_CACHE {} ; 
+  static const std::size_t s_MAX_CACHE { 10000 } ;
+  //
+  const KEY key { x, xm1 , xm2 , xm3 } ;
+  { // (1) check a value already calculated
+    CACHE::Lock lock { s_CACHE.mutex () } ;
+    auto it = s_CACHE->find ( key ) ;
+    if ( s_CACHE->end () != it ) { return it->second ; }   // RETURN
   }
 
   const long double l_x  = static_cast<long double> ( x   ) ;
@@ -1200,7 +1221,17 @@ double Ostap::Kinematics::phasespace3s
                                   + kz_over_sin2 ( sin_phi2 , cos_phi2 )
                                   + kz_over_sin2 ( sin_phi3 , cos_phi3 ) ) ;
 
-  return static_cast<double>( 0.5L * s_norm * ( term_E + term_Z ) / p2 ) ;
+  
+  const double result = static_cast<double>( 0.5L * s_norm * ( term_E + term_Z ) / p2 ) ;
+
+  { // add calculated value into the cache
+    CACHE::Lock lock { s_CACHE.mutex () } ;
+    if ( s_MAX_CACHE < s_CACHE->size() ) { s_CACHE->clear() ; }
+    s_CACHE->insert ( std::make_pair ( key , result ) ) ;
+  }
+  //
+
+  return result ;
 }
 // ============================================================================
 /*  three-body phase space, analytic non-symmetric expression via 
@@ -1220,9 +1251,9 @@ double Ostap::Kinematics::phasespace3a
   //
   static const double s_norm = 0.25 * s_pi2  ;
   //
-  const double xm1 = std::max ( 0.0 , m1 ) ;
-  const double xm2 = std::max ( 0.0 , m2 ) ;
-  const double xm3 = std::max ( 0.0 , m3 ) ;
+  const double xm1 = m1 <= 0 || s_zero ( m1 ) ? 0.0 : m1 ;
+  const double xm2 = m2 <= 0 || s_zero ( m2 ) ? 0.0 : m2 ;
+  const double xm3 = m3 <= 0 || s_zero ( m3 ) ? 0.0 : m3 ;
   //
   if ( x <= xm1 + xm2 + xm3 ) { return 0 ; }
   //
@@ -1245,6 +1276,22 @@ double Ostap::Kinematics::phasespace3a
     //
   }
   //
+  // =========================================================================
+  typedef std::array<double,4>          KEY   ;
+  typedef double                        VALUE ;
+  typedef std::unordered_map<KEY,VALUE> MAP   ;
+  typedef SyncedCache<MAP>              CACHE ;
+  // =========================================================================
+  static CACHE s_CACHE {} ; 
+  static const std::size_t s_MAX_CACHE { 10000 } ;
+  //
+  const KEY key { x, xm1 , xm2 , xm3 } ;
+  { // (1) check a value already calculated
+    CACHE::Lock lock { s_CACHE.mutex () } ;
+    auto it = s_CACHE->find ( key ) ;
+    if ( s_CACHE->end () != it ) { return it->second ; }   // RETURN
+  }
+
   const long double M     = x     ;
   const long double p     = M     ;
   const long double p2    = p * p ;
@@ -1293,10 +1340,18 @@ double Ostap::Kinematics::phasespace3a
   const double PImK1 = Ostap::Math::elliptic_PImK ( alpha1_sq , k ) ;
   const double PImK2 = Ostap::Math::elliptic_PImK ( alpha2_sq , k ) ;
   //
-  return s_norm * ( E * E_factor                                   + 
+  const double result = s_norm * ( E * E_factor                    + 
                     K * ( K_factor     + Pi1_factor + Pi2_factor ) +
                     PImK1 * Pi1_factor + 
                     PImK2 * Pi2_factor )  / ( sqrt_Qp * p2 ) ;
+
+  { // add calculated value into the cache
+    CACHE::Lock lock { s_CACHE.mutex () } ;
+    if ( s_MAX_CACHE < s_CACHE->size() ) { s_CACHE->clear() ; }
+    s_CACHE->insert ( std::make_pair ( key , result ) ) ;
+  }
+  //
+  return result ;
 }
 // ============================================================================
 

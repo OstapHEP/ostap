@@ -27,7 +27,7 @@ namespace std
     }
   } ;
   // ==========================================================================
-  template <typename T, int N>
+  template <typename T, std::size_t N>
   struct hash<T(&)[N]> 
   {
     inline size_t operator() ( const T(&s)[N] ) const 
@@ -37,7 +37,7 @@ namespace std
     }
   } ;
   // ==========================================================================
-  template <typename T, int N>
+  template <typename T, std::size_t N>
   struct hash<const T(&)[N]> 
   {
     inline size_t operator() ( const T(&s)[N] ) const 
@@ -69,6 +69,16 @@ namespace std
     }
     // =======================================================================
   }; 
+  // =========================================================================
+  template <typename T, std::size_t N>
+  struct hash<std::array<T, N>>
+  {
+    std::size_t operator() ( const std::array<T, N>& a ) const noexcept
+    {
+      using Ostap::Utils::hash_range ;
+      return hash_range ( a.begin () , a.end () ) ;
+    }
+  } ;
   // ==========================================================================
 } //
 // ============================================================================
