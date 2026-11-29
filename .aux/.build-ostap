@@ -316,7 +316,7 @@ fi
 if [ -n "${OSTAP_INSTALL}" ] && [ -d "${OSTAP_INSTALL}" ] && [ -w "${OSTAP_INSTALL}" ]; then
     ## OSTAP_INSTALL=$(canonical_path "${OSTAP_INSTALL}")
 
-    printf "%s [1/7] Clean OSTAP_INSTALL directory %s\n" "${prefix1}" "${OSTAP_INSTALL}"
+    printf "%s [1/6] Clean OSTAP_INSTALL directory %s\n" "${prefix1}" "${OSTAP_INSTALL}"
     
     ( cd "${OSTAP_INSTALL}" && \
       rm -rf .footprints .ostap.build .ostaprc .rootlogon.C cmake examples include lib scripts thisostap.sh packages )

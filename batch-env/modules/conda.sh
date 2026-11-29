@@ -70,7 +70,7 @@ conda_bootstrap_base() {
 
   prefix="${BATCH_TMP_DIR:?batch_tmp_init has not been called}/conda"
   pkgs_dir=$(batch_make_dir "conda_pkgs")
-  condarc="${BATCH_TMP_DIR}/condarc"
+  condarc="${BATCH_TMP_DIR}/.condarc"
   url=$(conda_arch_url)
   installer="${BATCH_TMP_DIR}/miniconda.sh"
 
@@ -86,8 +86,7 @@ conda_bootstrap_base() {
   bash "$installer" -b -p "$prefix" >/dev/null
   rm -f "$installer"
 
-
-# Initialize Conda shell functions in the current non-interactive bash session.
+  # Initialize Conda shell functions in the current non-interactive bash session.
   # shellcheck disable=SC1091
   source "$prefix/etc/profile.d/conda.sh"
 
@@ -95,8 +94,8 @@ conda_bootstrap_base() {
   set +u 
   conda config --file "$condarc" --set auto_activate false
   conda config --file "$condarc" --remove-key channels >/dev/null 2>&1 || true
-  conda config --file "$condarc" --add channels conda-forge
   conda config --file "$condarc" --add channels conda-pypi
+  conda config --file "$condarc" --add channels conda-forge
   conda config --file "$condarc" --set channel_priority strict
   conda config --file "$condarc" --set plugins.conda_pypi_pip_warning false
   set -u 
@@ -113,14 +112,15 @@ conda_bootstrap_base() {
 }
 
 # ============================================================================
-# conda_install_tmp [env_name] [python_version] [extra_conda_pkgs...]
+# conda_install_tmp [env_name] [extra_conda_pkgs...]
 #
 # Installs Miniconda into BATCH_TMP_DIR and creates an environment from an
-# explicit Python version and optional package list.
+# optional environment name and package list (letting Conda/libmamba resolve
+# compatible Python and dependency versions automatically).
 #
 # Arguments:
-#   $1 - Name of the Conda environment to create (default: "workenv").
-#   $@ - Optional Conda packages to install (e.g., `libdb gdbm`).
+#   $1 - Name of the Conda environment to create (default: "batchenv").
+#   $@ - Optional Conda packages to install (e.g., `ostaphep`, `libdb`).
 # ============================================================================
 conda_install_tmp() {
   local env_name="${1:-batchenv}"
@@ -129,20 +129,14 @@ conda_install_tmp() {
   conda_bootstrap_base
 
   set +u
-  conda create -y -n "$env_name" "$@" >/dev/null
-  set -u 
-
-  set +u
-  conda activate "$env_name"
+  conda create -y -n "$env_name" "$@"
+  conda activate     "$env_name"
+  conda list      -n "$env_name"
   set -u
-
-  # Print a formatted table for a specific environment name or prefix path
-  set +u 
-  conda list -n "$env_name"
-  set -u 
 
   export BATCH_CONDA_ENV="$env_name"
 }
+
 
 # ============================================================================
 # conda_install_yml <yml_file> [env_name] [extra_conda_pkgs...]

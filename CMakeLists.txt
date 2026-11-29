@@ -253,10 +253,13 @@ endif ( )
 message ( "----> CMAKE-INSTALL-PREFIX       : " ${CMAKE_INSTALL_PREFIX} ) 
 message ( "----> CMAKE-GENERATOR            : " ${CMAKE_GENERATOR} ) 
 
+include(GNUInstallDirs)
+
 add_subdirectory(source)
 add_subdirectory(scripts)
 add_subdirectory(ostap)
 add_subdirectory(examples)
+## add_subdirectory(batch-env)
 ## add_subdirectory(docs)
 
 configure_file(${CMAKE_SOURCE_DIR}/CTestCustom.cmake ${CMAKE_BINARY_DIR})
@@ -267,12 +270,19 @@ set(LIBRARY_OUTPUT_PATH    "${CMAKE_BINARY_DIR}/lib")
 set(EXECUTABLE_OUTPUT_PATH "${CMAKE_BINARY_DIR}/bin")
 
 # ===============================================================================
+install(
+  DIRECTORY batch-env/
+  DESTINATION "${CMAKE_INSTALL_DATADIR}/ostap/batch-env"
+  FILES_MATCHING PATTERN "*.sh"
+)
+
+# ===============================================================================
 # build a CPack driven installer package
 # ===============================================================================
 
 include (InstallRequiredSystemLibraries)
 
-set (CPACK_PACKAGE_VENDOR              "Ostap team" )
+set (CPACK_PACKAGE_VENDOR              "Ostap Team" )
 set (CPACK_PACKAGE_CONTACT             "Ivan.Belyaev@cern.ch"                  ) 
 set (CPACK_OUTPUT_FILE_PREFIX          ${CMAKE_INSTALL_PREFIX}/packages        )
 set (CPACK_RESOURCE_FILE_LICENSE       "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE"   )

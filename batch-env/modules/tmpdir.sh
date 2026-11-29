@@ -67,7 +67,7 @@ tmp_trap_add() {
 # ============================================================================
 batch_tmp_init() {
   local base_dir
-  base_dir=$(mktemp -d -t "ostap-$(date '+%Y-%b-%d')-OSTAP-BATCH-XXXXXX")
+  base_dir=$(mktemp -d -t "ostap-$(LC_ALL=C date '+%Y-%b-%d')-OSTAP-BATCH-$$-XXXXXXXX")
   BATCH_TMP_DIRS+=("$base_dir")
   export BATCH_TMP_DIR="$base_dir"
 
@@ -121,6 +121,7 @@ batch_cleanup_all() {
     fi
   done
 }
+
 
 # ============================================================================
 ##                                                                     The END
