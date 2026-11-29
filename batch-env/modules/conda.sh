@@ -12,12 +12,12 @@
 # ==============================================================================
 set -euo pipefail
 
-# ------------------------------------------------------------------------------
+# ============================================================================
 # conda_arch_url
 #
 # Internal helper that detects the host OS and CPU architecture and prints the
 # matching official Miniconda3 installer download URL to stdout.
-# ------------------------------------------------------------------------------
+# ============================================================================
 conda_arch_url() {
   local os arch
   os=$(uname -s)
@@ -32,12 +32,12 @@ conda_arch_url() {
   esac
 }
 
-# ------------------------------------------------------------------------------
+# ============================================================================
 # conda_yml_name <yml_file>
 #
 # Internal helper that extracts a top-level `name:` value from a Conda YAML
 # file if present, stripping surrounding quotes and whitespace.
-# ------------------------------------------------------------------------------
+# ============================================================================
 conda_yml_name() {
   local yml_file="$1"
   awk '
@@ -54,13 +54,13 @@ conda_yml_name() {
   ' "$yml_file"
 }
 
-# ------------------------------------------------------------------------------
+# ============================================================================
 # conda_bootstrap_base
 #
 # Internal helper that clears inherited Conda variables, installs Miniconda into
 # ${BATCH_TMP_DIR}/conda with isolated .condarc and package cache, and loads
 # conda shell functions in the current session.
-# ------------------------------------------------------------------------------
+# ============================================================================
 conda_bootstrap_base() {
   local prefix pkgs_dir condarc url installer
 
@@ -83,7 +83,7 @@ conda_bootstrap_base() {
   # Do not pre-create `prefix`: Miniconda's installer fails if the target
   # directory already exists.
   curl -fsSL "$url" -o "$installer"
-  bash "$installer" -b -p "$prefix" >/dev/null
+  bash  "$installer" -b -p "$prefix" >/dev/null
   rm -f "$installer"
 
   # Initialize Conda shell functions in the current non-interactive bash session.
@@ -136,7 +136,6 @@ conda_install_tmp() {
 
   export BATCH_CONDA_ENV="$env_name"
 }
-
 
 # ============================================================================
 # conda_install_yml <yml_file> [env_name] [extra_conda_pkgs...]

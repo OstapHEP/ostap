@@ -41,8 +41,8 @@ dependencies:
   - catboost
   - lightgbm
   - sweetviz
-  - hep_ml
   - pytorch
+  - hep_ml
 
   # Parallelism and utilities
   - pathos
