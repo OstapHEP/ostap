@@ -2,16 +2,16 @@
 set -euo pipefail
 
 cat <<'EOF'
-╔═══════════════════════════════════════════════════════════════════╗
-║ OSTAP BATCH RUNNER                                                ║
-╠═══════════════════════════════════════════════════════════════════╣
-║ What it does:							    ║
-║  1. Download & source the driving batch script.                   ║
-║  2. Clone ostap from github                                       ║
-║  3. Build&install cloned version of ostap agains LCG/cvmfs-build  ║
-║  4. Make the actual processing                                    ║
-║  5. Run the final-cleanup                                         ║
-╚═══════════════════════════════════════════════════════════════════╝
+╔════════════════════════════════════════════════════════════════════╗
+║ OSTAP BATCH RUNNER                                                 ║
+╠════════════════════════════════════════════════════════════════════╣
+║ What it does:					        	     ║
+║  1. Download & source the driving batch script.                    ║
+║  2. Clone ostap from github                                        ║
+║  3. Build&install cloned version of ostap againtr LCG/cvmfs-build  ║
+║  4. Make the actual processing                                     ║
+║  5. Run the final-cleanup                                          ║
+╚════════════════════════════════════════════════════════════════════╝
 EOF
 
 # =============================================================================
