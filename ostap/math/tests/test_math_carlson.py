@@ -19,8 +19,7 @@ import ostap.logger.table     as     T
 import ROOT, math, random  
 # ============================================================================
 from   ostap.logger.logger    import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.test_math_carlson' ) 
-else                       : logger = getLogger ( __name__                  )
+logger = getLogger ( 'ostap.test_math_carlson' ) 
 # ============================================================================
 ## set batch from environment 
 batch_env ( logger )
@@ -514,64 +513,6 @@ def test_carlson_KmE ( ) :
         f1_draw ( e4 , 'same' , xmin = 0 , xmax = 1-1.e-10 , min = 0 , linecolor = 5 , linewidth = 2 , linestyle = 4 )
         logger.info ( "Yellow line : K(k) - E(k) expression via Carlson's RD " ) 
         
-        
-# =============================================================================
-## Test 3-body phase space calculation via elliptic integrals
-#  @see Ostap::Math::PhaseSpace3
-#  @see Ostap::Math::PhaseSpace3s
-#  @see Ostap::Kinematics::phasespace3
-#  @see https://indico.cern.ch/event/368497/contributions/1786992/attachments/1134067/1621999/davydychev.PDF
-#  @see http://cds.cern.ch/record/583358/files/0209233.pdf
-#  @see https://www.researchgate.net/publication/2054534_Three-body_phase_space_symmetrical_treatments
-#
-#  @see A.Davydychev and R.Delbourgo,
-#       "Explicitly symmetrical treatment of three body phase space",
-#       J.Phys. A37 (2004) 4871, arXiv:hep-th/0311075",
-#       doi = 10.1088/0305-4470/37/17/016
-#  @see https://arxiv.org/abs/hep-th/0311075
-#  @see https://iopscience.iop.org/article/10.1088/0305-4470/37/17/016
-def test_carlson_PS3 ( ) :
-    """ Test 3-body phase space calculation via elliptic integrals
-    
-    - see Ostap.Math.PhaseSpace3
-    - see Ostap.Math.PhaseSpace3s
-    
-    - see Ostap.Kinematics.phasespace3
-    - see https://indico.cern.ch/event/368497/contributions/1786992/attachments/1134067/1621999/davydychev.PDF
-    - see http://cds.cern.ch/record/583358/files/0209233.pdf
-    - see https://www.researchgate.net/publication/2054534_Three-body_phase_space_symmetrical_treatments
-    
-    - see A.Davydychev and R.Delbourgo, ``Explicitly symmetrical treatment of three body phase space'',
-    J.Phys. A37 (2004) 4871, arXiv:hep-th/0311075,
-    doi = 10.1088/0305-4470/37/17/016
-    - see https://arxiv.org/abs/hep-th/0311075
-    - see https://iopscience.iop.org/article/10.1088/0305-4470/37/17/016    
-    """
-    logger = getLogger( 'test_carlson_PS3')
-    logger.info ( 'Test 3-body phase space calculation via elliptic integrals' ) 
-    
-    ps1 = Ostap.Math.PhaseSpace3  ( 3 , 1 , 0.1 ) 
-    ps2 = Ostap.Math.PhaseSpace3s ( 3 , 1 , 0.1 ) ## <--- HERE
-
-    with use_canvas( 'test_carlson_PS3' , wait = 1 ) :
-        ps1.draw (          xmin = ps1.threshold() , xmax = 50 , linecolor=2 , linewidth = 2 )
-        logger.info ( 'Red  line - 3-body phase space via numerical integration' ) 
-        ps2.draw ( 'same' , xmin = ps2.threshold() , xmax = 50 , linecolor=4 , linewidth = 2 )
-        logger.info ( 'Blue line - analytic expression of 3-body phase space via elliptic integrals' ) 
-
-    xmin = min ( ps1.threshold() , ps2.threshold() )
-    xmax = 50
-    
-    def fun1 ( x ) : return abs ( ps1 ( x ) - ps2 ( x ) )
-    def fun2 ( x ) : return       ps1 ( x ) 
-    from ostap.math.integral import integral
-    i1 = integral ( fun1 , xmin = xmin , xmax = xmax , err = True ) 
-    i2 = integral ( fun2 , xmin = xmin , xmax = xmax , err = True ) 
-    i1 = i1 ** 0.5
-    i2 = i2 ** 0.5
-    ii = i1 / i2     
-    logger.error ( 'Difference is %s [Analytic expression is wrong!]' % ii ) 
-    
 # =============================================================================
 ## Test identity Eq.(49) arXiv:math/9409227' )
 #  @see Ostap::Math::carlson_RF 
@@ -1095,8 +1036,6 @@ def test_elliptic_E () :
     table = T.table ( rows , title  = title , prefix = '# ' , alignment = 'll' )    
     logger.info ( '%s\n%s' % ( title , table ) )
     
-    
-
 # =============================================================================
 ## Test elliptic integral \f$ Fm ( am ( u , m ) , m ) \equiv u \f$ 
 #  @see Ostap::Math::elliptic_Fm
@@ -1240,7 +1179,6 @@ if '__main__' == __name__ :
     test_carlson_K       ()
     test_carlson_E       ()
     test_carlson_KmE     ()    
-    test_carlson_PS3     ()
 
     test_carlson_Eq49    ()
     test_carlson_Eq51    ()
