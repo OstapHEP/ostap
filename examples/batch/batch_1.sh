@@ -11,8 +11,8 @@ cat <<'EOF'
 ║   3. Download, install and activate temporary (Mini)Conda in a temp dir.    ║
 ║   4. Add missing packages/ingredients to (Mini)Conda.                       ║
 ║   5. Build and installs the cloned Ostap against the Conda environment.     ║
-║   6. Run the actual batch processing.                                       ║
-║   7. Run final cleanup.                                                     ║
+║   6. Make the actual processing                                             ║
+║   7. Run the final cleanup.                                                 ║
 ╚═════════════════════════════════════════════════════════════════════════════╝
 EOF
 
@@ -26,7 +26,7 @@ fi
 # =============================================================================
 
 # =============================================================================
-## 1. get & source the driving script 
+## 1. Download & source the driving script 
 # =============================================================================
 project_repo="https://github.com/OstapHEP/ostap.git"
 project_ref="master"

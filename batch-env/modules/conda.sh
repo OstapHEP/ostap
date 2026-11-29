@@ -94,7 +94,7 @@ conda_bootstrap_base() {
   set +u 
   conda config --file "$condarc" --set auto_activate false
   conda config --file "$condarc" --remove-key channels >/dev/null 2>&1 || true
-  conda config --file "$condarc" --add channels conda-pypi
+  ## conda config --file "$condarc" --add channels conda-pypi
   conda config --file "$condarc" --add channels conda-forge
   conda config --file "$condarc" --set channel_priority strict
   conda config --file "$condarc" --set plugins.conda_pypi_pip_warning false

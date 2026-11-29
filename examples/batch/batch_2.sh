@@ -47,7 +47,7 @@ tmp_trap_add  'rm -rf -- "${base_tmp}"' EXIT
 # =============================================================================
 #  2. download, install & activate (mini)conda ostaphep environment into temporary directory
 # =============================================================================
-step "CONDA" conda_install_tmp "ostap-env" ostaphep root libdb gdbm 
+step "CONDA" conda_install_tmp "ostap-env" ostaphep root libdb 
 
 # =============================================================================
 #  3. add missing packages/ingredients to (mini)conda
