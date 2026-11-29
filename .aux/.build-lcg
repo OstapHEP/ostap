@@ -337,8 +337,7 @@ if ! command -v cmake >/dev/null 2>&1 || \
    ! cmake --version >/dev/null 2>&1; then
 
     printf "%s CMake components missing or broken. Fetching release tarball...\n" "${prefix_error}"
-    runtime_dir=$(mktemp -d --tmpdir ostap-$(date '+%Y%m%d')-OSTAP-CMAKE-XXXXXX)
- 
+    runtime_dir=$(mktemp -d --tmpdir "ostap-${USER:-$(id -un)}-$(LC_ALL=C date '+%Y-%b-%d')-OSTAP-CMAKE-$$-XXXXXXXX")
     (
         cd "${runtime_dir}" || exit 1
 

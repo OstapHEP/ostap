@@ -259,7 +259,7 @@ add_subdirectory(source)
 add_subdirectory(scripts)
 add_subdirectory(ostap)
 add_subdirectory(examples)
-## add_subdirectory(batch-env)
+add_subdirectory(batch-env)
 ## add_subdirectory(docs)
 
 configure_file(${CMAKE_SOURCE_DIR}/CTestCustom.cmake ${CMAKE_BINARY_DIR})
