@@ -8,7 +8,7 @@ cat <<'EOF'
 ║ What it does:					        	     ║
 ║  1. Download & source the driving batch script.                    ║
 ║  2. Clone ostap from github                                        ║
-║  3. Build&install cloned version of ostap againtr LCG/cvmfs-build  ║
+║  3. Build&install cloned version of ostap against LCG/cvmfs-build  ║
 ║  4. Make the actual processing                                     ║
 ║  5. Run the final-cleanup                                          ║
 ╚════════════════════════════════════════════════════════════════════╝
@@ -26,32 +26,32 @@ fi
 # =============================================================================
 ## 1. Download & source the driving script 
 # =============================================================================
-project_repo="https://github.com/OstapHEP/ostap.git"
-project_ref="master"
-base_tmp=$(mktemp -d -t "ostap-$(LC_ALL=C date '+%Y-%b-%d')-OSTAP-BATCH-GIT-$$-XXXXXXXX")
-clone_tmp="${base_tmp}/tmp"
-clean_env_dir="${base_tmp}/batch-env"
+# Resolve directory of this script, CWD, executable in PATH, or fallback to GitHub
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+batch_script=".ostap-batch-env.sh"
+batch_url="https://raw.githubusercontent.com/OstapHEP/ostap/refs/heads/master/batch-env/${batch_script}"
 
-mkdir -p "${clone_tmp}"
-git clone --depth 1 --filter=blob:none --sparse --branch "${project_ref}" "${project_repo}" "${clone_tmp}"
-git -C "${clone_tmp}" sparse-checkout set --cone batch-env
-
-mkdir -p "${clean_env_dir}"
-cp    -a "${clone_tmp}/batch-env/." "${clean_env_dir}/"
-rm   -rf "${clone_tmp}"
-
-source "${clean_env_dir}/batch.sh"
-
-tmp_trap_add  'rm -rf -- "${base_tmp}"' EXIT
+if   [[ -f "${script_dir}/${batch_script}" ]]; then
+  source "${script_dir}/${batch_script}"
+elif [[ -f "${PWD}/${batch_script}" ]]; then
+  source "${PWD}/${batch_script}"
+elif path_hit="$(command -v "$batch_script" 2>/dev/null)" && [[ -x "$path_hit" ]]; then
+  source "$path_hit"
+else
+  tmp_file="$(mktemp)"
+  curl -fsSL "$batch_url" -o "$tmp_file"
+  source "$tmp_file"
+  rm -f  "$tmp_file"
+fi
 
 # =============================================================================
-## 2. clone ostap from Github 
+## 2. Clone ostap from Github 
 # =============================================================================
 repo_dir=$(step "Git-CLONE" repo_clone "https://github.com/OstapHEP/ostap.git" "master" "ostap")
 OSTAP_SOURCE=${repo_dir}
 
 # =============================================================================
-#  3. build & install cloned version of ostap against (mini)conda environment
+#  3. Build & install cloned version of ostap against (mini)conda environment
 # =============================================================================
 
 OSTAP_BUILD="$(batch_make_dir BUILD)" 
@@ -63,13 +63,13 @@ source "${OSTAP_SOURCE}/.aux/.build-lcg" "${LCG}" "${PLATFORM}" "${OSTAP_SOURCE}
 step "Add PIP-stuff"   pip_install         terminaltables3 pragmastat cpufeature
 
 # =============================================================================
-#  4. the actual processing 
+#  4. The actual processing 
 # =============================================================================
 ostap -b
 check-dependencies 
 
 # =============================================================================
-#  5.  final-cleanup (automatic) 
+#  5. Final-cleanup (automatic) 
 # =============================================================================
 
 # =============================================================================

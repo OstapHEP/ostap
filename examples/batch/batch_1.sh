@@ -28,59 +28,58 @@ fi
 # =============================================================================
 ## 1. Download & source the driving script 
 # =============================================================================
-project_repo="https://github.com/OstapHEP/ostap.git"
-project_ref="master"
-base_tmp=$(mktemp -d -t "ostap-$(LC_ALL=C date '+%Y-%b-%d')-OSTAP-BATCH-GIT-$$-XXXXXXXX")
-clone_tmp="${base_tmp}/tmp"
-clean_env_dir="${base_tmp}/batch-env"
+# Resolve directory of this script, CWD, executable in PATH, or fallback to GitHub
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+batch_script=".ostap-batch-env.sh"
+batch_url="https://raw.githubusercontent.com/OstapHEP/ostap/refs/heads/master/batch-env/${batch_script}"
 
-mkdir -p "${clone_tmp}"
-git clone --depth 1 --filter=blob:none --sparse --branch "${project_ref}" "${project_repo}" "${clone_tmp}"
-git -C "${clone_tmp}" sparse-checkout set --cone batch-env
-
-mkdir -p "${clean_env_dir}"
-cp    -a "${clone_tmp}/batch-env/." "${clean_env_dir}/"
-rm   -rf "${clone_tmp}"
-
-source "${clean_env_dir}/batch.sh"
-
-tmp_trap_add  'rm -rf -- "${base_tmp}"' EXIT
+if   [[ -f "${script_dir}/${batch_script}" ]]; then
+  source "${script_dir}/${batch_script}"
+elif [[ -f "${PWD}/${batch_script}" ]]; then
+  source "${PWD}/${batch_script}"
+elif path_hit="$(command -v "$batch_script" 2>/dev/null)" && [[ -x "$path_hit" ]]; then
+  source "$path_hit"
+else
+  tmp_file="$(mktemp)"
+  curl -fsSL "$batch_url" -o "$tmp_file"
+  source "$tmp_file"
+  rm -f  "$tmp_file"
+fi
 
 # =============================================================================
-## 2. clone ostap from Github 
+## 2. Clone ostap from Github 
 # =============================================================================
 repo_dir=$(step "Git-CLONE" repo_clone "https://github.com/OstapHEP/ostap.git" "master" "ostap")
 OSTAP_SOURCE=${repo_dir}
 
 # =============================================================================
-#  3. download, install & activate (mini)conda environment into temporary directory
+#  3. Download, install & activate (mini)conda environment into temporary directory
 # =============================================================================
 step "CONDA" conda_install_yml "${OSTAP_SOURCE}/ostap-build-env.yml"
 
 # =============================================================================
-#  4. add missing packages/ingredients to (mini)conda
+#  4. Add missing packages/ingredients to (mini)conda
 # =============================================================================
 step "Add BerkeleyDB"  berkeleydb_install "${CONDA_PREFIX}"
 
 step "Add PIP-stuff"   pip_install         terminaltables3 pragmastat cpufeature
 
 # =============================================================================
-#  5. build & install cloned version of ostap against (mini)conda environment
+#  5. Build & install cloned version of ostap against (mini)conda environment
 # =============================================================================
 
 OSTAP_BUILD="$(batch_make_dir BUILD)" 
 OSTAP_INSTALL="$(batch_make_dir INSTALL)" 
 source "${OSTAP_SOURCE}/.aux/.build-ostap" "${OSTAP_SOURCE}" "${OSTAP_INSTALL}" "${OSTAP_BUILD}"
 
-
 # =============================================================================
-#  6. the actual processing 
+#  6. The actual processing 
 # =============================================================================
 ostap -b
 check-dependencies 
 
 # =============================================================================
-#  7.  final-cleanup (automatic) 
+#  7. Final-cleanup (automatic) 
 # =============================================================================
 
 # =============================================================================
