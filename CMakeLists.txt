@@ -270,13 +270,6 @@ set(LIBRARY_OUTPUT_PATH    "${CMAKE_BINARY_DIR}/lib")
 set(EXECUTABLE_OUTPUT_PATH "${CMAKE_BINARY_DIR}/bin")
 
 # ===============================================================================
-install(
-  DIRECTORY batch-env/
-  DESTINATION "${CMAKE_INSTALL_DATADIR}/ostap/batch-env"
-  FILES_MATCHING PATTERN "*.sh"
-)
-
-# ===============================================================================
 # build a CPack driven installer package
 # ===============================================================================
 
