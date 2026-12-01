@@ -9,6 +9,7 @@
 #include <cmath>
 #include <array>
 #include <limits>
+#include <cstdint>
 #include <type_traits>
 // ============================================================================
 // Ostap
@@ -69,9 +70,9 @@ namespace  Ostap
     public:
       // ======================================================================
       /// # entries
-      typedef unsigned long long size_type ;
+      typedef std::uintmax_t size_type ;
       /// data type 
-      typedef long double        data_type ;
+      typedef long double    data_type ;
       // ======================================================================
     public:
       // ======================================================================

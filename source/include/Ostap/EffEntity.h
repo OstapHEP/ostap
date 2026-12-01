@@ -8,6 +8,7 @@
 // ============================================================================
 #include <utility>
 #include <iosfwd>
+#include <cstdint>
 // ============================================================================
 // Ostap
 // ============================================================================
@@ -24,7 +25,7 @@ namespace Ostap
   public:
     // ======================================================================
     /// the  content type: Number of entries  
-    typedef unsigned long long       size_type ;
+    typedef  std::uintmax_t          size_type ;
     /// interval type
     typedef std::pair<double,double> Interval  ; 
     // ======================================================================
@@ -46,6 +47,10 @@ namespace Ostap
     inline size_type rejected () const { return m_rejected ; }
     /// total numebr of events: accepted + rejected 
     inline size_type total    () const { return m_accepted + m_rejected ; }    
+    // ======================================================================
+    /// empty counter? No entries 
+    inline bool      empty    () const
+    { return 0 == m_accepted && 0 == m_rejected ; }
     // ======================================================================
   public: // the main method 
     // ======================================================================

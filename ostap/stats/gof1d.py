@@ -695,7 +695,7 @@ class GoF1DToys(GoF1D) :
     """ Check Goodness-of-fit with toys (1D-case) 
     """
     ## result of GoF-toys 
-    Result = namedtuple ( 'Result' , 'tvalue counter pvalue nsigma' )
+    Result = namedtuple ( 'Result' , 'tvalue tcounter ecdf pvalue nsigma' )
     # =========================================================================
     ## Initialize GoF1D toys object :
     #  @code
@@ -1001,19 +1001,20 @@ class GoF1DToys(GoF1D) :
         if not label in self.ecdfs      : return None
         if not label in self.counters   : return None
         ##
-        tvalue  = self.estimators   [ label ]
-        ecdf    = self.ecdfs        [ label ] 
-        counter = self.counters     [ label ] 
+        tvalue   = self.estimators   [ label ]
+        ecdf     = self.ecdfs        [ label ] 
+        tcounter = self.counters     [ label ] 
         ##
         pvalue = ecdf. estimate ( tvalue  ) ## estimate the p-value
         #
         pv     = clip_pvalue    ( pvalue , 0.5 ) 
         nsigma = significance   ( pv ) ## convert  it to significace
 
-        return self.Result ( tvalue  ,
-                             counter ,
-                             pvalue  ,
-                             nsigma  )
+        return self.Result ( tvalue    ,
+                             tcounter  ,
+                             ecdf      , 
+                             pvalue    ,
+                             nsigma    )
     
     # =========================================================================
     ## format a row in the summary table
@@ -1025,11 +1026,12 @@ class GoF1DToys(GoF1D) :
         """ Format a row in the sumamry table
         """
         
-        tvalue  = result.tvalue 
-        counter = result.counter 
-        pvalue  = result.pvalue
-
-        header , row = format_row ( tvalue  = tvalue  , pvalue  = pvalue , counter = counter )
+        tvalue   = result.tvalue 
+        tcounter = result.tcounter 
+        pvalue   = result.pvalue
+        ecdf     = result.ecdf
+        
+        header , row = format_row ( tvalue  = tvalue  , pvalue  = pvalue , tcounter = tcounter , ecdf = ecdf )
         
         row =  ( what , ) + row
         

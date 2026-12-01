@@ -389,23 +389,26 @@ class GoF(AGoF,Config) :
 
     # =========================================================================
     ## Get results in a form of the table 
-    def report ( self           ,
-                 tvalue  = None ,
-                 pvalue  = None ,
-                 ecdf    = None ,
-                 counter = None ,
-                 title   = ''   ,
-                 prefix  = ''   ,
-                 style   = None ) :
+    def report ( self            ,
+                 tvalue   = None ,
+                 pvalue   = None ,
+                 ecdf     = None ,
+                 pcounter = None ,
+                 tcounter = None ,
+                 title    = ''   ,
+                 prefix   = ''   ,
+                 style    = None ) :
         """ Get results in a for of the table 
         """
-        return self.gof.report ( tvalue  = tvalue  , 
-                                 pvalue  = pvalue  , 
-                                 ecdf    = ecdf    , 
-                                 counter = counter , 
-                                 title   = title  if title else '%s GoF-report' % typename ( self ) , 
-                                 prefix  = prefix  ,
-                                 style   = style   )
+        title    = title  if title else '%s %s GoF-report' % ( self.symbol , self.method )  
+        return self.gof.report ( tvalue   = tvalue   , 
+                                 pvalue   = pvalue   , 
+                                 ecdf     = ecdf     , 
+                                 pcounter = pcounter , 
+                                 tcounter = tcounter , 
+                                 title    = title    , 
+                                 prefix   = prefix   ,
+                                 style    = style    )
     
     # ========================================================================
     ## Get results in form of the row in the table
@@ -417,7 +420,8 @@ class GoF(AGoF,Config) :
                   tvalue    = None ,
                   pvalue    = None ,
                   ecdf      = None ,
-                  counter   = None ,
+                  pcounter  = None ,
+                  tcounter  = None ,
                   precision = 4    ,
                   width     = 6    ) :         
         """ Get results in form of the table 
@@ -427,7 +431,8 @@ class GoF(AGoF,Config) :
         return self.gof.the_row ( tvalue    = tvalue    ,
                                   pvalue    = pvalue    , 
                                   ecdf      = ecdf      ,
-                                  counter   = counter   ,
+                                  pcounter  = pcounter  ,
+                                  tcounter  = tcounter  ,
                                   precision = precision ,
                                   width     = width     )
     
@@ -781,7 +786,8 @@ class NLL(AGoF,Config) :
         self.__nToys     = nToys 
         self.__fitresult = fitresult 
         self.__ecdf      = None
-        self.__counter   = None
+        self.__pcounter  = None
+        self.__tcounter  = None
         self.__tvalue    = None
         self.__pvalue    = None
 
@@ -835,17 +841,18 @@ class NLL(AGoF,Config) :
     def __getstate__ ( self ) :
         """ Serialize the object
         """
-        return { 'sample'    : self.sample    ,
-                 'parallel'  : self.parallel  ,
-                 'silent'    : self.silent    ,
-                 'progress'  : self.progress  ,
-                 'fitconf'   : self.fitconf   ,
-                 'fitresult' : self.fitresult ,
-                 'nToys'     : self.nToys     ,
-                 'ecdf'      : self.ecdf      ,
-                 'tvalue'    : self.__tvalue  , 
-                 'pvalue'    : self.__pvalue  ,
-                 'counter'   : self.__counter }
+        return { 'sample'    : self.sample     ,
+                 'parallel'  : self.parallel   ,
+                 'silent'    : self.silent     ,
+                 'progress'  : self.progress   ,
+                 'fitconf'   : self.fitconf    ,
+                 'fitresult' : self.fitresult  ,
+                 'nToys'     : self.nToys      ,
+                 'ecdf'      : self.ecdf       ,
+                 'tvalue'    : self.__tvalue   , 
+                 'pvalue'    : self.__pvalue   ,
+                 'pcounter'  : self.__pcounter , 
+                 'tcounter'  : self.__tcounter }
                      
     ## De-serialize the object 
     def __setstate__ ( self , state ) :
@@ -859,7 +866,8 @@ class NLL(AGoF,Config) :
         self.__fitresult = state.pop ( 'fitresult' )        
         self.__nToys     = state.pop ( 'nToys'     )
         self.__ecdf      = state.pop ( 'ecdf'      )
-        self.__counter   = state.pop ( 'counter'   )
+        self.__pcounter  = state.pop ( 'pcounter'  )
+        self.__tcounter  = state.pop ( 'tcounter'  )
         self.__tvalue    = state.pop ( 'tvalue'    )
         self.__pvalue    = state.pop ( 'pvalue'    )
     
@@ -974,7 +982,9 @@ class NLL(AGoF,Config) :
                  
         ## get ECDF from toys
         self.__ecdf    = toys.ecdf
-        self.__counter = counter
+        
+        self.__pcounter = counter
+        self.__tcounter = self.ecdf.counter ()  
         
         p_value       = 1 - counter.eff
         
@@ -1006,22 +1016,25 @@ class NLL(AGoF,Config) :
     # =========================================================================
     ## Get results in a form of the table 
     def report ( self           ,
-                 tvalue  = None ,
-                 pvalue  = None ,
-                 ecdf    = None ,
-                 counter = None ,
-                 title   = ''   ,
-                 prefix  = ''   ,
-                 style   = None ) :
+                 tvalue   = None ,
+                 pvalue   = None ,
+                 ecdf     = None ,
+                 pcounter = None ,
+                 tcounter = None ,
+                 title    = ''   ,
+                 prefix   = ''   ,
+                 style    = None ) :
         """ Get results in a for of the table 
         """
-        return super().report ( tvalue  = tvalue  if not tvalue  is None else self.__tvalue  ,
-                                pvalue  = pvalue  if not pvalue  is None else self.__pvalue  ,
-                                ecdf    = ecdf    if not ecdf    is None else self.__ecdf    ,
-                                counter = counter if not counter is None else self.__counter ,
-                                title   = title  if title else '%s GoF-report [#%d]' %  ( typename ( self ) , self.nToys ) , 
-                                prefix  = prefix ,
-                                style   = style  )
+        title    = title if title else '%s %s GoF-report [#%d]' %  ( self.symbol , self.method , self.nToys ) 
+        return super().report ( tvalue   = tvalue   if not tvalue   is None else self.__tvalue   ,
+                                pvalue   = pvalue   if not pvalue   is None else self.__pvalue   ,
+                                ecdf     = ecdf     if not ecdf     is None else self.__ecdf     ,
+                                pcounter = pcounter if not pcounter is None else self.__pcounter ,
+                                tcounter = tcounter if not tcounter is None else self.__tcounter ,
+                                title    = title  , 
+                                prefix   = prefix ,
+                                style    = style  )
     
     # ========================================================================
     ## Get results in form of the row in the table
@@ -1033,17 +1046,19 @@ class NLL(AGoF,Config) :
                   tvalue    = None ,
                   pvalue    = None ,
                   ecdf      = None ,
-                  counter   = None ,                  
+                  pcounter  = None ,                  
+                  tcounter  = None ,                  
                   precision = 4    ,
                   width     = 6    ) :         
         """ Get results in form of the table 
         >>> gof = ...
         >>> header , row = gof.the_row ( ... ) 
         """
-        return super().the_row ( tvalue    = tvalue  if not tvalue  is None else self.__tvalue  ,
-                                 pvalue    = pvalue  if not pvalue  is None else self.__pvalue  ,
-                                 ecdf      = ecdf    if not ecdf    is None else self.__ecdf    ,
-                                 counter   = counter if not counter is None else self.__counter ,
+        return super().the_row ( tvalue    = tvalue   if not tvalue   is None else self.__tvalue   ,
+                                 pvalue    = pvalue   if not pvalue   is None else self.__pvalue   ,
+                                 ecdf      = ecdf     if not ecdf     is None else self.__ecdf     ,
+                                 pcounter  = pcounter if not pcounter is None else self.__pcounter ,
+                                 tcounter  = tcounter if not tcounter is None else self.__tcounter ,
                                  precision = precision ,
                                  width     = width     )
 # =============================================================================

@@ -41,7 +41,7 @@ from   ostap.stats.utils        import ( nEff             ,
                                          clip_pvalue      , 
                                          format_pvalue    , 
                                          format_nsigma    ) 
-from   ostap.stats.counters     import SE, WSE, ECDF
+from   ostap.stats.counters     import SE, WSE, ECDF, EE, EffCounter 
 from   ostap.stats.tools        import hasSkLearn
 from   ostap.logger.pretty      import pretty_row 
 from   ostap.plotting.color     import Orange, Green, Blue
@@ -519,17 +519,18 @@ def method_1D ( mm ) :
 # =============================================================================
 pvalue_types = num_types + ( VE , ) 
 # =============================================================================
-## Format the row for 2S/GoF tables
+## Format the row for Goodness-of-Fit/Two-Sampes-Test tables
 #  @code
 #  tvalue = ...
 #  pvalue = ...
 #  ecdf   = ... 
 #  header , row = format_row ( tvalue = tvalue, pvalue = pvalue , ecdf = ecdf )
 #  @endcode
-def format_row ( tvalue    = None ,
-                 pvalue    = None ,
-                 ecdf      = None ,
-                 counter   = None , 
+def format_row ( tvalue    = None , ## observed t-value 
+                 pvalue    = None , ## p-value 
+                 ecdf      = None , ## ECDF fot t-values fom toys  
+                 pcounter  = None , ## efficiency counter from toys -> p-value 
+                 tcounter  = None , ## simple counter for t-values from toys 
                  precision = 4    ,
                  width     = 6    ) :
     """ Format the row for the 2S/GoF tables
@@ -539,23 +540,30 @@ def format_row ( tvalue    = None ,
     >>> header , row = format_row ( tvalue = tvalue , pvalue = pvalue  , ecdf = ecdf )
     """
     
-    has_tvalue  = not tvalue  is None and isinstance ( tvalue  , num_types     ) 
-    has_pvalue  = not pvalue  is None and isinstance ( pvalue  , pvalue_types  ) 
-    has_ecdf    = not ecdf    is None and isinstance ( ecdf    , ECDF          ) 
-    has_counter = not counter is None and isinstance ( counter , ( SE , WSE )  )
+    has_tvalue   = not tvalue   is None and isinstance ( tvalue   , num_types            ) 
+    has_ecdf     = not ecdf     is None and isinstance ( ecdf     , ECDF                 ) and not     ecdf.empty () 
+    has_pvalue   = not pvalue   is None and isinstance ( pvalue   , pvalue_types         ) 
+    has_pcounter = not pcounter is None and isinstance ( pcounter , ( EE , EffCounter )  ) and not pcounter.empty () 
+    has_tcounter = not tcounter is None and isinstance ( tcounter , ( SE , WSE        )  ) and not tcounter.empty () 
+    
+    if   not has_pvalue and has_ecdf and has_tvalue :
+        pvalue     = ecdf.estimate ( tvalue )
+        has_pvalue = True 
+    elif not has_pvalue and has_pcounter          :
+        pvalue     = counter.eff    
+        has_pvalue = True 
 
-    if has_ecdf  and not has_counter  :
-        
-        counter     = ecdf.counter ()
-        has_counter = True 
-        
-    if has_tvalue and has_pvalue and has_counter :
+    if not has_tcounter and has_ecdf :
+        tcounter       = ecdf.counter () 
+        has_tcounter   = True 
+
+    if has_tvalue and has_pvalue and has_tcounter :
         
         header     = full_header
 
-        mean       = counter.mean   ()
-        rms        = counter.rms    () 
-        vmin, vmax = counter.minmax () 
+        mean       = tcounter.mean   ()
+        rms        = tcounter.rms    () 
+        vmin, vmax = tcounter.minmax () 
 
         items      = tvalue, mean, rms , vmin , vmax
         row, unit  = pretty_row  ( *items , width = width , precision = precision )
@@ -604,15 +612,31 @@ def format_row ( tvalue    = None ,
         
         return header , row
 
+    elif has_tcounter :
+        
+        header     = full_header
+
+        mean       = tcounter.mean   ()
+        rms        = tcounter.rms    () 
+        vmin, vmax = tcounter.minmax () 
+
+        items      = '' , mean, rms , vmin , vmax
+        row, unit  = pretty_row  ( *items , width = width , precision = precision )
+        unit       = '[%s]' % unit if unit else unit
+        
+        row = row + ( unit , )
+        
+        return header , row
+    
     elif has_tvalue :
         
-        header     = t_header 
+        header     = full_header [ :-2 ]
         items      = tvalue, 
         row, unit  = pretty_row  ( *items , width = width , precision = precision )
         unit       = '[%s]' % unit if unit else unit
         row        = row + ( unit , ) 
         return header, row
-
+    
     ## no data for table 
     return () , ()
 
@@ -621,7 +645,8 @@ def format_row ( tvalue    = None ,
 def format_table ( tvalue    = None ,
                    pvalue    = None ,
                    ecdf      = None ,
-                   counter   = None ,
+                   tcounter  = None ,
+                   pcounter  = None ,
                    precision = 4    ,
                    width     = 6    , 
                    title     = ''   ,
@@ -633,7 +658,8 @@ def format_table ( tvalue    = None ,
     header , row = format_row ( tvalue    = tvalue    ,
                                 pvalue    = pvalue    ,
                                 ecdf      = ecdf      ,
-                                counter   = counter   , 
+                                pcounter  = pcounter  , 
+                                tcounter  = tcounter  , 
                                 precision = precision ,
                                 width     = width     ) 
     rows = [ header ]

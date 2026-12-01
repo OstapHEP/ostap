@@ -357,14 +357,14 @@ class PERMUTATOR (PVALUE) :
                                                                      random_seed = self.random_seed , 
                                                                      description = self.description ) :
             
-            ## Note: normalize = False is required for sliced evaluation
+            ## Note: normalize = False is REQUIRED here (normalized earlier) 
             tv       = self.gof.tvalue ( data1     ,
                                          data2     ,
                                          weight1   = weight1 ,
                                          weight2   = weight2 ,
                                          normalize = False   )
             tv       = float ( tv )
-            tvalues.append   ( tv  )
+            tvalues.append   ( tv )
             counter += bool  ( self.t_value <= tv  )
             
         gc.collect() 

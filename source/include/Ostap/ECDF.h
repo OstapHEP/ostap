@@ -232,7 +232,6 @@ namespace Ostap
       inline double          xmin          () const { return m_counter.min  () ; } 
       /// maximal x-value
       inline double          xmax          () const { return m_counter.max  () ; } 
-      
       // ======================================================================
       /// get the abscissa value with the given index 
       inline double operator[] ( const unsigned int index ) const
@@ -745,13 +744,13 @@ namespace Ostap
           && m_data.size () == m_counter.nEntries ()
           && 0 < m_counter.sumw () ; }      
       /// empty?
-      inline bool            empty         () const { return m_data.empty   () ; } 
+      inline bool            empty         () const { return m_data.empty    () ; } 
       /// data size 
-      inline Data::size_type N             () const { return m_data.size    () ; } 
+      inline Data::size_type N             () const { return m_data.size     () ; } 
       /// data size 
-      inline Data::size_type size          () const { return m_data.size    () ; }
+      inline Data::size_type size          () const { return m_data.size     () ; }
       /// number of effective entries
-      inline double          nEff          () const { return m_counter.nEff () ;  }
+      inline double          nEff          () const { return m_counter.nEff  () ;  }
       /// sum of all weights
       inline double          sumw          () const { return m_counter.sumw  () ; }      
       /// sum of all squared weights
@@ -779,7 +778,7 @@ namespace Ostap
         static const Entry s_empty { std::numeric_limits<double>::infinity()  , 0 } ;
         return
           m_data.empty()        ? s_empty :
-          index < m_data.size() ? m_data [ index ] : m_data.back() ;
+          index < m_data.size() ? m_data [ index ] : m_data.back () ;
       }
       // ======================================================================      
       /// expose the data: begin iterator 

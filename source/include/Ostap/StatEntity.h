@@ -10,6 +10,7 @@
 #include <limits>
 #include <string>
 #include <iosfwd>
+#include <cstdint>
 #include <iterator>     // std::iterator_traits
 #include <type_traits>  // std::enable_if, std::enable_if_t, std::is_convertible, std::is_convertible_v
 // ============================================================================
@@ -57,7 +58,7 @@ namespace Ostap
   public:
     // ======================================================================
     /// the  content type: number of entries  
-    typedef unsigned long long size_type ;
+    typedef std::uintmax_t size_type ;
     // ======================================================================
   public:
     // ======================================================================

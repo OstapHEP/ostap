@@ -20,10 +20,12 @@ __all__     = (
     'WSE'            , ## simple smart counter with weight :   C++ Ostap::WStatEntity 
     'NSE'            , ## simple smart running counter     :   c++ Ostap::NStatEntity
     'EE'             , ## simple (binomial) efficiency counter C++ Ostap::EffEntity
-    'table_counters' , ## make table of counters
+    ## 
     'EffCounter'     , ## simple counter for efficiency
     'ECDF'           , ##          empirical cumulative distribution function 
-    'WECDF'          , ## weighted empirical cumulative distribution function 
+    'WECDF'          , ## weighted empirical cumulative distribution function
+    ##
+    'table_counters' , ## make table of counters
     ) 
 # =============================================================================
 from   ostap.math.ve          import Ostap, VE
@@ -368,6 +370,8 @@ NSE  .__repr__ = lambda s : table_counters ( { '' : s } , title = 'Counter' )
 NSE  .__str__  = lambda s : table_counters ( { '' : s } , title = 'Counter' )  
 
 # ============================================================================
+
+# ============================================================================
 ## nice print for EffEntity 
 def _ee_table_ ( cnt              ,
                  title     = ''   ,
@@ -398,16 +402,35 @@ EE.table    = _ee_table_
 EE.__str__  = _ee_table_
 EE.__repr__ = _ee_table_
 
+# ============================================================================
+## Binomial efficiency for Ostap::EffEntity (as python property)
+#  @code
+#  cnt = ...
+#  cnt.eff
+#  @endcode
+#  @see Ostap::EffEntity::efficiency
+def _ee_eff_ ( counter ) :
+    """ Binomial efficiency for `Ostap.EffEntity` (as python property)
+    >>> cnt = ...
+    >>> cnt.eff
+    - see `Ostap.EffEntity.efficiency`
+    """
+    return counter.efficiency () 
+
+EE.eff      = property ( _ee_eff_  , None , None , _ee_eff_.__doc__ )
+
 _new_methods_ += [
-    SE .__repr__   ,
-    SE .__str__    ,
-    NSE.__repr__   ,
-    NSE.__str__    ,
+    SE    .__repr__   ,
+    SE    .__str__    ,
+    NSE   .__repr__   ,
+    NSE   .__str__    ,
     table_counters ,
-    EE . table     ,
-    EE .__repr__   ,
-    EE .__str__    ]
-        
+    EE    . table     ,
+    EE    .__repr__   ,
+    EE    .__str__    , 
+    EE    .eff        ]
+    ## 
+
 # =============================================================================
 WSE .__repr__ = lambda s : table_counters ( { '' : s } , title = 'Counter' )
 WSE .__str__  = lambda s : table_counters ( { '' : s } , title = 'Counter' )  
@@ -492,6 +515,12 @@ class EffCounter(object):
         """`total`    : total number of entries """
         return self.__A + self.__R
     # ==========================================================================
+    ## empty counter ?
+    def empty    (  self ) :
+        """ Empty counter?
+        """
+        return 0 == self.__A and 0 == self.__R 
+    # ==========================================================================
     ## Increment the counter 
     def add ( self , other ) :
         """ Increment the counter """
@@ -500,10 +529,15 @@ class EffCounter(object):
     # =========================================================================
     ## Increment the counter 
     def __iadd__  ( self , other ) :
-        """ Increment the counter """
+        """ Increment the counter
+        """
         if isinstance ( other , EffCounter ) :
             self.__A += other.accepted
             self.__R += other.rejected
+            return self
+        elif isinstance ( other , EE ) :
+            self.__A += other.accepted () 
+            self.__R += other.rejected () 
             return self
         if other : self.__A += 1
         else     : self.__R += 1 
@@ -512,7 +546,7 @@ class EffCounter(object):
     ## Add two counters 
     def __add__ ( self , other ) :
         """ Add two counters """
-        if isinstance ( other , EffCounter ) :
+        if isinstance ( other , ( EE , EffCounter ) ) : 
             newc  = EffCounter()
             newc += self
             newc += other 
@@ -709,7 +743,6 @@ def _ee_reduce_ ( cnt ) :
 
 EE .__reduce__ =  _ee_reduce_
 
-
 _new_methods_ += [
     SE .__reduce__ , 
     WSE.__reduce__ , 
@@ -769,6 +802,7 @@ _new_methods_ += [
 ECDF  = Ostap.Math. ECDF
 WECDF = Ostap.Math.WECDF 
 WE    = Ostap.Math.WeightedEntry
+
 
 # =============================================================================
 ## project (W)ECDF into 1D histogram 

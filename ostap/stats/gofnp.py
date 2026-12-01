@@ -17,7 +17,6 @@ __all__     = (
 # =============================================================================
 from   ostap.core.ostap_types   import num_types 
 from   ostap.core.core          import VE  
-from   ostap.stats.counters     import EffCounter, ECDF
 from   ostap.utils.core         import typename 
 from   ostap.utils.config       import Config
 from   ostap.stats.gof          import AGoFnp
@@ -26,6 +25,7 @@ from   ostap.stats.utils        import ( weight_trivial          ,
                                          num_features            ,
                                          normalize_pooled        ,
                                          structured2unstructured ) 
+from   ostap.stats.counters     import EffCounter, ECDF, EE, SE, WSE 
 from   ostap.stats.gof_utils    import draw_ecdf  
 from   ostap.utils.memory       import memory_enough
 import ostap.math.math_base    
@@ -60,29 +60,33 @@ class GoFnp (AGoFnp,Config) :
         self.__normalize = True if normalize else False 
         ## 
         ## Empirical CDF for t-value distribution from permutations/toys"""
+        ## 
         self.__ecdf      = None
-        self.__counter   = None
-        self.__tvalue    = None
-        self.__pvalue    = None
-                
+        self.__p_counter = None
+        self.__t_counter = None
+        self.__t_value   = None
+        self.__p_value   = None
+        ## 
         if self.__parallel :
             mratio = memory_enough ()  
             if mratio <= 1 :
                 logger.warning ( 'Available/used memory ratio: %.1f; switch-off parallel processing' % mratio )                
                 ## self.__parallel = False
 
-        ## initiailze the base
+        ## initialize the base
         Config.__init__ ( self , silent = silent , **params ) 
                 
     @property
     def normalize ( self ) :
-        """`normalize` : scale and shift both datasets to have mean = 0 and rms=1 for each column of pooled data"""
+        """`normalize` : scale and shift both datasets to have mean = 0 and rms=1 for each column of POOLED data
+        """
         return self.__normalize
     
     # ==================================================================================
     @property
     def config ( self ) :
-        """`config` : get all configuration parameters"""
+        """`config` : get all configuration parameters
+        """
         conf = {} 
         conf.update ( super().config  )        
         conf [ 'nToys'                      ] = self.nToys
@@ -269,7 +273,8 @@ class GoFnp (AGoFnp,Config) :
     
     @property
     def ecdf ( self ) :
-        """`ecdf` : empirical CDF for t-value distribution from permutations"""
+        """`ecdf` : empirical CDF for t-value distribution from toys/permutations
+        """
         return self.__ecdf
     @ecdf.setter
     def ecdf ( self , value ) :
@@ -278,57 +283,73 @@ class GoFnp (AGoFnp,Config) :
         self.__ecdf = value 
 
     @property
-    def counter ( self ) :
-        """`counter` : get the efficiency counter from toys"""
-        return self.__counter
-    @counter.setter
-    def counter ( self , value ) :
-        assert value is None or isinstance ( value , EffCounter ) , \
-            "Invalid counter type %s" % typename ( value ) 
-        self.__counter = value
+    def p_counter ( self ) :
+        """`p_counter` : get the efficiency (p)-counter from toys/permutations
+        """
+        return self.__p_counter
+    @p_counter.setter
+    def p_counter ( self , value ) :
+        assert value is None or isinstance ( value , ( EE  , EffCounter ) ) , \
+            "Invalid p-counter type %s" % typename ( value ) 
+        self.__p_counter = value
+        
+    @property
+    def t_counter ( self ) :
+        """`tcounter` : get the t-counter from toys/permutations
+        """
+        return self.__t_counter
+    @t_counter.setter
+    def t_counter ( self , value ) :
+        assert value is None or isinstance ( value , ( SE , WSE ) ) , \
+            "Invalid t-counter type %s" % typename ( value ) 
+        self.__t_counter = value
         
     ## access the calculated t-value 
     @property 
     def t_value ( self ) :
-        """`t_value` : get the calculated t-value """
-        return self.__tvalue
+        """`t_value` : get the observed t-value
+        """
+        return self.__t_value
     @t_value.setter
     def t_value ( self , value ) :
         assert value is None or isinstance ( value , num_types ) , \
-            "Invalid t-value type %s" % typename ( value ) 
-        self.__tvalue = value
+            "Invalid observed t-value type %s" % typename ( value ) 
+        self.__t_value = value
 
     # ========================================================================
     ## access the calculated p-value 
     @property 
     def p_value ( self ) :
         """`p_value` : get the calculated p-value """
-        return self.__pvalue
+        return self.__p_value
     @p_value.setter
     def p_value ( self , value ) :
         assert value is None or isinstance ( value , num_types ) or isinstance ( value , VE ) , \
             "Invalid p-value type %s" % typename ( value ) 
-        self.__pvalue = value
+        self.__p_value = value
 
     # =========================================================================
     ## Get results in a form of the table 
-    def report ( self           ,
-                 tvalue  = None ,
-                 pvalue  = None ,
-                 ecdf    = None ,
-                 counter = None ,
-                 title   = ''   ,
-                 prefix  = ''   ,
-                 style   = None ) :
+    def report ( self            ,
+                 tvalue   = None ,
+                 pvalue   = None ,
+                 ecdf     = None ,
+                 pcounter = None ,
+                 tcounter = None ,
+                 title    = ''   ,
+                 prefix   = ''   ,
+                 style    = None ) :
         """ Get results in a for of the table 
         """
-        return super().report ( tvalue  = tvalue  if not tvalue  is None else self.__tvalue  ,
-                                pvalue  = pvalue  if not pvalue  is None else self.__pvalue  ,
-                                ecdf    = ecdf    if not ecdf    is None else self.__ecdf    ,
-                                counter = counter if not counter is None else self.__counter ,
-                                title   = title  if title else '%s GoF-report [#%d]' %  ( typename ( self ) , self.nToys ) ,
-                                prefix  = prefix ,
-                                style   = style  )
+        title    = title  if title else '%s %s report [#%d]' %  ( self.symbol , self.method , self.nToys )
+        return super().report ( tvalue   = tvalue   if not tvalue   is None else self.t_value   ,
+                                pvalue   = pvalue   if not pvalue   is None else self.p_value   ,
+                                ecdf     = ecdf     if not ecdf     is None else self.ecdf      ,
+                                pcounter = pcounter if not pcounter is None else self.p_counter ,
+                                tcounter = tcounter if not tcounter is None else self.t_counter ,
+                                title    = title  , 
+                                prefix   = prefix ,
+                                style    = style  )
 
     # ========================================================================
     ## Get results in form of the row in the table
@@ -340,22 +361,24 @@ class GoFnp (AGoFnp,Config) :
                   tvalue    = None ,
                   pvalue    = None ,
                   ecdf      = None ,
-                  counter   = None ,                  
+                  pcounter  = None ,                  
+                  tcounter  = None ,                  
                   precision = 4    ,
                   width     = 6    ) :         
         """ Get results in form of the table 
         >>> gof = ...
         >>> header , row = gof.the_row ( ... ) 
         """
-        return super().the_row ( tvalue  = tvalue  if not tvalue  is None else self.__tvalue  ,
-                                 pvalue  = pvalue  if not pvalue  is None else self.__pvalue  ,
-                                 ecdf    = ecdf    if not ecdf    is None else self.__ecdf    ,
-                                 counter = counter if not counter is None else self.__counter )
+        return super().the_row ( tvalue   = tvalue   if not tvalue   is None else self.t_value   ,
+                                 pvalue   = pvalue   if not pvalue   is None else self.p_value   , 
+                                 ecdf     = ecdf     if not ecdf     is None else self.ecdf      ,
+                                 pcounter = pcounter if not pcounter is None else self.p_counter , 
+                                 tcounter = tcounter if not tcounter is None else self.t_counter )
     
     # =========================================================================
-    ## Draw the empirical CDF from permutations or toys  
+    ## Draw the empirical CDF from toys/permutations
     def draw  ( self , option = '' , * , tvalue = None , **kwargs ) :
-        """ Draw empirical CDF from permutations or toys 
+        """ Draw empirical CDF from toys/permutations 
         """
         ## 
     
@@ -387,7 +410,7 @@ class GoFnp (AGoFnp,Config) :
                            weight1 = None ,
                            weight2 = None ) :
         """ Normalize/standartize two numpy arrays such that the mean and rms for the POOLED sample
-        are equal to 0 and 1 correspondinly
+        are equal to 0 and 1 correspondingly
         
         >>> ds1 = ...
         >>> ds2 = ...

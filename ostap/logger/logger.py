@@ -191,9 +191,9 @@ logging_date_format = "%Y-%m-%d %H:%M:%S"
 logging.basicConfig (
     ## level    = logging.NOTSET   ,
     level    = 1                   ,
-    format   = logging_format if isatty () else logging_file_format , 
+    format   = logging_format if isatty ()         else logging_file_format , 
     datefmt  = logging_date_format ,
-    stream   = sys.stdout if config.log2stdout else sys.stderr , 
+    stream   = sys.stdout     if config.log2stdout else sys.stderr , 
     encoding = 'utf-8'             )
 
 # =============================================================================

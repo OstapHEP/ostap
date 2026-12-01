@@ -151,7 +151,8 @@ class AGoF(abc.ABC) :
                  tvalue    = None ,
                  pvalue    = None ,
                  ecdf      = None ,
-                 counter   = None ,
+                 pcounter  = None ,
+                 tcounter  = None ,
                  precision = 4    ,
                  width     = 6    , 
                  title     = ''   ,
@@ -164,13 +165,15 @@ class AGoF(abc.ABC) :
         """
         from ostap.utils.core      import typename 
         from ostap.stats.gof_utils import format_table
+        title = title if title else '%s %s report' % ( self.symbol , self.method ) 
         return format_table  ( tvalue    = tvalue    ,
                                pvalue    = pvalue    ,
                                ecdf      = ecdf      ,
-                               counter   = counter   ,
+                               pcounter  = pcounter  ,
+                               tcounter  = tcounter  ,
                                precision = precision ,
                                width     = width     ,
-                               title     = title if title else '%s report' % typename ( self ) , 
+                               title     = title     , 
                                prefix    = prefix    ,
                                style     = style     )
     
@@ -184,7 +187,8 @@ class AGoF(abc.ABC) :
                   tvalue    = None ,
                   pvalue    = None ,
                   ecdf      = None ,
-                  counter   = None ,                  
+                  pcounter  = None ,                  
+                  tcounter  = None ,                  
                   precision = 4    ,
                   width     = 6    ) : 
         
@@ -196,7 +200,8 @@ class AGoF(abc.ABC) :
         return format_row ( tvalue    = tvalue    ,
                             pvalue    = pvalue    ,
                             ecdf      = ecdf      ,  
-                            counter   = counter   ,
+                            pcounter  = pcounter  ,
+                            tcounter  = tcounter  ,
                             precision = precision ,
                             width     = width     )
     
@@ -347,7 +352,8 @@ class AGoFnp(abc.ABC) :
                  tvalue    = None ,
                  pvalue    = None ,
                  ecdf      = None ,
-                 counter   = None ,
+                 pcounter  = None ,
+                 tcounter  = None ,
                  precision = 4    ,
                  width     = 6    , 
                  title     = ''   ,
@@ -360,7 +366,8 @@ class AGoFnp(abc.ABC) :
         return format_table  ( tvalue    = tvalue    ,
                                pvalue    = pvalue    ,
                                ecdf      = ecdf      ,
-                               counter   = counter   ,
+                               pcounter  = pcounter  ,
+                               tcounter  = tcounter  ,
                                precision = precision ,
                                width     = width     ,
                                title     = title if title else '%s report' % typename ( self ) , 
@@ -377,7 +384,8 @@ class AGoFnp(abc.ABC) :
                   tvalue    = None ,
                   pvalue    = None ,
                   ecdf      = None ,
-                  counter   = None ,                  
+                  pcounter  = None ,                  
+                  tcounter  = None ,                  
                   precision = 4    ,
                   width     = 6    ) : 
         
@@ -389,7 +397,8 @@ class AGoFnp(abc.ABC) :
         return format_row ( tvalue    = tvalue    ,
                             pvalue    = pvalue    ,
                             ecdf      = ecdf      ,  
-                            counter   = counter   ,
+                            pcounter  = pcounter  ,
+                            tcounter  = tcounter  ,
                             precision = precision ,
                             width     = width     )
     

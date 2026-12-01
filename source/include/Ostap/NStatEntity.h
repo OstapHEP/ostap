@@ -30,20 +30,25 @@ namespace Ostap
     // ======================================================================
  public:
     // ======================================================================
+    /// actual size_type 
+    typedef  Ostap::StatEntity::size_type size_type ;
+    // ======================================================================
+ public:
+    // ======================================================================
     /// constructor with N-parameter  
     NStatEntity
-    ( const unsigned long N = 1000 ) ;
+    ( const std::size_t N = 1000 ) ;
     // ======================================================================
     /// constructor from two counters and sliding window
     NStatEntity
-    ( const unsigned long N    ,
+    ( const std::size_t   N    ,
       const StatEntity&   cnt1 ,
       const StatEntity&   cnt2 ) ;
     // ======================================================================
   public:
     // ======================================================================
-    /// get N, such that statistic is calculated for n-events  N<= n < 2*N 
-    unsigned long N () const { return m_N ; }
+    /// get N, such that statistic is calculated for n-events  N <= n < 2*N 
+    inline std::size_t       N       () const { return m_N ; }
     // ======================================================================
   public: // conversion to the counter with longer history: N<= n < 2*N 
     // ======================================================================
@@ -55,44 +60,48 @@ namespace Ostap
     // ======================================================================
   public: // mimic regular counter interface, the basic quantities
     // ======================================================================
-    /// numbner of entries (  N <= n < 2*N ) 
-    unsigned long nEntries      () const { return counter().nEntries     () ; }
+    /// number of entries (  N <= n < 2*N ) 
+    inline size_type     nEntries      () const { return counter().nEntries     () ; }
+    /// number of entries (  N <= n < 2*N ) 
+    inline size_type     n             () const { return counter().nEntries     () ; }
+    /// empty?
+    inline bool          empty         () const { return counter().empty        () ; } 
     /// accumulated value
-    double        sum           () const { return counter().sum          () ; }
+    inline double        sum           () const { return counter().sum          () ; }
     /// accumulated value**2
-    double        sum2          () const { return counter().sum2         () ; }
+    inline  double       sum2          () const { return counter().sum2         () ; }
     /// mean value of counter
-    double        mean          () const { return counter().mean         () ; }
+    inline double        mean          () const { return counter().mean         () ; }
     /// r.m.s of value
-    double        rms           () const { return counter().rms          () ; }
+    inline double        rms           () const { return counter().rms          () ; }
     /// error in mean value of counter
-    double        meanErr       () const { return counter().meanErr      () ; }
+    inline double        meanErr       () const { return counter().meanErr      () ; }
     /// minimal value
-    double        min           () const { return counter().min          () ; }
+    inline double        min           () const { return counter().min          () ; }
     /// maximal value
-    double        max           () const { return counter().max          () ; }
+    inline double        max           () const { return counter().max          () ; }
     // efficiency 
-    double        efficiency    () const { return counter().efficiency   () ; }
+    inline double        efficiency    () const { return counter().efficiency   () ; }
     // efficiency error
-    double        efficiencyErr () const { return counter().efficiencyErr() ; }
+    inline double        efficiencyErr () const { return counter().efficiencyErr() ; }
     // ======================================================================
   public: // increment and decrement 
     // ======================================================================
     /// pre-increment
-    NStatEntity& operator++ ()    { return add (  1 ) ; }
+    inline NStatEntity& operator++ ()    { return add (  1 ) ; }
     /// post-increment (actually udentical to pre-increment 
-    NStatEntity& operator++ (int) { return add (  1 ) ; }
+    inline NStatEntity& operator++ (int) { return add (  1 ) ; }
     /// pre-decrement
-    NStatEntity& operator-- ()    { return add ( -1 ) ; }
+    inline NStatEntity& operator-- ()    { return add ( -1 ) ; }
     /// post-decrement (actually udentical to pre-decrement 
-    NStatEntity& operator-- (int) { return add ( -1 ) ; }
+    inline NStatEntity& operator-- (int) { return add ( -1 ) ; }
     // ======================================================================
   public: // another form of increment/decrement 
     // ======================================================================
     /// another form of increment 
-    NStatEntity& operator+= ( const double   f ) { return add (  f ) ; }
+    inline NStatEntity& operator+= ( const double   f ) { return add (  f ) ; }
     /// another form of decrement 
-    NStatEntity& operator-= ( const double   f ) { return add ( -f ) ; }
+    inline NStatEntity& operator-= ( const double   f ) { return add ( -f ) ; }
     // ======================================================================
   public:
     // ======================================================================
@@ -118,7 +127,7 @@ namespace Ostap
     /// Ostap::Math::Statistic
     void update ( const double value ) override { this->add ( value) ; } ;
     /// reset method 
-    void reset() override ;  
+    void reset  () override ;  
     // ======================================================================
   private:
     // ======================================================================
@@ -127,14 +136,15 @@ namespace Ostap
     /// the second counter 
     StatEntity    m_cnt2 {} ;                          // the second counter 
     /// the sliding window 
-    unsigned long m_N       ;                          // the sliding window 
+    std::size_t   m_N       ;                          // the sliding window 
     // ======================================================================
   };
   // ========================================================================
   /// printout operator to std::ostream
   inline std::ostream& operator<<
   ( std::ostream&      stream ,
-    const NStatEntity& entity ) { return entity.fillStream ( stream ) ; }
+    const NStatEntity& entity )
+  { return entity.fillStream ( stream ) ; }
   // ========================================================================
   /// operator for addition of NStatEntity and a number
   inline NStatEntity operator+( NStatEntity        e , 
