@@ -19,8 +19,6 @@ output                  = job_$(ClusterId)_$(ProcId).out
 error                   = job_$(ClusterId)_$(ProcId).err
 log                     = job_$(ClusterId).log
 
-stream_output           = True
-stream_error            = True
 # =============================================================================
 # Job wall-time flavour:
 # - espresso     (20m),
