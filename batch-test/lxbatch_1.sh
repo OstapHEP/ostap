@@ -77,7 +77,7 @@ source "${OSTAP_SOURCE}/.aux/.build-ostap" "${OSTAP_SOURCE}" "${OSTAP_INSTALL}" 
 # =============================================================================
 ostap -b
 check-dependencies 
-OSTAP_BATCH=1 ctest -j4 --output-on-failure 
+OSTAP_BATCH=1 ctest --test-dir ${OSTAP_BUILD} -j4 --output-on-failure 
 
 # =============================================================================
 #  7. Final-cleanup (automatic) 
