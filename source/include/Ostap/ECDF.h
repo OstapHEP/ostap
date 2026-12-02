@@ -61,12 +61,6 @@ namespace Ostap
       ( const Data&  data                  ,
         const bool   complementary = false ) ;
       // =======================================================================
-      /** Constructor from the single entry 
-       */ 
-      ECDF
-      ( const double data                  ,
-        const bool   complementary = false ) ;
-      // =======================================================================
       /** Constructor from data
        *  data must be non-empty!
        */ 
@@ -96,8 +90,8 @@ namespace Ostap
       ECDF ( const ECDF&  right ) = default ;
       /// move constructor 
       ECDF (       ECDF&& right ) = default ;
-      /// default constructor
-      ECDF () = default ;
+      /// create EMPTY ECDF 
+      ECDF ( const bool complementary = false ) ;
       // ======================================================================
     public: 
       // ======================================================================
@@ -454,13 +448,13 @@ namespace Ostap
     public:
       //=======================================================================
       /// get simple statistics 
-      const Ostap::StatEntity& counter () const { return m_counter ; }
+      const Ostap::StatEntity& counter   () const { return m_counter             ; }
       /// mean x 
-      inline double          mean      () const { return m_counter.mean     () ; }
+      inline double            mean      () const { return m_counter.mean     () ; }
       /// rms  x 
-      inline double          rms       () const { return m_counter.rms      () ; }
+      inline double            rms       () const { return m_counter.rms      () ; }
       /// variance  x 
-      inline double          variance  () const { return m_counter.variance () ; }
+      inline double            variance  () const { return m_counter.variance () ; }
       // ======================================================================
       /** statistics (as statistics)
        * @param stat (UPDATE) input statistic object
@@ -628,6 +622,7 @@ namespace Ostap
         const double        weight                ,
         const bool          complementary = false ) ;
       // ======================================================================
+      /// create empty WECDF 
       WECDF ( const bool complementary = false ) ;
       // ======================================================================
       template <typename U>

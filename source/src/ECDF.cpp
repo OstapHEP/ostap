@@ -122,14 +122,6 @@ Ostap::Math::ECDF::ECDF
   : Ostap::Math::ECDF::ECDF ( data.begin() , data.end() , complementary )
 {}
 // ============================================================================
-// Standard constructor from  data
-// ============================================================================
-Ostap::Math::ECDF::ECDF
-( const double  data          ,
-  const bool    complementary )
-  : Ostap::Math::ECDF::ECDF ( std::vector<double>( 1 , data ) , complementary )
-{}
-// ============================================================================
 // constructor to create complementary/oridnary ECDF
 // ============================================================================
 Ostap::Math::ECDF::ECDF
@@ -139,6 +131,15 @@ Ostap::Math::ECDF::ECDF
 {
   m_complementary = complementary ; 
 }
+// ============================================================================
+/// create empty ECDF 
+// ============================================================================
+Ostap::Math::ECDF::ECDF
+( const bool  complementary ) 
+  : m_data          ()
+  , m_complementary ( complementary )
+  , m_counter       () 
+{}
 // ============================================================================
 // check that ECDF is OK: there are some entries 
 // ============================================================================

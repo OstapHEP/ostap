@@ -23,8 +23,7 @@ import abc
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.stats.gof' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.stats.gof' )
 # =============================================================================
 logger.debug ( 'Simple utilities for goodness-of-fit&two-samples-test studies' )
 # =============================================================================
@@ -214,7 +213,6 @@ class AGoF(abc.ABC) :
         """
         return NotImplemented
 
-
 # =============================================================================
 ## @class AGoFnp
 #  An absract base class for numpy-related family of methods to probe goodness-of fit
@@ -328,12 +326,12 @@ class AGoFnp(abc.ABC) :
         return NotImplemented
     
     # =========================================================================
-    ## Good for two-samples comparison?
+    ## Good for Two-Samples-Test?
     #  Can this estimator be used for comparison of two samples?
     @property 
     @abc.abstractmethod
     def two_samples ( self ) :
-        """`two_samples`: Can this estimator be used for comparison of two samples?
+        """`two_samples`: Can this estimator be used for Two-Samples-Test?
         """
         return NotImplemented
     

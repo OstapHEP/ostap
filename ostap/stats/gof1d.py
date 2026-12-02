@@ -56,8 +56,7 @@ import ROOT, math, numpy
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.stats.gof1d' )
-else                       : logger = getLogger ( __name__ )
+logger = getLogger ( 'ostap.stats.gof1d' )
 # =============================================================================
 logger.debug ( 'Simple utilities for goodness-of-1D-fit studies' )
 # =============================================================================

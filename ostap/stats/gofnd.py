@@ -740,17 +740,20 @@ class DNN(GoF) :
                       Ndata   = len ( data ) ,
                       sample  = self.sample  )
 
-        if self.parallel : counter, _ = toys.run ( self.nToys , progress = self.progress , silent = self.silent ) 
-        else             : counter, _ = toys     ( self.nToys , progress = self.progress , silent = self.silent )
-        
+        result = toys.run ( self.nToys               ,
+                            parallel = self.parallel , 
+                            progress = self.progress ,
+                            silent   = self.silent   )
+
         ## get ECDF from toys
-        self.gof.ecdf    = toys.ecdf
-        self.gof.counter = counter 
+        self.gof.ecdf      = result.ecdf
+        self.gof.t_counter = result.t_counter 
+        self.gof.p_counter = result.p_counter
+
+        p_value = result.p_value
         
-        p_value   = 1 - counter.eff
-        
-        self.gof.t_value = t_value 
-        self.gof.p_value = p_value 
+        self.gof.t_value   = result.t_value 
+        self.gof.p_value   = p_value 
 
         return t_value, p_value
     

@@ -24,24 +24,24 @@ from   ostap.stats.utils        import ( weight_trivial          ,
                                          check_all               ,
                                          num_features            ,
                                          normalize_pooled        ,
-                                         structured2unstructured ) 
+                                         structured2unstructured ,
+                                         TwoSamplesTestResult    ) 
 from   ostap.stats.counters     import EffCounter, ECDF, EE, SE, WSE 
-from   ostap.stats.gof_utils    import draw_ecdf  
+from   ostap.stats.gof_utils    import draw_ecdf
 from   ostap.utils.memory       import memory_enough
 import ostap.math.math_base    
 # =============================================================================
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.stats.gofnp' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.stats.gofnp' )
 # =============================================================================
 logger.debug ( 'Base class for implementation of Two-Samples/Goddness-of-Fit methos' ) 
 # =============================================================================
 ## @class GoFnp 
-#  A base class for numpy-related family of methods to probe goodness-of-fit
+#  A base class for numpy-related family of methods to probe Goodness-of-Fit/Two-Samples-Test 
 class GoFnp (AGoFnp,Config) :
-    """ A base class for numpy-related family of methods to probe goodness-of-fit
+    """ A base class for numpy-related family of methods to probe Goodness-of-Fit/Two-Samples-Test
     """
     def __init__ ( self               , * , 
                    nToys     = 100    ,
@@ -58,7 +58,12 @@ class GoFnp (AGoFnp,Config) :
         self.__parallel  = True if parallel  else False
         self.__progress  = True if progress  else False
         self.__normalize = True if normalize else False 
-        ## 
+        ##
+        ##
+        self.__result   = TwoSamplesTestResult ( symbol  = self.symbol ,
+                                                 method  = self.method ,
+                                                 ecdf    = ECDF ()     ) 
+        
         ## Empirical CDF for t-value distribution from permutations/toys"""
         ## 
         self.__ecdf      = None
@@ -240,15 +245,18 @@ class GoFnp (AGoFnp,Config) :
         ## use permutations to get the p-value
         from ostap.stats.pvalue import PERMUTATOR as RESAMPLER 
         ## from ostap.stats.pvalue import BOOTSTRAPPER as RESAMPLER 
-        resampler = RESAMPLER ( self                   ,
-                                t_value                , 
-                                uds1                   ,
-                                uds2                   ,
+        resampler = RESAMPLER ( gof     = self         ,
+                                t_value = t_value      , 
+                                data1   = uds1         ,
+                                data2   = uds2         ,
                                 weight1 = weight1      ,
                                 weight2 = weight2      ) ;
-        
-        if self.parallel and resampler.run : counter , _ = resampler.run ( self.nToys , progress = self.progress , silent = self.silent )            
-        else                               : counter , _ = resampler     ( self.nToys , progress = self.progress , silent = self.silent )
+
+        ## run permutations 
+        result = resampler.run ( self.nToys               ,
+                                 parallel = self.parallel ,
+                                 progress = self.progress ,
+                                 silent   = self.silent   ) 
 
         # ==================================================
         ## @see Phipson, Belinda; Smyth, Gordon K (2010).
@@ -258,19 +266,29 @@ class GoFnp (AGoFnp,Config) :
         #       arXiv:1603.05766. doi:10.2202/1544-6115.1585. PMID 21044043. S2CID 10735784.
         # counter += True
 
-        ## get the t-value distribution from permutator: ECDF & COUNTER 
-                
-        ## get the efficiency/p-value from the counter
-        p_value      = counter.eff
-
-        self.ecdf    = resampler.ecdf
-        self.counter = counter
         
-        self.t_value = t_value 
-        self.p_value = p_value 
+        self.ecdf      = result.ecdf
+        self.t_counter = result.t_counter 
+        self.p_counter = result.p_counter         
+        self.t_value   = result.t_value 
+        self.p_value   = result.p_value
         
         return self.t_value , self.p_value
     
+    # =========================================================================
+    ## Results of 2-samples test 
+    @property
+    def result ( self ) :
+        """ Results of Two-Sample-Test
+        """
+        return self.__result
+        
+    @property
+    def ecdf ( self ) :
+        """`ecdf` : empirical CDF for t-value distribution from toys/permutations
+        """
+        return self.__ecdf
+
     @property
     def ecdf ( self ) :
         """`ecdf` : empirical CDF for t-value distribution from toys/permutations

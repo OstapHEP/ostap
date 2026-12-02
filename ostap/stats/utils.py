@@ -13,142 +13,143 @@ __version__ = "$Revision$"
 __author__  = "Vanya BELYAEV Ivan.Belyaev@cern.ch"
 __date__    = "2011-06-07"
 __all__     = (
-    'weight_trivial'      , ## Is weight(1D numpy array) "trivial" ?
-    'valid_weights_shape' , ## Valid weights shape ? 
-    'valid_data_shape'    , ## Valid data shape ?
-    'valid_weight'        , ## Valid weights (valid shape and positibe sum)
-    'num_features'        , ## Number of features for training data
-    'num_samples'         , ## Number of samples/events (rows) in the dataset.
-    'compatible_shapes'   , ## Check if input datasets have compatible shapes 
-    'compatible_weights'  , ## Check for data and weights compatibility
-    'check_all'           , ## check ALL
-    'nEff'                , ## Compute effective sample size (Kish's design effect formula)
-    'np2vct'              , ## numpy arrays into SVectorWithError
-    'eff_size'            , ## effective size of two samples
+    'weight_trivial'          , ## Is weight(1D numpy array) "trivial" ?
+    'valid_weights_shape'     , ## Valid weights shape ? 
+    'valid_data_shape'        , ## Valid data shape ?
+    'valid_weight'            , ## Valid weights (valid shape and positibe sum)
+    'num_features'            , ## Number of features for training data
+    'num_samples'             , ## Number of samples/events (rows) in the dataset.
+    'compatible_shapes'       , ## Check if input datasets have compatible shapes 
+    'compatible_weights'      , ## Check for data and weights compatibility
+    'check_all'               , ## check ALL
+    'nEff'                    , ## Compute effective sample size (Kish's design effect formula)
+    'np2vct'                  , ## numpy arrays into SVectorWithError
+    'eff_size'                , ## effective size of two samples
     ## 
     'structured2unstructured' , ## convert structured numpy-array to unstructured one
     ##
-    'TwoDataSets'           , ## helper keeper of two dataset with optional weights
-    'ComparisonResult'      , ## helper keeper of Comparison results for two datasets 
-    'HistoComparisonResult' , ## helper keeper of Comparison results for two histograms                                       
-    'prepare_data'          , ## Prepare two datasets for comparison    
+    'TwoSamplesTestResult'    , ## Result of Two-Samples-Test 
+    'TwoDataSets'             , ## helper keeper of two dataset with optional weights
+    'ComparisonResult'        , ## helper keeper of Comparison results for two datasets 
+    'HistoComparisonResult'   , ## helper keeper of Comparison results for two histograms                                       
+    'prepare_data'            , ## Prepare two datasets for comparison    
     ##
-    'clip_pvalue'         , ## clip-value
-    'significance'        , ## p-value -> significance 
-    'format_pvalue'       , ## format pvalue as nice value in [%]
-    'format_nsigma'       , ## format #sigma as nice value in [#sigma]
+    'clip_pvalue'             , ## clip-value
+    'significance'            , ## p-value -> significance 
+    'format_pvalue'           , ## format pvalue as nice value in [%]
+    'format_nsigma'           , ## format #sigma as nice value in [#sigma]
     ##
-    'full_header'         , ## the header for statistical table (full) 
-    'short_header'        , ## the header for statistical table (short) 
-    't_header'            , ## the header for statistical table (only t-values)
-    'p_header'            , ## the header for statistical table (only p-values&nsigma
-    'w_header'            , ## "header" for min/max weights
+    'full_header'             , ## the header for statistical table (full) 
+    'short_header'            , ## the header for statistical table (short) 
+    't_header'                , ## the header for statistical table (only t-values)
+    'p_header'                , ## the header for statistical table (only p-values&nsigma
+    'w_header'                , ## "header" for min/max weights
     ##
-    'symbol_LGBM'         , ## symbold for LigthGBM 
-    'symbol_XGB'          , ## symbol for XGBoost 
-    'symbol_CATB'         , ## symbol for CatBoost 
-    'symbol_HGBC'         , ## symbol for HistoGradinetBoost 
-    'symbol_GBC'          , ## symbol for GradientBoost 
-    'symbol_RF'           , ## symbol for RandomForest 
-    'symbol_TORCH'        , ## symbol for PyTorch 
-    'symbol_TORCH_ADAM'   , ## symbol for PyTorch/Adam 
-    'symbol_TORCH_LBFGS'  , ## symbol for PyTorch/LBGDS 
-    'symbol_LOGREG'       , ## symbol fo rLogistic Regression 
-    'symbol_USTAT'        , ## symbol for uStat
-    'symbol_CHI2'         , ## symbol for chi2
+    'symbol_LGBM'             , ## symbold for LigthGBM 
+    'symbol_XGB'              , ## symbol for XGBoost 
+    'symbol_CATB'             , ## symbol for CatBoost 
+    'symbol_HGBC'             , ## symbol for HistoGradinetBoost 
+    'symbol_GBC'              , ## symbol for GradientBoost 
+    'symbol_RF'               , ## symbol for RandomForest 
+    'symbol_TORCH'            , ## symbol for PyTorch 
+    'symbol_TORCH_ADAM'       , ## symbol for PyTorch/Adam 
+    'symbol_TORCH_LBFGS'      , ## symbol for PyTorch/LBGDS 
+    'symbol_LOGREG'           , ## symbol fo rLogistic Regression 
+    'symbol_USTAT'            , ## symbol for uStat
+    'symbol_CHI2'             , ## symbol for chi2
     ##
-    'symbol_MIX'          , ## symbol for NMixed-Sample
-    'symbol_PPD'          , ## symbol for Point-to-Point Dissimilarity 
-    'symbol_DNN'          , ## symbol for Distance-to-Nearest Neighbor 
+    'symbol_MIX'              , ## symbol for NMixed-Sample
+    'symbol_PPD'              , ## symbol for Point-to-Point Dissimilarity 
+    'symbol_DNN'              , ## symbol for Distance-to-Nearest Neighbor 
     ## 
-    'symbol_KL'           , ## symbol for Kullback-Leibler 
-    'symbol_J'            , ## symbol for Jeffrey 
-    'symbol_JS'           , ## symbol for Jensen-Shannon 
-    'symbol_M'            , ## symbol for Mahalanobis 
-    'symbol_T2'           , ## symbol for Hotelling T2 
-    'symbol_B'            , ## symbol for Bhattacharyya'               
-    'symbol_H'            , ## symbol for Hellinger 
-    'symbol_W'            , ## symbol for Wasserstein 
-    'symbol_W1'           , ## symbol for Wasserstein-1 
-    'symbol_W2'           , ## symbol for Wasserstein-2
-    'symbol_R'            , ## symbol for Rosenblatt 
-    'symbol_U2'           , ## Symbol for Watson U2 
-    'symbol_MW'           , ## Symbol for Mann-Whintey 
-    'symbol_S'            , ## Symbol for Savage 
-    'symbol_AB'           , ## Symbol for Ansari-Bradley
-    'symbol_ST'           , ## Symbol for Siegel-Tukey
-    'symbol_MD'           , ## Symbol for Mood
-    'symbol_VDW'          , ## Symbol for Van der Waerden 
-    'symbol_BM'           , ## Symbol for Brunner-Munzel 
-    'symbol_ES'           , ## Symbol for Epps-Singleton
-    'symbol_RA'           , ## Symbol for Random Axes/Cramer-Wold 
+    'symbol_KL'               , ## symbol for Kullback-Leibler 
+    'symbol_J'                , ## symbol for Jeffrey 
+    'symbol_JS'               , ## symbol for Jensen-Shannon 
+    'symbol_M'                , ## symbol for Mahalanobis 
+    'symbol_T2'               , ## symbol for Hotelling T2 
+    'symbol_B'                , ## symbol for Bhattacharyya'               
+    'symbol_H'                , ## symbol for Hellinger 
+    'symbol_W'                , ## symbol for Wasserstein 
+    'symbol_W1'               , ## symbol for Wasserstein-1 
+    'symbol_W2'               , ## symbol for Wasserstein-2
+    'symbol_R'                , ## symbol for Rosenblatt 
+    'symbol_U2'               , ## Symbol for Watson U2 
+    'symbol_MW'               , ## Symbol for Mann-Whintey 
+    'symbol_S'                , ## Symbol for Savage 
+    'symbol_AB'               , ## Symbol for Ansari-Bradley
+    'symbol_ST'               , ## Symbol for Siegel-Tukey
+    'symbol_MD'               , ## Symbol for Mood
+    'symbol_VDW'              , ## Symbol for Van der Waerden 
+    'symbol_BM'               , ## Symbol for Brunner-Munzel 
+    'symbol_ES'               , ## Symbol for Epps-Singleton
+    'symbol_RA'               , ## Symbol for Random Axes/Cramer-Wold 
     ##
-    'symbol_NLL'          , ## symbol for NLL 
-    'symbol_AIC'          , ## symbol for Akainke IC 
-    'symbol_BIC'          , ## symbol for Bayesian IS     
+    'symbol_NLL'              , ## symbol for NLL 
+    'symbol_AIC'              , ## symbol for Akainke IC 
+    'symbol_BIC'              , ## symbol for Bayesian IS     
     ##
-    'symbol_KS'           , ## symbol for Kolmogorov-Smirnov 
-    'symbol_K'            , ## symbol for Kuiper 
-    'symbol_AD'           , ## symbol for Anderson-Darling 
-    'symbol_CVM'          , ## symbol for Cramers-von Mises
-    'symbol_BJ'           , ## symbol for Berk-Jones 
-    'symbol_ZA'           , ## symbol for Zhang ZA 
-    'symbol_ZC'           , ## symbol for Zhang ZC 
-    'symbol_ZK'           , ## symbol fo Zhang ZK 
+    'symbol_KS'               , ## symbol for Kolmogorov-Smirnov 
+    'symbol_K'                , ## symbol for Kuiper 
+    'symbol_AD'               , ## symbol for Anderson-Darling 
+    'symbol_CVM'              , ## symbol for Cramers-von Mises
+    'symbol_BJ'               , ## symbol for Berk-Jones 
+    'symbol_ZA'               , ## symbol for Zhang ZA 
+    'symbol_ZC'               , ## symbol for Zhang ZC 
+    'symbol_ZK'               , ## symbol fo Zhang ZK 
     ##
-    'method_LGBM'         , ##                     LightGBM method 
-    'method_XGB'          , ##                      XGBoost method 
-    'method_CATB'         , ##                     CatBoost method 
-    'method_HGBC'         , ##           HistoGradientBoost method 
-    'method_GBC'          , ##                GradientBoost method 
-    'method_RF'           , ##                 RandomForest method 
-    'method_LOGREG'       , ##          Logistic Regression method 
-    'method_USTAT'        , ##                        uStat method 
-    'method_CHI2'         , ##                         Chi2 method 
-    'method_TORCH'        , ##                      PyTorch method 
-    'method_TORCH_ADAM'   , ##                 PyTorch/Adam method 
-    'method_TORCH_LBFGS'  , ##               PyTorch/L-BFGS method 
+    'method_LGBM'             , ##                     LightGBM method 
+    'method_XGB'              , ##                      XGBoost method 
+    'method_CATB'             , ##                     CatBoost method 
+    'method_HGBC'             , ##           HistoGradientBoost method 
+    'method_GBC'              , ##                GradientBoost method 
+    'method_RF'               , ##                 RandomForest method 
+    'method_LOGREG'           , ##          Logistic Regression method 
+    'method_USTAT'            , ##                        uStat method 
+    'method_CHI2'             , ##                         Chi2 method 
+    'method_TORCH'            , ##                      PyTorch method 
+    'method_TORCH_ADAM'       , ##                 PyTorch/Adam method 
+    'method_TORCH_LBFGS'      , ##               PyTorch/L-BFGS method 
     ##
-    'method_MIX'          , ##                 Mixed-Sample method 
-    'method_PPD'          , ## Point-to-Point Dissimilarity method 
-    'method_DNN'          , ## Distance-to-Nearest Neighbor method
+    'method_MIX'              , ##                 Mixed-Sample method 
+    'method_PPD'              , ## Point-to-Point Dissimilarity method 
+    'method_DNN'              , ## Distance-to-Nearest Neighbor method
     ## 
-    'method_KL'           , ##             Kullback-Leibler method 
-    'method_J'            , ##                      Jeffrey method  
-    'method_JS'           , ##               Jensen-Shannon method 
-    'method_M'            , ##                  Mahalanobis method 
-    'method_B'            , ##                Bhattacharyya method 
-    'method_H'            , ##                    Hellinger method 
-    'method_T2'           , ##                    Hotelling method                       
-    'method_W'            , ##                  Wasserstein method
-    'method_W1'           , ##                 Wassertein/1 method 
-    'method_W2'           , ##                 Wassertein/2 method 
-    'method_R'            , ##                   Rosenblatt method 
-    'method_U2'           , ##                    Watson U2 method 
-    'method_MW'           , ##                Mann-Whitney  method 
-    'method_S'            , ##                       Savage method 
-    'method_AB'           , ##               Ansari-Bradley method 
-    'method_ST'           , ##                 Siegel-Tukey method 
-    'method_MD'           , ##                         Mood method 
-    'method_VDW'          , ##              Van der Waerden method
-    'method_BM'           , ##               Brunner-Munzel method
-    'method_ES'           , ##               Epps-Singleton method
-    'method_RA'           , ##      Random Axes/Cramer-Wold method 
+    'method_KL'               , ##             Kullback-Leibler method 
+    'method_J'                , ##                      Jeffrey method  
+    'method_JS'               , ##               Jensen-Shannon method 
+    'method_M'                , ##                  Mahalanobis method 
+    'method_B'                , ##                Bhattacharyya method 
+    'method_H'                , ##                    Hellinger method 
+    'method_T2'               , ##                    Hotelling method                       
+    'method_W'                , ##                  Wasserstein method
+    'method_W1'               , ##                 Wassertein/1 method 
+    'method_W2'               , ##                 Wassertein/2 method 
+    'method_R'                , ##                   Rosenblatt method 
+    'method_U2'               , ##                    Watson U2 method 
+    'method_MW'               , ##                Mann-Whitney  method 
+    'method_S'                , ##                       Savage method 
+    'method_AB'               , ##               Ansari-Bradley method 
+    'method_ST'               , ##                 Siegel-Tukey method 
+    'method_MD'               , ##                         Mood method 
+    'method_VDW'              , ##              Van der Waerden method
+    'method_BM'               , ##               Brunner-Munzel method
+    'method_ES'               , ##               Epps-Singleton method
+    'method_RA'               , ##      Random Axes/Cramer-Wold method 
     ##
-    'method_NLL'          , ## Negative log-likelihood
-    'method_AIC'          , ## Akaike IC
-    'method_BIC'          , ## Bayesian IC'
+    'method_NLL'              , ## Negative log-likelihood
+    'method_AIC'              , ## Akaike IC
+    'method_BIC'              , ## Bayesian IC'
     ##
-    'method_KS'           , ## Kolmogorov-Smirnov     
-    'method_K'            , ## Kuiper                
-    'method_AD'           , ## Anderson-Darling
-    'method_CVM'          , ## Cramer-von Mises'        
-    'method_BJ'           , ## Berk-Kones'             
-    'method_ZA'           , ## zhang ZA 
-    'method_ZC'           , ## zhang ZC 
-    'method_ZK'           , ## zhang ZK 
-    ## 
-) 
+    'method_KS'               , ## Kolmogorov-Smirnov     
+    'method_K'                , ## Kuiper                
+    'method_AD'               , ## Anderson-Darling
+    'method_CVM'              , ## Cramer-von Mises'        
+    'method_BJ'               , ## Berk-Kones'             
+    'method_ZA'               , ## zhang ZA 
+    'method_ZC'               , ## zhang ZC 
+    'method_ZK'               , ## zhang ZK 
+    # =========================================================================
+) # ===========================================================================
 # =============================================================================
 from   collections            import namedtuple 
 from   ostap.core.ostap_types import num_types, numpy_buffer_types, sized_types 
@@ -944,6 +945,17 @@ def data2ecdf ( data , weight = None ) :
     return WECDF ( data2vct ( data ) , data2vct ( weight ) ) 
 
 # =============================================================================
+## Two-Samples-Test result  
+TwoSamplesTestResult     = namedtuple ( 'TwoSamplesTestResult'  ,
+                                        ( 'symbol'    ,   ## symbol
+                                          'method'    ,   ## method 
+                                          't_value'   ,   ## t-value    (observed) 
+                                          'p_value'   ,   ## p-value  
+                                          't_counter' ,   ## t-counter (t-values statistics)
+                                          'p_counter' ,   ## p-counter (efficiency counter) 
+                                          'ecdf'      ) , ## empirical CDF for t-values 
+                                        defaults = ( '' , '<UNSECIFIED>' , None , None , None , None , None ) )
+
 ## comparison result  
 ComparisonResult     = namedtuple ( 'ComparisonResult'  ,
                                     ( 'symbol'     ,

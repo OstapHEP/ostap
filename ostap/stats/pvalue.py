@@ -19,13 +19,16 @@ __date__    = "2023-12-06"
 __all__     = (
     'PERMUTATOR'   , ## get p-value using permutations
     'BOOTSTRAPPER' , ## get p-value using bootstrap
-    'TOYS'         , ## get p-value using toys     
-)
+    'TOYS'         , ## get p-value using toys
+    # =========================================================================    
+) # ===========================================================================
 # =============================================================================
 from   ostap.utils.core         import typename
 from   ostap.utils.basic        import safe_loop
 from   ostap.math.math_base     import data2vct 
-from   ostap.stats.utils        import weight_trivial , check_all                                         
+from   ostap.stats.utils        import ( weight_trivial       ,
+                                         check_all            ,
+                                         TwoSamplesTestResult ) 
 from   ostap.stats.counters     import EffCounter, ECDF 
 from   ostap.utils.progress_bar import progress_bar
 import ostap.logger.symbols     as     S 
@@ -34,8 +37,7 @@ import ROOT, numpy, math, abc, gc
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.stats.pvalue' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.stats.pvalue' )
 # =============================================================================
 logger.debug ( 'Utilities to get p-values for Two-Samples & Goodness-of-Fit tests' ) 
 # =============================================================================
@@ -193,8 +195,8 @@ class PVALUE (abc.ABC) :
     def __init__ ( self        ,
                    gof         ,
                    t_value     ,
-                   ds1         ,
-                   ds2         ,
+                   data1       ,
+                   data2       ,
                    weight1     = None ,
                    weight2     = None ,
                    random_seed = None ,
@@ -213,8 +215,8 @@ class PVALUE (abc.ABC) :
         w1mean = -1000 if w1_trivial else numpy.mean ( weight1 ) 
         w2mean = -1000 if w2_trivial else numpy.mean ( weight2 ) 
         
-        self.ds1         = ds1
-        self.ds2         = ds2
+        self.data1       = data1
+        self.data2       = data2
         self.weight1     = weight1
         self.weight2     = weight2
         self.random_seed = random_seed
@@ -230,8 +232,8 @@ class PVALUE (abc.ABC) :
         return { 'gof'         : self.gof     ,
                  't_value'     : self.t_value , 
                  'ecdf'        : self.ecdf    ,
-                 'ds1'         : self.ds1     ,   
-                 'ds2'         : self.ds2     ,   
+                 'data1'       : self.data1   ,   
+                 'data2'       : self.data2   ,   
                  'weight1'     : self.weight1 ,
                  'weight2'     : self.weight2 ,
                  'random_seed' : self.random_seed , 
@@ -244,8 +246,8 @@ class PVALUE (abc.ABC) :
         self.gof         = state.pop ( 'gof'         )
         self.t_value     = state.pop ( 't_value'     )
         self.ecdf        = state.pop ( 'ecdf'        )
-        self.ds1         = state.pop ( 'ds1'         )
-        self.ds2         = state.pop ( 'ds2'         )
+        self.data1       = state.pop ( 'data1'       )
+        self.data2       = state.pop ( 'data2'       )
         self.weight1     = state.pop ( 'weight1'     )
         self.weight2     = state.pop ( 'weight2'     )
         self.random_seed = state.pop ( 'random_seed' )
@@ -253,24 +255,39 @@ class PVALUE (abc.ABC) :
         
     # =========================================================================
     ## Run N-permutations/boostrapping  on callable execution
-    def __call__ ( self , N , silent = True , progress = False ) :
+    def __call__ ( self , N , * , parallel = True , silent = True , progress = False ) :
         """ Run N-permutations/boostrapping  on callable execution
-        """        
-        counter, tvalues = self.run_toys ( N        =  N       ,
-                                           silent   = silent   ,
-                                           progress = progress )
-        
-        if not self.ecdf : self.ecdf = ECDF ( tvalues , True )
-        else             : self.ecdf.add ( data2vct ( tvalues )  )
-        
-        return counter, numpy.asarray ( tvalues , dtype = float ) 
+        """
+
+        return self.run ( N ,
+                          parallel = parallel ,
+                          silent   = silent   ,
+                          progress = progress ) 
 
     # =========================================================================
-    ## Run NN-permutations in parallel using the default ostap' WorkManager
-    def run ( self , N , silent = False , progress  = True ) :
+    ## Run NN-permutations
+    #  @code
+    #  toys = ....
+    #  result = toys.toys ( 1000 ) 
+    #  @enccode     
+    def run ( self , N , * , parallel = True , silent = False , progress  = True ) :
         """ Execute permutations/bootstrap in parallel using ostap' WorkManager
-        """
-        ##
+        >>> toys   = ....
+        >>> result = toys.run ( 1000 ) 
+        """        
+        #
+        # =====================================================================
+        ## SEQUENTIAL processing
+        # =====================================================================
+        if not parallel : 
+            return self.run_toys ( N        =  N       ,
+                                   silent   = silent   ,
+                                   progress = progress )
+        
+        # =====================================================================
+        ## PARALLEL processing
+        # =====================================================================
+        
         from ostap.utils.basic  import numcpu
         from ostap.utils.memory import memory_enough
         from ostap.utils.utils  import splitter
@@ -283,9 +300,12 @@ class PVALUE (abc.ABC) :
         if not silent :
             goftype = typename ( self.gof ) 
             logger.info ( 'GoF %s [%s]: #%d parallel subjobs to run' % ( S.p_value_expr , goftype , njobs ) )
-            
-        counter = EffCounter()
-        tvalues = () 
+
+
+        ## efficiency counter (p-value) 
+        p_counter = EffCounter ()
+        ## complementary ECDF 
+        ecdf      = ECDF       ( True )
         
         from ostap.parallel.parallel import WorkManager
         with WorkManager ( silent = silent ) as manager : 
@@ -295,20 +315,32 @@ class PVALUE (abc.ABC) :
                                             progress      = progress         ,
                                             njobs         = njobs            ,
                                             description   = self.description ) :
-                cnt , tvals = result 
-                counter += cnt
-                tvalues += tuple ( float ( t ) for t in tvals )
-        
-        if not self.ecdf : self.ecdf = ECDF ( tvalues , True )
-        else             : self.ecdf.add    ( data2vct ( tvalues )      )
-        
-        return counter, numpy.asarray ( tvalues , dtype = float ) 
+                
+                ## accumulate p-counter & ecdf 
+                p_counter += result.p_counter
+                ecdf      += result.ecdf      
+
+        p_value   = p_counter.eff
+        t_counter = ecdf.counter ()        
+        return TwoSamplesTestResult ( symbol    = self.gof.symbol ,
+                                      method    = self.gof.method ,
+                                      t_value   = self.t_value    ,
+                                      p_value   = p_value         ,
+                                      t_counter = t_counter       ,
+                                      p_counter = p_counter       ,                                  
+                                      ecdf      = ecdf            )
     
     # ========================================================================
     ## Run N-toys/permutations/bootstrappings/...
+    #  @code
+    #  toys = ....
+    #  result = toys.run_toys ( 1000 ) 
+    #  @enccode 
     @abc.abstractmethod 
     def run_toys ( self, N , silent = True , progress = False ) :
         """ Run N-toys/permutations/bootstrappings/...
+        >>> toys = ....
+        >>> result = toys.run_toys ( 1000 ) 
         """
         return NotImplemented
 
@@ -323,33 +355,45 @@ class PERMUTATOR (PVALUE) :
     def __init__ ( self        ,
                    gof         ,
                    t_value     ,
-                   ds1         ,
-                   ds2         ,
+                   data1       ,
+                   data2       ,
                    weight1     = None ,
                    weight2     = None ,
                    random_seed = None , 
                    description = permutation_symbol ) :
             
-        check_all ( ds1 , ds2, weight1 , weight2 , typename  ( self ) )
+        check_all ( data1 , data2, weight1 , weight2 , typename  ( self ) )
 
         super().__init__ ( gof         = gof         ,
                            t_value     = t_value     ,
-                           ds1         = ds1         ,
-                           ds2         = ds2         ,
+                           data1       = data1       ,
+                           data2       = data2       ,
                            weight1     = weight1     ,
                            weight2     = weight2     ,
                            random_seed = random_seed , 
                            description = description )
         
-    ## Run N permutations 
+    # =========================================================================
+    ## Run N permutations
+    #  @code
+    #  toys = ....
+    #  result = toys.run_toys ( 1000 ) 
+    #  @enccode     
     def run_toys ( self, N , silent = True , progress = False ) :
-        """ Run N permutations 
-        """        
-        counter = EffCounter()
-        tvalues = []
+        """ Run N permutations
+        >>> toys = ....
+        >>> result = toys.run_toys ( 1000 )         
+        """
+        
+        ## efficiency counter (p-value) 
+        p_counter = EffCounter ()
+        ## observed t-value 
+        t_value   = self.t_value
+
+        tvalues = [] 
         for data1 , data2 , weight1 , weight2 in make_permutations ( N ,
-                                                                     self.ds1                       ,
-                                                                     self.ds2                       ,
+                                                                     self.data1                     ,
+                                                                     self.data2                     ,
                                                                      weight1     = self.weight1     ,
                                                                      weight2     = self.weight2     ,
                                                                      progress    = progress         ,   
@@ -357,18 +401,35 @@ class PERMUTATOR (PVALUE) :
                                                                      random_seed = self.random_seed , 
                                                                      description = self.description ) :
             
-            ## Note: normalize = False is REQUIRED here (normalized earlier) 
+            ## Note: normalize = False is *REQUIRED* here (normalized earlier) 
             tv       = self.gof.tvalue ( data1     ,
                                          data2     ,
                                          weight1   = weight1 ,
                                          weight2   = weight2 ,
                                          normalize = False   )
-            tv       = float ( tv )
-            tvalues.append   ( tv )
-            counter += bool  ( self.t_value <= tv  )
             
-        gc.collect() 
-        return counter , numpy.asarray ( tvalues , dtype = float )
+            tv         = float ( tv )
+            
+            ## accumulate efficiency counter  
+            p_counter += bool  ( t_value <= tv  )
+
+            ## accumulate t-values 
+            tvalues.append ( tv )
+            
+        ## complementary ECDF 
+        ecdf      = ECDF  ( True ) ; ecdf.add ( data2vct ( tvalues ) ) 
+        
+        gc.collect()
+
+        p_value   = p_counter.eff
+        t_counter = ecdf.counter () 
+        return TwoSamplesTestResult ( symbol    = self.gof.symbol ,
+                                      method    = self.gof.method ,
+                                      t_value   = t_value         ,
+                                      p_value   = p_value         ,
+                                      t_counter = t_counter       ,
+                                      p_counter = p_counter       ,                                  
+                                      ecdf      = ecdf            )
 
 # =============================================================================
 ## @class BOOTSTRAPPER
@@ -379,8 +440,8 @@ class BOOTSTRAPPER (PERMUTATOR) :
     def __init__ ( self        ,
                    gof         ,
                    t_value     ,
-                   ds1         ,
-                   ds2         ,
+                   data1       ,
+                   data2       ,
                    weight1     = None ,
                    weight2     = None ,
                    random_seed = None ,                    
@@ -388,24 +449,34 @@ class BOOTSTRAPPER (PERMUTATOR) :
         
         super().__init__ ( gof         = gof         ,
                            t_value     = t_value     ,
-                           ds1         = ds1         ,
-                           ds2         = ds2         ,
+                           data1       = data1       ,
+                           data2       = data2       ,
                            weight1     = weight1     ,
                            weight2     = weight2     ,
                            random_seed = random_seed ,                            
                            description = description )
 
     # =========================================================================
-    ## Run N-toys over prepared bootstrap samples
+    ## Run N-toys using bootstrapping
+    #  @code 
+    #  toys = ....
+    #  result = toys.run_toys ( 1000 ) 
+    #  @enccode     
     def run_toys ( self , N , silent = True , progress = False ) :
         """ Run N bootstrap pseudo-experiments (toys) across pre-calculated slices
-        """        
-        counter = EffCounter()
-        tvalues = []
+        >>> toys = ....
+        >>> result = toys.run_toys ( 1000 )         
+        """
         
+        ## efficiency counter (p-value) 
+        p_counter = EffCounter ()
+        ## observed t-value 
+        t_value   = self.t_value
+
+        tvalues   = []
         for data1 , data2 , weight1 , weight2 in make_bootstrap ( N           ,
-                                                                  self.ds1    ,
-                                                                  self.ds2    ,
+                                                                  self.data1  ,
+                                                                  self.data2  ,
                                                                   weight1     = self.weight1     ,
                                                                   weight2     = self.weight2     ,
                                                                   progress    = progress         ,   
@@ -413,19 +484,36 @@ class BOOTSTRAPPER (PERMUTATOR) :
                                                                   random_seed = self.random_seed , 
                                                                   description = self.description ) : 
                         
-            ## Note: normalize = False is required for sliced evaluation
-            tv = self.gof.tvalue ( data1     ,
-                                   data2     ,
-                                   weight1   = weight1 ,
-                                   weight2   = weight2 ,
-                                   normalize = False   )
-            tvalues.append ( float ( tv ) )
+            ## Note: normalize = False is REQUIRED here (normalized earlier) 
+            tv       = self.gof.tvalue ( data1     ,
+                                         data2     ,
+                                         weight1   = weight1 ,
+                                         weight2   = weight2 ,
+                                         normalize = False   )
+            
+            tv         = float ( tv )
+            
+            ## accumulate efficiency counter  
+            p_counter += bool  ( t_value <= tv  )
 
-        for tv in tvalues : counter += bool ( self.t_value <= tv  )
+            ## accumulate t-values 
+            tvalues.append ( tv )
+            
+        ## complementary ECDF 
+        ecdf      = ECDF  ( True ) ; ecdf.add ( data2vct ( tvalues ) ) 
         
-        gc.collect() 
-        return counter , numpy.asarray ( tvalues , dtype = float )
-    
+        gc.collect()
+
+        p_value   = p_counter.eff
+        t_counter = ecdf.counter () 
+        return TwoSamplesTestResult ( symbol    = self.gof.symbol ,
+                                      method    = self.gof.method ,
+                                      t_value   = t_value         ,
+                                      p_value   = p_value         ,
+                                      t_counter = t_counter       ,
+                                      p_counter = p_counter       ,                                  
+                                      ecdf      = ecdf            )
+
 # =============================================================================
 ## @class TOYS
 #  Helper class to run toys for Goodness-of-Fit studies 
@@ -454,8 +542,8 @@ class TOYS (PVALUE) :
 
         super().__init__ ( gof         = gof         , 
                            t_value     = t_value     ,
-                           ds1         = None        ,
-                           ds2         = None        ,
+                           data1       = None        ,
+                           data2       = None        ,
                            random_seed = random_seed ,                                                       
                            description = description )
         
@@ -490,9 +578,15 @@ class TOYS (PVALUE) :
         self.pdf.load_params ( self.parameters , silent = True )
 
     # =========================================================================
-    ## run N-toys 
+    ## run N-toys
+    #  @code
+    #  toys = ....
+    #  result = toys.run_toys ( 1000 ) 
+    #  @enccode     
     def run_toys ( self , N , silent = True , progress = False ) :
         """ Run N-toys
+        >>> toys = ....
+        >>> result = toys.run_toys ( 1000 )         
         """
         
         seed = self.random_seed
@@ -502,8 +596,13 @@ class TOYS (PVALUE) :
         from   ostap.parallel.utils import random_root
         random_root ( None , self.random_seed )
 
-        counter = EffCounter ()
-        tvalues = [] 
+        
+        ## efficiency counter (p-value) 
+        p_counter = EffCounter ()
+        ## observed t-value 
+        t_value   = self.t_value
+
+        tvalues   = [] 
         for i in safe_loop ( progress_bar ( N ,
                                             description = self.description ,
                                             silent = not progress          ) ) : 
@@ -512,23 +611,36 @@ class TOYS (PVALUE) :
             self.pdf.load_params ( self.parameters , silent = True )
             
             dset     = self.pdf.generate ( self.Ndata , sample = self.sample )
-            tv       = self.gof ( self.pdf , dset )
-            counter += bool ( self.t_value > tv   ) ## NOTE THE SIGN HERE!
 
+            tv        = self.gof ( self.pdf , dset )            
+            tv        = float ( tv )
+
+            ## accumulate the efficiency counter (p-value) 
+            p_counter += bool ( self.t_value <= tv   ) 
+
+            ## accumulate t-values  
             tvalues.append ( tv ) 
-
-
+            
             if isinstance  ( dset , ROOT.RooDataSet ) :
                 dset.clear ()
                 ROOT.SetOwnership ( dset , True )
                 del dset
 
-        if not self.ecdf : self.ecdf = ECDF ( tvalues  , True ) 
-        else             : self.ecdf.add ( data2vct ( tvalues )  )
+        ## complementary ECDF 
+        ecdf      = ECDF  ( True ) ; ecdf.add ( data2vct ( tvalues ) ) 
 
         gc.collect() 
-        return counter, numpy.asarray ( tvalues , dtype = float ) 
 
+        p_value   = p_counter.eff
+        t_counter = ecdf.counter () 
+        return TwoSamplesTestResult ( symbol    = self.gof.symbol ,
+                                      method    = self.gof.method ,
+                                      t_value   = t_value         ,
+                                      p_value   = p_value         ,
+                                      t_counter = t_counter       ,
+                                      p_counter = p_counter       ,                                  
+                                      ecdf      = ecdf            )
+    
 # ==============================================================================
 if '__main__' == __name__ :
     

@@ -1118,6 +1118,11 @@ class GoFSimFit(GoFSimFitBase) :
         assert  isinstance ( nToys , int ) and 0 < nToys , "Invalid number of toys: %s" % nToys
 
         from ostap.utils.progress_bar import progress_bar
+
+        ## createECDF 
+        for sample in self.pdf.categories :
+            if not sample in self.__ecdfs : self.__ecdfs [ sample ] = ECDF ( True ) 
+
         for t in progress_bar ( nToys , silent = not progress , description = 'Toys:' ) : 
               
             name = self.sample.name
@@ -1136,9 +1141,7 @@ class GoFSimFit(GoFSimFitBase) :
                 gof = self.gofs [ sample ]                
                 tv  = gof.tvalue ( component , ds )
 
-                if not sample in self.__ecdfs : self.__ecdfs [ sample ] = ECDF ( tv , True )
-                else                          : self.__ecdfs [ sample ].add ( tv ) 
-              
+                self.__ecdfs    [ sample ].add ( tv )               
                 self.__counters [ sample ] += tv 
                 
                 above = above and ttv [ sample ] <= tv 

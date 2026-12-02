@@ -394,13 +394,11 @@ def strings ( *args ) :
     """
     return make_vector ( 'std::string' , std.string , *args ) 
 
-
 # =============================================================================
 ## convert array-like structure to std::vector<double>
 if  ( 6 , 32 ) <= root_info : data2vct = lambda s : s
 else                        : data2vct = lambda s : doubles ( s )
 # =============================================================================
-
 
 SPD = std.pair ( 'double' , 'double' )
 SPD.asTuple  = lambda s :       ( s.first , s.second )
