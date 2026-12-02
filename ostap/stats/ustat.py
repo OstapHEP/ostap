@@ -458,15 +458,14 @@ class USTAT(AGoF,Config) :
                       Ndata   = len ( data ) ,
                       sample  = self.sample  )
                 
-        if self.parallel : counter, _ = toys.run ( self.nToys , progress = self.progress )
-        else             : counter, _ = toys     ( self.nToys , progress = self.progress )            
+        result = toys.run ( self.nToys , parallel = self.parallel , progress = self.progress )            
 
         self.silent = old_silent 
        
         ## get ECDF from toys
-        self.__ecdf = toys.ecdf
+        self.__ecdf = result.ecdf
         
-        p_value = 1 - counter.eff
+        p_value = result.p_value
 
         self.__tvalue = t_value 
         self.__pvalue = p_value 

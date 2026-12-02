@@ -980,16 +980,20 @@ class NLL(AGoF,Config) :
                       parameters = self.fitresult )
         
 
-        if self.parallel : counter , _ = toys.run ( self.nToys , progress = self.progress , silent = self.silent ) 
-        else             : counter , _ = toys     ( self.nToys , progress = self.progress , silent = self.silent )
-                 
+        result = toys.run ( self.nToys , 
+                            parallel = self.parallel , 
+                            progress = self.progress , 
+                            silent   = self.silent   ) 
+        
+
         ## get ECDF from toys
-        self.__ecdf    = toys.ecdf
+        self.__ecdf    = result.ecdf
         
-        self.__pcounter = counter
-        self.__tcounter = self.ecdf.counter ()  
+        self.__pcounter = result.p_counter
+        self.__tcounter = result.t_counter
+        self.__tvalue   = result.t_value
         
-        p_value       = 1 - counter.eff
+        p_value         = result.p_value
         
         self.__tvalue = t_value 
         self.__pvalue = p_value 
