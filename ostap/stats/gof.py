@@ -138,6 +138,15 @@ class AGoF(abc.ABC) :
         """`max_dimensionality` : maximal dimensionality of dataset
         """
         return NotImplemented
+
+    # =========================================================================
+    ## Does it rely on Two-Samples-Test? 
+    @property 
+    @abc.abstractmethod
+    def two_samples ( self ) :
+        """`two_samples`: does it rely on Two-Samples-Test? 
+        """
+        return NotImplemented
     
     # ==========================================================================
     ## Get GoF results in form of the table

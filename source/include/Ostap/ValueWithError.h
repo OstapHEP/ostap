@@ -47,7 +47,9 @@ namespace Ostap
       // ======================================================================
     public:
       // ======================================================================
-      /// constructor from the value and covariance 
+      /*  constructor from the value and covariance
+       *  @attention: negative covariance is set to zero 
+       */
       ValueWithError
       ( const double value      = 0 , 
         const double covariance = 0 ) ;
@@ -62,11 +64,12 @@ namespace Ostap
     public: // trivial accessors 
       // ======================================================================
       /// get the value 
-      double value      () const { return m_value ; }
+      inline double value      () const { return m_value ; }
       /// get the covariance 
-      double cov2       () const { return m_cov2  ; }
+      inline double cov2       () const { return m_cov2  ; }
       /// get the covariance 
-      double covariance () const { return m_cov2  ; }
+      inline double covariance () const { return m_cov2  ; }
+      // ======================================================================      
       /** get the error 
        *  @attention negative erorr is returned for invalid covariance 
        *  @return the error estimate 
@@ -75,18 +78,35 @@ namespace Ostap
       // ======================================================================
     public: // setters 
       // ======================================================================
-      void setValue      ( const double v ) {  m_value = v   ; }
-      void setCov2       ( const double c ) {  m_cov2  = c   ; }
-      void setCovariance ( const double c ) { setCov2  ( c ) ; }
-      /** set the error 
-       *  @attention invalid covariance is set for negative error 
+      /// set new value 
+      inline void setValue      ( const double v ) {  m_value = v   ; }
+      // ======================================================================
+      /** set the covariance
+       *  @attention negative values are set to zero!
+       *  @see Ostap::Math::ValueWithError::setCovariance 
        */
-      void setError      ( const double e ) ; 
+      inline void setCov2       ( const double c ) {  m_cov2  = std::max ( c , 0.0 ) ; }
+      // ======================================================================
+      /** set the covariance
+       *  @attention negative values are set to zero!
+       *  @see Ostap::Math::ValueWithError::setCov2
+       */      
+      inline void setCovariance ( const double c ) { setCov2  ( c ) ; }
+      // ======================================================================
+      /** set the error 
+       *  @attention negative values are set to zero!
+       *  @see Ostap::Math::ValueWithError::setCov2
+       */
+      inline void setError      ( const double e )
+      {
+	if ( 0 <= e ) { setCov2 ( e * e ) ; }
+	else          { m_cov2 = 0        ; } 
+      } 
       // ======================================================================
     public: // finally it is just a value 
       // ======================================================================
       /// cast 
-      operator double () const { return value () ; }                    // cast 
+      inline operator double () const { return value () ; }             // cast 
       // ======================================================================
     public:  // operators
       // ======================================================================      
@@ -118,10 +138,10 @@ namespace Ostap
     public: // as pair:
       // ======================================================================
       /// get as std::pair 
-      std::pair<double,double> asPair () const 
+      inline std::pair<double,double> asPair () const 
       { return std::pair<double,double> ( value () , error () ) ; }
       /// conversion to std::pair
-      operator std::pair<double,double>() const 
+      inline operator std::pair<double,double>() const 
       { return std::pair<double,double> ( value () , error () ) ; }
       // ======================================================================
     public:

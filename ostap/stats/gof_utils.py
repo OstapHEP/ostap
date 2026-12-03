@@ -23,7 +23,10 @@ __all__     = (
     'nearest_neighbors'  , ## get all nearest neigbours
     'nearest_distances'  , ## get all nearest distances 
     ##
-)
+    'format_row'         , ## format the single row in Goodness-Of-Fit Summary Table 
+    'format_table'       , ## format the Goodness-Of-Fit Summary Table
+    # =========================================================================    
+) # ===========================================================================
 # =============================================================================
 from   ostap.core.meta_info     import python_info 
 from   ostap.core.core          import Ostap, VE, SE 

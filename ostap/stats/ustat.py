@@ -312,11 +312,12 @@ class USTAT(AGoF,Config) :
             logger.warning ( 'Available/Used memory ratio: %.1f; switch-off parallel processing')            
             self.__parallel = False
 
-        self.__pvalue    = None
-        self.__tvalue    = None
-        self.__ecdf      = None
-        self.__counter   = None
-        self.__algorithm = algorithm
+        self.__p_value    = None
+        self.__t_value    = None
+        self.__t_counter  = None
+        self.__p_counter  = None    
+        self.__ecdf       = None
+        self.__algorithm  = algorithm
         
         Config.__init__ ( self , silent = silent or progress ) 
 
@@ -359,6 +360,14 @@ class USTAT(AGoF,Config) :
         """
         return -1
     
+    # =========================================================================
+    ## Does it rely on Two-Samples-Test? 
+    @property 
+    def two_samples ( self ) :
+        """`two_samples`: does it rely on Two-Samples-Test? 
+        """
+        return False 
+        
     # =======================================================================
     ## get all configration parameters
     @property 
@@ -442,7 +451,6 @@ class USTAT(AGoF,Config) :
         assert not data.isWeighted() or self.weights_supported , \
             "Data is weighted but weights are not supported %s" % ( typename ( self ) )
 
-        
         old_silent = self.silent
         if self.progress : self.silent = True 
 
@@ -455,7 +463,7 @@ class USTAT(AGoF,Config) :
         toys = TOYS ( self                   ,
                       t_value = t_value      ,
                       pdf     = pdf          ,
-                      Ndata   = len ( data ) ,
+                      N_data  = len ( data ) ,
                       sample  = self.sample  )
                 
         result = toys.run ( self.nToys , parallel = self.parallel , progress = self.progress )            
@@ -463,14 +471,13 @@ class USTAT(AGoF,Config) :
         self.silent = old_silent 
        
         ## get ECDF from toys
-        self.__ecdf = result.ecdf
+        self.__ecdf      = result.ecdf
+        self.__t_value   = result.t_value 
+        self.__p_value   = result.p_value 
+        self.__t_counter = result.t_counter
+        self.__p_counter = result.p_counter
         
-        p_value = result.p_value
-
-        self.__tvalue = t_value 
-        self.__pvalue = p_value 
-        
-        return t_value, p_value 
+        return result.t_value, result.p_value 
 
     @property
     def histo ( self )  :
@@ -499,7 +506,7 @@ class USTAT(AGoF,Config) :
 
     @property
     def ecdf ( self ) :
-        """`ecdf` : empirical cumulative distirbution function (from toys)
+        """`ecdf` : empirical cumulative distribution function (from toys)
         """
         return self.__ecdf
     
@@ -531,12 +538,14 @@ class USTAT(AGoF,Config) :
                  style  = None ) :
         """ Get results in a form of the table 
         """
-        return super().report ( tvalue = self.__tvalue ,
-                                pvalue = self.__pvalue ,
-                                ecdf   = self.__ecdf   , 
-                                title  = title         ,
-                                prefix = prefix        ,
-                                style  = style         ) 
+        return super().report ( tvalue   = self.__t_value   ,
+                                pvalue   = self.__p_value   ,
+                                tcounter = self.__t_counter ,
+                                pcounter = self.__p_counter ,                                
+                                ecdf     = self.__ecdf      , 
+                                title    = title            ,
+                                prefix   = prefix           ,
+                                style    = style            ) 
     
 # ===========================================================================
 

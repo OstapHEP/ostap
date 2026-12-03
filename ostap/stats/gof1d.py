@@ -24,7 +24,8 @@ __all__     = (
     'ZC'                 , ## ZC                GoF estimator
     'berk_jones'         , ## Berk-Jones        GoF estimator
     'watson_u2'          , ## Watson U2         GoF estimator
-    'rosenblatt'         , ## Rosenblatt        GoF estimator    
+    'rosenblatt'         , ## Rosenblatt        GoF estimator
+    ## 
     'GoF1D'              , ## helper utility for GoF estimate 
     'GoF1DToys'          , ## helper utility for GoF estimate with toys
     'GoF_1D'             , ## using AGoF interface ...
@@ -61,16 +62,16 @@ logger = getLogger ( 'ostap.stats.gof1d' )
 logger.debug ( 'Simple utilities for goodness-of-1D-fit studies' )
 # =============================================================================
 ## implemented methods
-GoF_methods = ( "AD" , ## Anderson-Darling                
-                "BJ" , ## Berk-Jones -estimator
-                "CM" , ## Cramer-von-Mises
-                "K"  , ## Kuiper
-                "KS" , ## Kolmogorov-Smirnov 
-                "R"  , ## Rosenblatt estmator
-                "U2" , ## Watson U2  estimator 
-                "ZK" , ## Zhang's Z_K-estimator 
-                "ZA" , ## Zhang's Z_A-estimatoe 
-                "ZC" ) ## Zhang's Z_C-estimator 
+GoF_methods = ( "AD" , ## Anderson-Darling   estimator 
+                "BJ" , ## Berk-Jones         estimator 
+                "CM" , ## Cramer-von-Mises   estimator 
+                "K"  , ## Kuiper             estiamtor 
+                "KS" , ## Kolmogorov-Smirnov estiamtor 
+                "R"  , ## Rosenblatt         estimator
+                "U2" , ## Watson U2          estimator 
+                "ZK" , ## Zhang's Z_K        estimator 
+                "ZA" , ## Zhang's Z_A        estimatoe 
+                "ZC" ) ## Zhang's Z_C        estimator 
 # =============================================================================
 ## 
 numpy_floats = numpy.float32 , numpy.float64
@@ -1266,8 +1267,16 @@ class GoF_1D(AGoF) :
             
         pval = gof_toys.result ( self.__what ).pvalue 
         
-        return tval , pval 
-
+        return tval , pval
+    
+    # =========================================================================
+    ## Does it rely on Two-Samples-Test? 
+    @property 
+    def two_samples ( self ) :
+        """`two_samples`: does it rely on Two-Samples-Test? 
+        """
+        return False 
+        
 # =============================================================================
 if '__main__' == __name__ :
     

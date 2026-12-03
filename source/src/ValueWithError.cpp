@@ -43,8 +43,9 @@ namespace
   /// equality of doubles 
   // const Ostap::Math::Equal_To<double> s_equal{} ;
   /// equality of doubles
-  inline bool _equal ( const double value1 ,
-                       const double value2 )
+  inline bool _equal
+  ( const double value1 ,
+    const double value2 )
   { return value1 == value2 || s_equal ( value1 , value2 ) ; }
   // ==========================================================================
   // check if the double value close to zero
@@ -69,13 +70,15 @@ namespace
   // ==========================================================================
 }
 // ============================================================================
-// constructor from the value and covariance
+/* constructor from the value and covariance
+ *  @attention: negative covariance is set to zero 
+ */
 // ============================================================================
 Ostap::Math::ValueWithError::ValueWithError
 ( const double value      ,
   const double covariance )
   : m_value ( value      )
-  , m_cov2  ( covariance )
+  , m_cov2  ( std::max ( covariance , 0.0 ) )
 {
   if ( _zero ( m_cov2 ) ) { m_cov2 = 0 ; }
 }
@@ -88,21 +91,6 @@ Ostap::Math::ValueWithError::ValueWithError
   , m_cov2  ( 0 )
 {
   setError ( value.second ) ;
-}
-// ============================================================================
-// set the error
-// ============================================================================
-void Ostap::Math::ValueWithError::setError ( const double e )
-{
-  if    ( _zero ( e ) ) { m_cov2 = 0 ; }
-  else 
-  {
-    m_cov2  = e * e ;
-    //
-    if ( 0 > e ) { m_cov2 = -m_cov2 ; }
-    //
-    if ( _zero ( m_cov2 ) ) { m_cov2 = 0 ; }
-  }
 }
 // ============================================================================
 // get the error

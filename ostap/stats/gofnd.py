@@ -181,11 +181,18 @@ class GoF(AGoF,Config) :
     ## Are weights supported by this GoF estimator?
     @property 
     def weights_supported ( self ) :
-        """`weghts_supported`: Are weights supported by this estimator?
+        """`weights_supported`: Are weights supported by this estimator?
         """
         return self.gof.weights_supported
     
-    
+    # =========================================================================
+    ## Does it rely on Two-Samples-Test? 
+    @property 
+    def two_samples ( self ) :
+        """`two_samples`: does it rely on Two-Samples-Test? 
+        """
+        return self.gof.two_samples 
+        
     # =========================================================================
     ## max-dimensionality
     @property 
@@ -257,7 +264,7 @@ class GoF(AGoF,Config) :
                           normalize = True    )
 
     # =========================================================================
-    ## Calculate the t & p-valuesxfа
+    ## Calculate the t & p-values
     #  @code
     #  ppd  = ...
     #  pdf  = ...
@@ -737,7 +744,7 @@ class DNN(GoF) :
         toys = TOYS ( self                   ,
                       t_value = t_value      ,
                       pdf     = pdf          ,
-                      Ndata   = len ( data ) ,
+                      N_data  = len ( data ) ,
                       sample  = self.sample  )
 
         result = toys.run ( self.nToys               ,
@@ -875,6 +882,14 @@ class NLL(AGoF,Config) :
         self.__pvalue    = state.pop ( 'pvalue'    )
     
     # =========================================================================
+    ## Does it rely on Two-Samples-Test? 
+    @property 
+    def two_samples ( self ) :
+        """`two_samples`: does it rely on Two-Samples-Test? 
+        """
+        return False 
+
+    # =========================================================================
     @property
     def sample    ( self ) :
         """`sample` : sample number of events for toys?"""
@@ -975,7 +990,7 @@ class NLL(AGoF,Config) :
         toys = TOYS ( self                        ,
                       t_value    = t_value        ,
                       pdf        = pdf            ,
-                      Ndata      = len ( data )   ,
+                      N_data     = len ( data )   ,
                       sample     = self.sample    ,
                       parameters = self.fitresult )
         
