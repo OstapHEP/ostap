@@ -144,12 +144,13 @@ class Chi2 ( GoFnp ) :
     #  weight2 = ...
     #  tvalue  = gof.tvalue ( data1 , data2 , weight1 , weight2 )
     #  @endcode
-    def tvalue ( self      ,
-                 data1     ,
-                 data2     ,
-                 weight1   = None  ,
-                 weight2   = None  ,
-                 normalize = False ) :
+    def tvalue ( self       ,
+                 data1      ,
+                 data2      ,
+                 weight1    = None  ,
+                 weight2    = None  ,
+                 normalize  = False , 
+                 importance = False ) :
         """ Calculate T-value for Goodness-of-Fit
         >>> data1   = ...
         >>> data2   = ...

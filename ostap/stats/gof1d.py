@@ -45,7 +45,8 @@ from   ostap.math.math_ve       import significance
 from   ostap.stats.gof_utils    import ( Labels      , Keys      ,
                                          clip_pvalue , 
                                          format_row  , draw_ecdf ,
-                                         method_1D   ) 
+                                         method_1D   )
+from   ostap.stats.utils        import Comparison1DResult 
 from   ostap.stats.gof          import AGoF
 from   ostap.plotting.color     import RoyalBlue, Gold   
 from   collections              import defaultdict, namedtuple
@@ -694,8 +695,6 @@ class GoF1D(object) :
 class GoF1DToys(GoF1D) :
     """ Check Goodness-of-fit with toys (1D-case) 
     """
-    ## result of GoF-toys 
-    Result = namedtuple ( 'Result' , 'tvalue tcounter ecdf pvalue nsigma' )
     # =========================================================================
     ## Initialize GoF1D toys object :
     #  @code
@@ -1002,19 +1001,18 @@ class GoF1DToys(GoF1D) :
         if not label in self.counters   : return None
         ##
         tvalue   = self.estimators   [ label ]
-        ecdf     = self.ecdfs        [ label ] 
+        tecdf    = self.ecdfs        [ label ] 
         tcounter = self.counters     [ label ] 
         ##
-        pvalue = ecdf. estimate ( tvalue  ) ## estimate the p-value
-        #
+        pvalue = tecdf. estimate ( tvalue  ) ## estimate the p-value
         pv     = clip_pvalue    ( pvalue , 0.5 ) 
         nsigma = significance   ( pv ) ## convert  it to significace
 
-        return self.Result ( tvalue    ,
-                             tcounter  ,
-                             ecdf      , 
-                             pvalue    ,
-                             nsigma    )
+        return Comparison1DResult ( t_value   = tvalue   ,
+                                    p_value   = pvalue   ,
+                                    t_counter = tcounter ,
+                                    t_ecdf    = tecdf    ,
+                                    n_sigma   = nsigma   )
     
     # =========================================================================
     ## format a row in the summary table
@@ -1026,12 +1024,15 @@ class GoF1DToys(GoF1D) :
         """ Format a row in the sumamry table
         """
         
-        tvalue   = result.tvalue 
-        tcounter = result.tcounter 
-        pvalue   = result.pvalue
-        ecdf     = result.ecdf
+        tvalue   = result.t_value 
+        tcounter = result.t_counter 
+        pvalue   = result.p_value
+        tecdf    = result.t_ecdf
         
-        header , row = format_row ( tvalue  = tvalue  , pvalue  = pvalue , tcounter = tcounter , ecdf = ecdf )
+        header , row = format_row ( tvalue   = tvalue   ,
+                                    pvalue   = pvalue   ,
+                                    tcounter = tcounter ,
+                                    tecdf    = tecdf    )
         
         row =  ( what , ) + row
         

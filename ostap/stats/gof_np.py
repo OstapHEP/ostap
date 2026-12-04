@@ -203,12 +203,13 @@ class MIXnp(GoFnp) :
 
     # =========================================================================
     # calculate t-value for (non-structured) 2D arrays
-    def tvalue ( self      , 
-                 data1     , 
-                 data2     , *    , 
-                 weight1   = None , 
-                 weight2   = None ,
-                 normalize = True ) :
+    def tvalue ( self       , 
+                 data1      , 
+                 data2      , *     , 
+                 weight1    = None  , 
+                 weight2    = None  ,
+                 normalize  = True  ,
+                 importance = False ) :
         """ Calculate t-value for (non-structured) 2D arrays
         """
         ##
@@ -432,12 +433,13 @@ class PPDnp(GoFnp) :
     
     # =========================================================================
     ## Calculate the t-value for 2D arrays
-    def tvalue ( self      , 
-                 data1     , 
-                 data2     , *    , 
-                 weight1   = None , 
-                 weight2   = None ,
-                 normalize = True ) :
+    def tvalue ( self       , 
+                 data1      , 
+                 data2      , *     , 
+                 weight1    = None  ,  
+                 weight2    = None  ,
+                 normalize  = True  ,
+                 importance = False ) :
         """ Calculate t-value for (non-structured) 2D arrays
         """
         ##
@@ -642,12 +644,13 @@ class DNNnp(GoFnp) :
     #  @see Eqs. (3.16) in M.Williams' paper
     #  @param data1 actual data (as unstructured array)
     #  @param vpdf  array of PDF values  
-    def tvalue ( self      ,
-                 data      ,
-                 vpdf      , * ,
-                 weight1   = None ,
-                 weight2   = None ,
-                 normalize = True ) :
+    def tvalue ( self       ,
+                 data       ,
+                 vpdf       , *     ,
+                 weight1    = None  ,
+                 weight2    = None  ,
+                 normalize  = True  ,
+                 importance = False ) :
         """ Calculate the t-value
         - see Eqs. (3.14)&(3.15) in M/.Williams' paper
         data1 : actual data (as unstructured array)
@@ -870,12 +873,13 @@ class KullbackLeibler(DistanceTest) :
     """    
     # =========================================================================
     # calculate t-value for (non-structured) 2D arrays
-    def tvalue ( self      , 
-                 data1     , 
-                 data2     , *    , 
-                 weight1   = None , 
-                 weight2   = None ,
-                 normalize = True ) :
+    def tvalue ( self       , 
+                 data1      , 
+                 data2      , *     , 
+                 weight1    = None  , 
+                 weight2    = None  ,
+                 normalize  = True  ,
+                 importance = False ) :
         """ Calculate t-value for (non-structured) 2D arrays
         """
         ## transform ?
@@ -922,12 +926,13 @@ class Jeffrey(DistanceTest) :
     """    
     # =========================================================================
     # calculate t-value for (non-structured) 2D arrays
-    def tvalue ( self      , 
-                 data1     , 
-                 data2     , *    , 
-                 weight1   = None , 
-                 weight2   = None ,
-                 normalize = True ) :
+    def tvalue ( self       , 
+                 data1      , 
+                 data2      , *     , 
+                 weight1    = None  , 
+                 weight2    = None  ,
+                 normalize  = True  ,
+                 importance = False ) :
         """ Calculate t-value for (non-structured) 2D arrays
         """
         ## transform ?
@@ -975,12 +980,13 @@ class JensenShannon(DistanceTest) :
     """    
     # =========================================================================
     # calculate t-value for (non-structured) 2D arrays
-    def tvalue ( self      , 
-                 data1     , 
-                 data2     , *    , 
-                 weight1   = None , 
-                 weight2   = None ,
-                 normalize = True ) :
+    def tvalue ( self       , 
+                 data1      , 
+                 data2      , *     , 
+                 weight1    = None  , 
+                 weight2    = None  ,
+                 normalize  = True  ,
+                 importance = False ) :
         """ Calculate t-value for (non-structured) 2D arrays
         """
         ## transform ?
@@ -1030,12 +1036,13 @@ class Mahalanobis(DistanceTest) :
     """    
     # =========================================================================
     # calculate t-value for (non-structured) 2D arrays
-    def tvalue ( self      , 
-                 data1     , 
-                 data2     , *    , 
-                 weight1   = None , 
-                 weight2   = None ,
-                 normalize = True ) :
+    def tvalue ( self       , 
+                 data1      , 
+                 data2      ,  *   , 
+                 weight1    = None  , 
+                 weight2    = None  ,
+                 normalize  = True  , 
+                 importance = False ) :
         """ Calculate t-value for (non-structured) 2D arrays
         """
         ## transform ?
@@ -1085,12 +1092,13 @@ class Hotelling(DistanceTest) :
     """    
     # =========================================================================
     # calculate t-value for (non-structured) 2D arrays
-    def tvalue ( self      , 
-                 data1     , 
-                 data2     , *    , 
-                 weight1   = None , 
-                 weight2   = None ,
-                 normalize = True ) :
+    def tvalue ( self       , 
+                 data1      , 
+                 data2      , *     , 
+                 weight1    = None  , 
+                 weight2    = None  ,
+                 normalize  = True  ,
+                 importance = False ) :
         """ Calculate t-value for (non-structured) 2D arrays
         """
         ##
@@ -1141,12 +1149,13 @@ class Bhattacharyya(DistanceTest) :
     """    
     # =========================================================================
     # calculate t-value for (non-structured) 2D arrays
-    def tvalue ( self      , 
-                 data1     , 
-                 data2     , *    , 
-                 weight1   = None , 
-                 weight2   = None ,
-                 normalize = True ) :
+    def tvalue ( self       , 
+                 data1      , 
+                 data2      , *     , 
+                 weight1    = None  , 
+                 weight2    = None  ,
+                 normalize  = True  ,
+                 importance = False ) :
         """ Calculate t-value for (non-structured) 2D arrays
         """
         ##
@@ -1198,12 +1207,13 @@ class Wasserstein(DistanceTest) :
     """    
     # =========================================================================
     # calculate t-value for (non-structured) 2D arrays
-    def tvalue ( self      , 
-                 data1     , 
-                 data2     , *    , 
-                 weight1   = None , 
-                 weight2   = None ,
-                 normalize = True ) :
+    def tvalue ( self       , 
+                 data1      , 
+                 data2      , *     , 
+                 weight1    = None  , 
+                 weight2    = None  ,
+                 normalize  = True  , 
+                 importance = False ) :
         """ Calculate t-value for (non-structured) 2D arrays
         """
         ##
@@ -1254,12 +1264,13 @@ class Hellinger(DistanceTest) :
     """    
     # =========================================================================
     # calculate t-value for (non-structured) 2D arrays
-    def tvalue ( self      , 
-                 data1     , 
-                 data2     , *    , 
-                 weight1   = None , 
-                 weight2   = None ,
-                 normalize = True ) :
+    def tvalue ( self       , 
+                 data1      , 
+                 data2      , *     , 
+                 weight1    = None  , 
+                 weight2    = None  ,
+                 normalize  = True  ,  
+                 importance = False ) :
         """ Calculate t-value for (non-structured) 2D arrays
         """
         ##

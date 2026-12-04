@@ -107,12 +107,9 @@ def run_PPD ( pdf, data, result , label , logger = logger ) :
             
             gof = GnD.PPD ( nToys = nToys , sigma = sigma )
             pdf.load_params ( result , silent = True ) 
-            tvalue         = gof          ( pdf , data )
-            tvalue, pvalue = gof.pvalue   ( pdf , data , tvalue = tvalue )            
-            ecdf           = gof.ecdf            
-            header , row   = gof.the_row ( tvalue = tvalue ,
-                                           pvalue = pvalue ,
-                                           ecdf   = ecdf   )
+            tvalue         = gof         ( pdf , data )
+            tvalue, pvalue = gof.pvalue  ( pdf , data , tvalue = tvalue )            
+            header, row    = gof.the_row ( tvalue = tvalue , pvalue = pvalue ) 
             
             row = ( '%.4f' % sigma , ) + tuple ( row ) 
             rows.append ( row ) 

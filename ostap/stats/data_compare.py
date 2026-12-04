@@ -47,8 +47,7 @@ import ostap.histos.graphs
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.stats.data_compare' )
-else                       : logger = getLogger ( __name__                   )
+logger = getLogger ( 'ostap.stats.data_compare' )
 # =============================================================================##
 ## ECDF types 
 ecdf_types = ECDF , WECDF
@@ -186,7 +185,6 @@ def data_compare ( comparators  ,
         for r , c in zip ( rr , cc ) :
             
             _   , row = c.the_row ()
-            ## print ( 'HERE:' , c.symbol, c.method , typename ( c ) , row , r ) 
 
             row       = ( c.symbol , c.method , ) + row
             rows.append ( row )
@@ -257,25 +255,31 @@ def numpy_compare ( comparators ,
         importance_features.update ( comparator.importance_features )
         
     ## get t&p-values 
-    tvalue , pvalue  = comparator.pvalue ( data1   ,
-                                           data2   ,
-                                           tvalue  = tvalue  ,
-                                           weight1 = weight1 ,
-                                           weight2 = weight2 )
+    t_value , p_value  = comparator.pvalue ( data1   ,
+                                             data2   ,
+                                             tvalue  = tvalue  ,
+                                             weight1 = weight1 ,
+                                             weight2 = weight2 )
     
-    pv      = clip_pvalue  ( pvalue ) 
-    nsigma  = significance ( pv     ) ## convert  it to significance
-
+    pv        = clip_pvalue  ( p_value ) 
+    n_sigma   = significance ( pv     ) ## convert  it to significance
+    
+    t_counter = comparator.t_counter if hasattr ( comparator , 't_counter' ) else None
+    p_counter = comparator.p_counter if hasattr ( comparator , 'p_counter' ) else None
+    t_ecdf    = comparator.t_ecdf    if hasattr ( comparator , 't_ecdf'    ) else None
+    
     return ComparisonResult ( symbol     = comparator.symbol           ,
                               method     = comparator.method           ,
-                              tvalue     = tvalue                      ,
-                              pvalue     = pvalue                      ,
-                              nsigma     = nsigma                      ,
+                              t_value    = t_value                     ,
+                              p_value    = p_value                     ,
+                              n_sigma    = n_sigma                     ,
+                              t_counter  = t_counter                   , 
+                              t_ecdf     = t_ecdf                      , 
                               importance = importance_features         , 
                               table_row  = comparator.the_row () [ 1 ] )
                               
 # =============================================================================
-## Visual&chi2 comparison of (W)ECDFs
+## Visual & Chi2 comparison of (W)ECDFs
 #  - create pooled sample  (with equal treatment of input ECDFs)
 #  - find equidistant quantiles
 #  - create two histograms according to quantiles of pooled sample
@@ -648,13 +652,14 @@ def compare_projections ( comparator   ,
     nsigma = significance ( pv     )
     ##
     ## row = ('',) * 8 + tuple ( comparator.the_row () [ 1 ] ) 
-    row = comparator.the_row () [ 1 ] 
-    return ComparisonResult ( symbol    = comparator.symbol   ,
-                              method    = comparator.method   ,
-                              tvalue    = None                ,
-                              pvalue    = pvalue              ,
-                              nsigma    = nsigma              ,
-                              table_row = row                 ) 
+    row = comparator.the_row () [ 1 ]
+    
+    return ComparisonResult ( symbol    = comparator.symbol ,
+                              method    = comparator.method ,
+                              t_value   = None              ,
+                              p_value   = pvalue            ,                              
+                              n_sigma   = nsigma            ,
+                              table_row = row               ) 
 
 # =============================================================================
 if '__main__' == __name__ :

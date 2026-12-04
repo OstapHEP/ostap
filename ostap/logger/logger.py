@@ -43,8 +43,9 @@ __all__ = (
     ##
     )
 # =============================================================================    
-import ostap.core.config as config
-import logging, sys
+from   pathvalidate      import is_valid_filename
+import ostap.core.config as     config
+import logging, os, sys
 # =============================================================================
 ## BASIC   colorization
 # =============================================================================
@@ -122,10 +123,12 @@ logging.attention        = _attention2_
 # =============================================================================
 ## Logger with support for some rudimentaty markup 
 def log_with_markup ( method ) :
-    """ Logger with support for soem rudimentaty markup"""
+    """ Logger with support for soem rudimentaty markup
+    """
     ## Logger with support for soem rudimentaty markup     
     def _log_with_markup_ ( ll  , level , message , args , **kwargs ) :
-        """ Logger with support for soem rudimentaty markup"""        
+        """ Logger with support for some rudimentaty markup
+        """        
         use_markup = kwargs.pop ( 'markup' , False ) and with_colors () 
         if use_markup : message = markup ( message ) 
         return method ( ll , level , message , args , **kwargs )
@@ -133,7 +136,6 @@ def log_with_markup ( method ) :
 # =============================================================================
 logging.Logger._log =  log_with_markup ( logging.Logger._log )
 # =============================================================================
-
 ## Log message with severity 'ALWAYS'
 def _always1_(self, msg, *args, **kwargs):
     """ Log 'msg % args' with severity 'ALWAYS'.
@@ -150,10 +152,10 @@ def _always2_(msg, *args, **kwargs):
 # ==============================================================================
 
 # ==============================================================================
-# add method 'attention' to logger 
+# add method 'always' to logger 
 logging.Logger.always  = _always1_
 # =============================================================================
-## add method 'attention' to root logger 
+## add method 'always' to root logger 
 logging.always         = _always2_
 # =============================================================================
 
@@ -196,9 +198,61 @@ logging.basicConfig (
     stream   = sys.stdout     if config.log2stdout else sys.stderr , 
     encoding = 'utf-8'             )
 
-# =============================================================================
+# ============================================================================
+## handler for log-file 
+file_handler = None
+# ============================================================================
+def build_file_handler ( filename                        ,
+                         max_bytes    = 20 * 1024 * 1024 ,
+                         backup_count = 5                ) :
+
+    from logging.handlers import RotatingFileHandler 
+    # Open in append mode with UTF-8 encoding and preserve ANSI escape sequences
+    # so the log file can be inspected directly with `less -r`.
+    
+    handler = RotatingFileHandler ( filename    ,
+                                    mode        =  "a"         ,
+                                    maxBytes    = max_bytes    ,
+                                    backupCount = backup_count ,
+                                    encoding    = "utf-8"      )
+    handler.setFormatter ( logging.Formatter ( logging_file_format , datefmt = logging_date_format ) )
+    return handler
+
+# ===========================================================================
+def init_file_logger ( log_file ) :
+    
+    global file_handler
+
+    # Already configured in this process.
+    if file_handler is not None or not log_file : return
+    
+    file_handler = build_file_handler ( log_file )
+    logging.root.addHandler ( file_handler )
+
+# ============================================================================
+if config.log_file and is_valid_filename ( config.log_file ) : # =============
+    # ========================================================================
+    log_file = os.path.abspath ( config.log_file )
+    log_dir  = os.path.dirname ( log_file        ) 
+    # ========================================================================    
+    try : # ================================================================== 
+        # ====================================================================
+        os.makedirs ( log_dir , exist_ok = True ) 
+        # ====================================================================
+    except OSError : # =======================================================
+        # ====================================================================        
+        pass
+    
+    # ========================================================================       
+    if not os.path.exists ( log_dir ) or not os.path.isdir ( log_dir ) :
+        log_file = os.path.abspath ( os.path.basename ( log_file ) )
+
+    # ========================================================================    
+    init_file_logger ( log_file ) 
+    
+# ============================================================================
 ## Get current global threshold
-def threshold()  :
+def threshold ()  :
     """ Get current global threshold
     """
     return logging.root.manager.disable

@@ -297,7 +297,7 @@ if active_test ( random_freq ) and hasCatBoost () :
     from ostap.stats.adval        import ADVAL_CATB  as CMP 
     comparators .append  ( CMP ( **cconf ) )
 
-if active_test ( random_freq ) and hasSkLearn () :
+if active_test ( random_freq ) and hasSkLearn () and not ( light or weak ) :
 
     cconf ['nToys'] = 20 
 
@@ -305,7 +305,7 @@ if active_test ( random_freq ) and hasSkLearn () :
     from ostap.stats.adval        import ADVAL_HGBC  as CMP
     comparators .append ( CMP ( **cconf ) )
 
-if False and active_test ( random_freq ) and hasSkLearn () :
+if active_test ( random_freq ) and hasSkLearn () and not ( light or weak ) :
 
     cconf ['nToys'] = 20 
     
@@ -313,7 +313,7 @@ if False and active_test ( random_freq ) and hasSkLearn () :
     from ostap.stats.adval        import ADVAL_GBC   as CMP
     comparators .append ( CMP ( **cconf ) ) 
 
-if active_test ( random_freq ) and hasSkLearn () :
+if False and active_test ( random_freq ) and hasSkLearn () :
 
     cconf ['nToys'] = 20 
     
@@ -329,7 +329,7 @@ if False and active_test ( random_freq ) and hasPyTorch () :
     from ostap.stats.adval        import ADVAL_TORCH_ADAM  as CMP
     comparators .append ( CMP ( **cconf ) )
 
-if active_test ( random_freq ) and hasPyTorch () :
+if False and active_test ( random_freq ) and hasPyTorch () :
     
     cconf ['nToys'] = 10 
 

@@ -39,24 +39,19 @@ show_unicode = True    ## show unicode in logfiles?
 log2stdout   = True    ## redirect logger to sys.stdout
 #
 dump_config  = '.ostap_config.dump'  ## dump-file for configuraiton
-
 build_dir    = ''                    ## ROOT/Ostap build directory 
 cache_dir    = '$HOME/.cache/ostap'  ## Cache directory 
 tmp_dir      = ''                    ## TMP directory 
-
 webdisplay   = 'off'                 ## Use web-display? 
-
 parallel     = 'PATHOS'              ## parallel engine
 sequential   = False                 ## forced sequential processing?
 ncpus        = -1                    ## use all CPUs 
 implicitMT   = True                  ## implicit multithreading 
 profile      = False                 ## profile the execution? 
-
 table_style  = 'default'             ## Table style
-
 protocol     = 5                     ## pickling protocol
-
-randomseed   = None                  ## random seed 
+randomseed   = None                  ## random seed
+log_file     = None                  ## log-file 
 # =============================================================================
 ## configuration files to read
 # =============================================================================

@@ -1,5 +1,7 @@
 ## New features 
 
+  1. Add log-file   (`--log-file LOGFILE` command-line option or `OSTAP_LOG_FILE` environemtn variable) 
+ 
 ## Bug fixes 
    
 ## Backward incompartible

@@ -98,11 +98,12 @@ def transform_weights_and_targets ( Y , W ) :
 class ADVAL_base (GoFnp):
     """ Base class for Adversarial Validation (regression mode) for weighted datasets
     """
-    def __init__ ( self              ,
-                   nToys      = 400  ,
-                   parallel   = True ,
-                   normalize  = True ,
-                   n_splits   = 5    , **params ) :
+    def __init__ ( self               ,
+                   nToys      = 400   ,
+                   parallel   = True  ,
+                   normalize  = True  ,
+                   importance = False , 
+                   n_splits   = 5     , **params ) :
 
         # =====================================================================
         if   not isinstance ( n_splits , int ) : raise TypeError ( "Invalid `n_splits` type  : %s" % typename ( n_splits ) )
@@ -116,13 +117,17 @@ class ADVAL_base (GoFnp):
             logger.info ( '%s: (internal) parallel processing is OFF' % typename ( self ) )
             parallel = False
             
-        ## (re)define n_jobs     
-        params [ 'n_jobs'    ] = 1 if parallel else num_jobs ( params )        
-        params [ 'parallel'  ] = parallel
-        params [ 'normalize' ] = True if normalize else False 
-
         self.__n_splits            = n_splits 
+
+        ## (re)define n_jobs     
+        params [ 'n_jobs'     ] = 1 if parallel else num_jobs ( params )
+        
+        params [ 'parallel'   ] = parallel
+        params [ 'normalize'  ] = True if normalize  else False 
+
         self.__importance_features = {}
+        
+        self.__importance       = True if importance else False 
 
         GoFnp.__init__ ( self            ,
                          nToys  = nToys  , **params )                
@@ -140,6 +145,7 @@ class ADVAL_base (GoFnp):
         conf = {}
         conf.update ( super().config ) 
         conf [ 'n_splits'    ] = self.n_splits
+        conf [ 'importance'  ] = self.importance 
         return conf
     
     @property 
@@ -158,13 +164,23 @@ class ADVAL_base (GoFnp):
         """
         return -1
 
-    ## importance features (if suppported by backend) 
+    # =========================================================================
+    ## Dictionary of importance features 
     @property 
     def importance_features ( self ) :
-        """`importance_features`: Importance features (if suppported by backend)
+        """`importance_features`: Dictionary of importance features
         """
         return self.__importance_features
 
+    # =========================================================================
+    ## calculate importance features?
+    @property 
+    def importance ( self ) :
+        """`importance`: calculate the importance features ? 
+        """
+        return self.__importance
+    
+    # =========================================================================
     ## prepare the table of importance features 
     def importance_table  ( self ,
                             title  = '' ,
@@ -183,12 +199,14 @@ class ADVAL_base (GoFnp):
                          alignment = 'cc'   ,  
                          style     = style  )
     
+    # =========================================================================
     @abc.abstractmethod 
     def work ( self    ,
                X_train , Y_train , W_train ,
                X_val   , Y_val   , W_val   , importance = False ) :
         return NotImplemented
-
+    
+    # =========================================================================
     ## get t-value from LightGBM 
     def tvalue ( self               ,
                  data1              ,
@@ -202,6 +220,9 @@ class ADVAL_base (GoFnp):
 
         ## check input data 
         check_all ( data1 , data2 , weight1 , weight2 , typename ( self ) )
+
+        ## ATTENTION! 
+        importance = self.importance and importance
         
         if self.normalize and normalize :
             uds1 , uds2 = self.normalize_pooled ( data1   = data1   ,
@@ -276,7 +297,6 @@ class ADVAL_base (GoFnp):
             feature_names = [f'f{i}' for i in range(X.shape[1])]
             sorted_pairs = sorted(zip(feature_names, importances), key=lambda x: x[1], reverse=True)
             self.__importance_features = {feat: val for feat, val in sorted_pairs}
-
 
         Y_eval, eval_weights = transform_weights_and_targets ( Y , W )
         ## mse_score = mean_squared_error ( Y , oof_preds , sample_weight = eval_weights )
@@ -450,6 +470,7 @@ class ADVAL_XGB (ADVAL_base) :
         """
         return U.method_XGB 
 
+    # =========================================================================
     def work ( self ,
                X_train , Y_train , W_train ,
                X_val   , Y_val   , W_val   , importance = False ) :
@@ -555,6 +576,7 @@ class ADVAL_CATB (ADVAL_base) :
         """
         return U.method_CATB
 
+    # =========================================================================
     def work ( self ,
                X_train , Y_train , W_train ,
                X_val   , Y_val   , W_val   , importance = False ) :

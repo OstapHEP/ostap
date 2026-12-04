@@ -140,6 +140,14 @@ class AGoF(abc.ABC) :
         return NotImplemented
 
     # =========================================================================
+    ## Dictionary of importance features (if suppported by the backend) 
+    @property 
+    def importance_features ( self ) :
+        """`importance_features`: Dictionary of importance features (if suppported by the backend)
+        """
+        return {}
+    
+    # =========================================================================
     ## Does it rely on Two-Samples-Test? 
     @property 
     @abc.abstractmethod
@@ -158,7 +166,7 @@ class AGoF(abc.ABC) :
     def report ( self             ,
                  tvalue    = None ,
                  pvalue    = None ,
-                 ecdf      = None ,
+                 tecdf     = None ,
                  pcounter  = None ,
                  tcounter  = None ,
                  precision = 4    ,
@@ -176,7 +184,7 @@ class AGoF(abc.ABC) :
         title = title if title else '%s %s report' % ( self.symbol , self.method ) 
         return format_table  ( tvalue    = tvalue    ,
                                pvalue    = pvalue    ,
-                               ecdf      = ecdf      ,
+                               tecdf     = tecdf     ,
                                pcounter  = pcounter  ,
                                tcounter  = tcounter  ,
                                precision = precision ,
@@ -194,7 +202,7 @@ class AGoF(abc.ABC) :
     def the_row ( self             ,
                   tvalue    = None ,
                   pvalue    = None ,
-                  ecdf      = None ,
+                  tecdf     = None ,
                   pcounter  = None ,                  
                   tcounter  = None ,                  
                   precision = 4    ,
@@ -207,7 +215,7 @@ class AGoF(abc.ABC) :
         from ostap.stats.gof_utils import format_row 
         return format_row ( tvalue    = tvalue    ,
                             pvalue    = pvalue    ,
-                            ecdf      = ecdf      ,  
+                            tecdf     = tecdf     ,  
                             pcounter  = pcounter  ,
                             tcounter  = tcounter  ,
                             precision = precision ,
@@ -282,12 +290,13 @@ class AGoFnp(abc.ABC) :
     #  t   = gof.tvalue ( ds1 , ds2 , normalize = True ) 
     #  @endcode 
     @abc.abstractmethod
-    def tvalue ( self      ,
-                 data1     ,
-                 data2     , *    ,
-                 weight1   = None ,
-                 weight2   = None ,
-                 normalize = True ) : 
+    def tvalue ( self       ,
+                 data1      ,
+                 data2      , *     ,
+                 weight1    = None  ,
+                 weight2    = None  ,
+                 normalize  = True  ,
+                 importance = False ) : 
         """ Calculate the t-value
         >>> gof = ...
         >>> ds1 , ds2 = ...
@@ -352,13 +361,21 @@ class AGoFnp(abc.ABC) :
         """`max_dimensionality` : maximal dimensionality of dataset
         """
         return NotImplemented
-        
+    
+    # =========================================================================
+    ## Dictionary of importance features (if suppported by the backend) 
+    @property 
+    def importance_features ( self ) :
+        """`importance_features`: Dictionary of importance features (if suppported by the backend)
+        """
+        return {}
+    
     # ==========================================================================
     ## Get results in form of the table 
     def report ( self             ,
                  tvalue    = None ,
                  pvalue    = None ,
-                 ecdf      = None ,
+                 tecdf     = None ,
                  pcounter  = None ,
                  tcounter  = None ,
                  precision = 4    ,
@@ -372,7 +389,7 @@ class AGoFnp(abc.ABC) :
         from ostap.stats.gof_utils import format_table
         return format_table  ( tvalue    = tvalue    ,
                                pvalue    = pvalue    ,
-                               ecdf      = ecdf      ,
+                               tecdf     = tecdf     ,
                                pcounter  = pcounter  ,
                                tcounter  = tcounter  ,
                                precision = precision ,
@@ -390,7 +407,7 @@ class AGoFnp(abc.ABC) :
     def the_row ( self             ,
                   tvalue    = None ,
                   pvalue    = None ,
-                  ecdf      = None ,
+                  tecdf     = None ,
                   pcounter  = None ,                  
                   tcounter  = None ,                  
                   precision = 4    ,
@@ -403,7 +420,7 @@ class AGoFnp(abc.ABC) :
         from ostap.stats.gof_utils import format_row 
         return format_row ( tvalue    = tvalue    ,
                             pvalue    = pvalue    ,
-                            ecdf      = ecdf      ,  
+                            tecdf     = tecdf     ,  
                             pcounter  = pcounter  ,
                             tcounter  = tcounter  ,
                             precision = precision ,

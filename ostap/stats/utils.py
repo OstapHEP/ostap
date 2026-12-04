@@ -82,7 +82,12 @@ __all__     = (
     'symbol_VDW'              , ## Symbol for Van der Waerden 
     'symbol_BM'               , ## Symbol for Brunner-Munzel 
     'symbol_ES'               , ## Symbol for Epps-Singleton
-    'symbol_RA'               , ## Symbol for Random Axes/Cramer-Wold 
+    'symbol_RA'               , ## Symbol for Random Axes/Cramer-Wold
+    ##
+    'symbol_COMBINE'          , ## Symbol for p-value combinatios
+    'symbol_PERMUTATION'      , ## Symbol for permutatinos
+    'symbol_BOOTSTRAP'        , ## Symbol for bootstrapping 
+    'symbol_TOYS'             , ## Symbol for toys/pseudexperiment    
     ##
     'symbol_NLL'              , ## symbol for NLL 
     'symbol_AIC'              , ## symbol for Akainke IC 
@@ -147,7 +152,9 @@ __all__     = (
     'method_BJ'               , ## Berk-Kones'             
     'method_ZA'               , ## zhang ZA 
     'method_ZC'               , ## zhang ZC 
-    'method_ZK'               , ## zhang ZK 
+    'method_ZK'               , ## zhang ZK
+    ##
+    'method_COMBINE'          , ## p-value combination
     # =========================================================================
 ) # ===========================================================================
 # =============================================================================
@@ -182,36 +189,40 @@ symbol_TORCH       = S.flashlight             if S.show and S.flashlight        
 symbol_TORCH_ADAM  = S.flashlight+S.lightning if S.show and S.flashlight and S.lightning  else symbol_name ( 'TORCH/ADAM'   )
 symbol_TORCH_LBFGS = S.flashlight+S.gear      if S.show and S.flashlight and S.gear       else symbol_name ( 'TORCH/L-BFGS' )
 
-symbol_LOGREG = S.ruler        if S.show and S.ruler          else symbol_name ( 'LOGREG'   ) 
-symbol_USTAT  = S.pushpin      if S.show and S.pushpin        else symbol_name ( 'USTAT'    ) 
-symbol_CHI2   = S.chi2         if S.show and S.chi2           else symbol_name ( 'Chi2'     ) 
+symbol_LOGREG  = S.ruler        if S.show and S.ruler          else symbol_name ( 'LOGREG'   ) 
+symbol_USTAT   = S.pushpin      if S.show and S.pushpin        else symbol_name ( 'USTAT'    ) 
+symbol_CHI2    = S.chi2         if S.show and S.chi2           else symbol_name ( 'Chi2'     ) 
 
-symbol_MIX   = S.shuffle       if S.show and S.shuffle        else symbol_name ( 'MIX'      ) 
-symbol_PPD   = S.ruler         if S.show and S.ruler          else symbol_name ( 'PPD'      ) 
-symbol_DNN   = S.compass       if S.show and S.compass        else symbol_name ( 'DNN'      ) 
+symbol_MIX     = S.shuffle       if S.show and S.shuffle        else symbol_name ( 'MIX'      ) 
+symbol_PPD     = S.ruler         if S.show and S.ruler          else symbol_name ( 'PPD'      ) 
+symbol_DNN     = S.compass       if S.show and S.compass        else symbol_name ( 'DNN'      ) 
 
-symbol_KL    = symbol_name ( 'K-L' )
-symbol_J     = symbol_name ( 'J'   )
-symbol_JS    = symbol_name ( 'J-S' )
-symbol_M     = symbol_name ( 'M'   )
-symbol_T2    = symbol_name ( f'T{S.sup_two}' if S.show else 'T2'  )
-symbol_B     = symbol_name ( 'B'   )
-symbol_H     = symbol_name ( 'H'   )
-symbol_W     = symbol_name ( f'W{S.sup_two}' if S.show else 'W2'  )
-symbol_W1    = symbol_name ( f'W{S.sub_one}' if S.show else 'W_1' )
-symbol_W2    = symbol_name ( f'W{S.sub_two}' if S.show else 'W_2' )
-symbol_R     = symbol_name ( 'R')
-symbol_U2    = symbol_name ( f'U{S.sup_two}' if S.show else 'U2'  )
-symbol_MW    = symbol_name ( 'M-W' )
-symbol_S     = symbol_name ( 'S'   )
-symbol_AB    = symbol_name ( 'A-B' )
-symbol_ST    = symbol_name ( 'S-T' )
-symbol_MD    = symbol_name ( 'Md'  )
-symbol_VDW   = symbol_name ( 'VdW' )
-symbol_BM    = symbol_name ( 'B-M' )
-symbol_ES    = symbol_name ( 'E-S' )
-symbol_RA    = S.globe if S.show and S.globe else symbol_name ( 'C-W' )   
+symbol_KL      = symbol_name ( 'K-L' )
+symbol_J       = symbol_name ( 'J'   )
+symbol_JS      = symbol_name ( 'J-S' )
+symbol_M       = symbol_name ( 'M'   )
+symbol_T2      = symbol_name ( f'T{S.sup_two}' if S.show else 'T2'  )
+symbol_B       = symbol_name ( 'B'   )
+symbol_H       = symbol_name ( 'H'   )
+symbol_W       = symbol_name ( f'W{S.sup_two}' if S.show else 'W2'  )
+symbol_W1      = symbol_name ( f'W{S.sub_one}' if S.show else 'W_1' )
+symbol_W2      = symbol_name ( f'W{S.sub_two}' if S.show else 'W_2' )
+symbol_R       = symbol_name ( 'R')
+symbol_U2      = symbol_name ( f'U{S.sup_two}' if S.show else 'U2'  )
+symbol_MW      = symbol_name ( 'M-W' )
+symbol_S       = symbol_name ( 'S'   )
+symbol_AB      = symbol_name ( 'A-B' )
+symbol_ST      = symbol_name ( 'S-T' )
+symbol_MD      = symbol_name ( 'Md'  )
+symbol_VDW     = symbol_name ( 'VdW' )
+symbol_BM      = symbol_name ( 'B-M' )
+symbol_ES      = symbol_name ( 'E-S' )
+symbol_RA      = S.globe  if S.show and S.globe  else symbol_name ( 'C-W'      )
 
+symbol_COMBINE     = S.o_plus      if S.show and S.o_plus      else symbol_name ( 'COMBINE'      ) 
+symbol_PERMUTATION = S.shuffle     if S.show and S.shuffle     else symbol_name ( 'PERMUTATIONS' )
+symbol_BOOTSTRAP   = S.hiking_boot if S.show and S.hiking_boot else symbol_name ( 'BOOTSTRAP'    )
+symbol_TOYS        = S.toys        if S.show and S.toys        else symbol_name ( 'TOYS'         )
 
 symbol_NLL   = symbol_name ( f'-{S.delta_symbol}log{S.script_L}' if S.show else 'NLL' ) 
 symbol_AIC   = symbol_name ( 'AIC' ) 
@@ -241,44 +252,46 @@ method_TORCH       = method_name ( 'PyTorch'             )
 method_TORCH_ADAM  = method_name ( 'PyTorch/Adam'        )
 method_TORCH_LBFGS = method_name ( 'PyTorch/L-BFGS'      )
 
-method_MIX   = method_name ( 'Mixed-Sample'                  )
-method_PPD   = method_name ( 'Point-to-Point Dissimilarity'  )
-method_DNN   = method_name ( 'Distance-to-Nearest Neighbour' )
+method_MIX     = method_name ( 'Mixed-Sample'                  )
+method_PPD     = method_name ( 'Point-to-Point Dissimilarity'  )
+method_DNN     = method_name ( 'Distance-to-Nearest Neighbour' )
 
-method_KL    = method_name ( 'Kullback-Leibler'              )
-method_J     = method_name ( 'Jeffrey'                       )
-method_JS    = method_name ( 'Jensen-Shannon'                )
-method_M     = method_name ( 'Mahalanobis'                   )
-method_T2    = method_name ( f'Hotelling T{S.sup_two}'       )
-method_B     = method_name ( 'Bhattacharyya'                 )
-method_H     = method_name ( 'Hellinger'                     )
-method_W     = method_name ( f'Wasserstein W{S.sup_two}'     )
-method_W1    = method_name ( f'Wasserstein W{S.sub_one}'     )
-method_W2    = method_name ( f'Wasserstein W{S.sub_two}'     )
-method_R     = method_name ( 'Rosenblatt'                    )
-method_U2    = method_name ( f'Watson U{S.sup_two}'          )
-method_MW    = method_name ( 'Mann-Whitney'                  )
-method_S     = method_name ( 'Savage'                        )
-method_AB    = method_name ( 'Ansari-Bradley'                )
-method_ST    = method_name ( 'Siegel-Tukey'                  )
-method_MD    = method_name ( 'Mood'                          )
-method_VDW   = method_name ( 'Van der Waerden'               )
-method_BM    = method_name ( 'Brunner-Munzel'                )
-method_ES    = method_name ( 'Epps-Singleton'                )
-method_RA    = method_name ( 'Cramer-Wold'                   )
+method_KL      = method_name ( 'Kullback-Leibler'              )
+method_J       = method_name ( 'Jeffrey'                       )
+method_JS      = method_name ( 'Jensen-Shannon'                )
+method_M       = method_name ( 'Mahalanobis'                   )
+method_T2      = method_name ( f'Hotelling T{S.sup_two}'       )
+method_B       = method_name ( 'Bhattacharyya'                 )
+method_H       = method_name ( 'Hellinger'                     )
+method_W       = method_name ( f'Wasserstein W{S.sup_two}'     )
+method_W1      = method_name ( f'Wasserstein W{S.sub_one}'     )
+method_W2      = method_name ( f'Wasserstein W{S.sub_two}'     )
+method_R       = method_name ( 'Rosenblatt'                    )
+method_U2      = method_name ( f'Watson U{S.sup_two}'          )
+method_MW      = method_name ( 'Mann-Whitney'                  )
+method_S       = method_name ( 'Savage'                        )
+method_AB      = method_name ( 'Ansari-Bradley'                )
+method_ST      = method_name ( 'Siegel-Tukey'                  )
+method_MD      = method_name ( 'Mood'                          )
+method_VDW     = method_name ( 'Van der Waerden'               )
+method_BM      = method_name ( 'Brunner-Munzel'                )
+method_ES      = method_name ( 'Epps-Singleton'                )
+method_RA      = method_name ( 'Cramer-Wold'                   )
 
-method_NLL   = method_name ( f'-{S.delta_symbol}log{S.script_L}' if S.show else 'Negative Delta Likelihood' ) 
-method_AIC   = method_name ( 'Akaike IC'   )
-method_BIC   = method_name ( 'Bayesian IC' )
+method_NLL     = method_name ( f'-{S.delta_symbol}log{S.script_L}' if S.show else 'Negative Delta Likelihood' ) 
+method_AIC     = method_name ( 'Akaike IC'   )
+method_BIC     = method_name ( 'Bayesian IC' )
 
-method_KS    = method_name ( 'Kolmogorov-Smirnov'      )
-method_K     = method_name ( 'Kuiper'                  )
-method_AD    = method_name ( 'Anderson-Darling'        )
-method_CVM   = method_name ( 'Cramer-von Mises'        )
-method_BJ    = method_name ( 'Berk-Jones'              )
-method_ZA    = method_name ( f"Zhang Z{S.subscript_A}" )
-method_ZC    = method_name ( f"Zhang Z{S.subscript_C}" )
-method_ZK    = method_name ( f"Zhang Z{S.subscript_K}" )
+method_KS      = method_name ( 'Kolmogorov-Smirnov'      )
+method_K       = method_name ( 'Kuiper'                  )
+method_AD      = method_name ( 'Anderson-Darling'        )
+method_CVM     = method_name ( 'Cramer-von Mises'        )
+method_BJ      = method_name ( 'Berk-Jones'              )
+method_ZA      = method_name ( f"Zhang Z{S.subscript_A}" )
+method_ZC      = method_name ( f"Zhang Z{S.subscript_C}" )
+method_ZK      = method_name ( f"Zhang Z{S.subscript_K}" )
+
+method_COMBINE = method_name ( "GLOBAL" )
 
 # ============================================================================
 ## the headers to statistics table
@@ -947,34 +960,57 @@ def data2ecdf ( data , weight = None ) :
 # =============================================================================
 ## Two-Samples-Test result  
 TwoSamplesTestResult     = namedtuple ( 'TwoSamplesTestResult'  ,
-                                        ( 'symbol'    ,   ## symbol
-                                          'method'    ,   ## method 
-                                          't_value'   ,   ## t-value    (observed) 
+                                        ( 'symbol'    ,   ## comparator symbol
+                                          'method'    ,   ## method name 
+                                          ## 
+                                          't_value'   ,   ## observed t-valu
                                           'p_value'   ,   ## p-value  
-                                          't_counter' ,   ## t-counter (t-values statistics)
-                                          'p_counter' ,   ## p-counter (efficiency counter) 
-                                          'ecdf'      ) , ## empirical CDF for t-values 
-                                        defaults = ( '' , '<UNSECIFIED>' , None , None , None , None , None ) )
+                                          't_counter' ,   ## t-values statistics 
+                                          'p_counter' ,   ## p-value  (efficiency counter)
+                                          't_ecdf'    ) , ## empirical CDF for t-values 
+                                        defaults = ( '' , '<UNSECIFIED>' ,
+                                                     None , None , None , None , None ) )
 
+# =============================================================================
+## comparison 1D-result  
+Comparison1DResult   = namedtuple ( 'Comparison1DResult'  ,
+                                    ( 't_value'    ,   ## observed t-value 
+                                      'p_value'    ,   ## p-value 
+                                      'n_sigma'    ,   ## significance
+                                      ##
+                                      't_counter'  ,   ## t-values statistics 
+                                      't_ecdf'    ) ,   ## empirical CDF for t-values 
+                                    defaults = ( None , None , None , None , None ) ) 
+# =============================================================================
 ## comparison result  
 ComparisonResult     = namedtuple ( 'ComparisonResult'  ,
-                                    ( 'symbol'     ,
-                                      'method'     ,
-                                      'tvalue'     ,
-                                      'pvalue'     ,
-                                      'nsigma'     ,
-                                      'importance' ,
-                                      'table_row'  ) ,
-                                    defaults = ( '' , '<UNKNOWN>' , -1e+9 , -1 , -1 , {} , '' ) )
+                                    ( 'symbol'     ,   ## comparator symbol 
+                                      'method'     ,   ## method name 
+                                      ## 
+                                      't_value'    ,   ## observed t-value 
+                                      'p_value'    ,   ## p-value 
+                                      'n_sigma'    ,   ## significance
+                                      ##
+                                      't_counter'  ,   ## t-values statistics 
+                                      'p_counter'  ,   ## p-value (efficiency) counter 
+                                      't_ecdf'     ,   ## empirical CDF for t-values 
+                                      ##
+                                      'importance' ,   ## importance featured 
+                                      'table_row'  ) , ## row in summary table 
+                                    defaults = ( '' , '<UNSPECIFIED>' ,
+                                                 None , None , None ,
+                                                 None , None , None ,
+                                                 {}   , '' ) )
 # =============================================================================
 ## 1D-histogram comparison result  
 HistoComparisonResult = namedtuple ( 'HistoComparisonResult'  ,
-                                     ( 'histo1'    ,
-                                       'histo2'    ,
-                                       'chi2'      ,
-                                       'nDoF'      , 
-                                       'pvalue'    ,
-                                       'nsigma'    ) )
+                                     ( 'histo1'  ,   ## the first  histogram 
+                                       'histo2'  ,   ## the second histogram 
+                                       'chi2'    ,   ## chi2                                       
+                                       'nDoF'    ,   ## numbef of degrees of freedom 
+                                       'p_value' ,   ## p-value 
+                                       'n_sigma' ) , ## significance 
+                                     defaults = ( None , None , None , None , None , None ) )
 
 # =============================================================================
 ## helper keeper of two datasets

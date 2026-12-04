@@ -52,7 +52,9 @@ __all__     = (
     'OSTAP_DBTYPES'      , ## preferred DB-types for new databases 
     ##
     'OSTAP_STARTUP'      , ## startup files to be (pre)execucted
-    ## 
+    ##
+    'OSTAP_LOG_FILE'     , ## Log-file for stap
+    ##
     'OSTAP_PROTOCOL'     , ## Ostap pickling protocol
     'OSTAP_RANDOM_SEED'  , ## Ostap random seed 
     'OSTAP_LIGHT_TESTS'  , ## run "light" version of Ostap tests  
@@ -100,7 +102,8 @@ OSTAP_DIR           = 'OSTAP_DIR'
 OSTAP_DBTYPES       = 'OSTAP_DBTYPES'      ## preferred DB types for newly created databases 
 ##
 OSTAP_LIGHT_TESTS   = 'OSTAP_LIGHT_TESTS'  ## run light version of Ostap tests  
-OSTAP_FULL_TESTS    = 'OSTAP_FULL_TESTS'   ## force  "full" version of Ostap tests  
+OSTAP_FULL_TESTS    = 'OSTAP_FULL_TESTS'   ## force  "full" version of Ostap tests
+OSTAP_LOG_FILE      = 'OSTAP_LOG_FILE'     ## log-file for ostap 
 # =============================================================================
 ## list of "boolean false" values 
 boolean_false_values = frozenset ( ( '0' , 'false' , 'no'  , 'not' , 'none' , 'nope' , 'off' , '' , 'disable' , 'disabled' ) ) 

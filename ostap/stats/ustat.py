@@ -316,7 +316,8 @@ class USTAT(AGoF,Config) :
         self.__t_value    = None
         self.__t_counter  = None
         self.__p_counter  = None    
-        self.__ecdf       = None
+        self.__t_ecdf     = None
+        #
         self.__algorithm  = algorithm
         
         Config.__init__ ( self , silent = silent or progress ) 
@@ -471,7 +472,7 @@ class USTAT(AGoF,Config) :
         self.silent = old_silent 
        
         ## get ECDF from toys
-        self.__ecdf      = result.ecdf
+        self.__t_ecdf    = result.t_ecdf
         self.__t_value   = result.t_value 
         self.__p_value   = result.p_value 
         self.__t_counter = result.t_counter
@@ -505,10 +506,10 @@ class USTAT(AGoF,Config) :
         return self.__algorithm
 
     @property
-    def ecdf ( self ) :
-        """`ecdf` : empirical cumulative distribution function (from toys)
+    def t_ecdf ( self ) :
+        """`t_ecdf` : empirical cumulative distribution function (from toys)
         """
-        return self.__ecdf
+        return self.__t_ecdf
     
     # =========================================================================
     ## Draw the empirical CDF from permutations or toys  
@@ -516,7 +517,7 @@ class USTAT(AGoF,Config) :
         """ Draw empirical CDF from permutations or toys 
         """
         ## 
-        ecdf = self.ecdf 
+        ecdf = self.t_ecdf 
         if not ecdf : return ecdf 
         ## 
         has_tvalue = not tvalue is None and isinstance ( tvalue , num_types )
@@ -542,7 +543,7 @@ class USTAT(AGoF,Config) :
                                 pvalue   = self.__p_value   ,
                                 tcounter = self.__t_counter ,
                                 pcounter = self.__p_counter ,                                
-                                ecdf     = self.__ecdf      , 
+                                tecdf    = self.__t_ecdf    , 
                                 title    = title            ,
                                 prefix   = prefix           ,
                                 style    = style            ) 

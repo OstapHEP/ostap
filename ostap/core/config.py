@@ -88,9 +88,11 @@ from   ostap.utils.env           import ( get_env              ,
                                           OSTAP_PROTOCOL       ,
                                           OSTAP_RANDOM_SEED    , 
                                           ## 
-                                          OSTAP_STARTUP        )
+                                          OSTAP_STARTUP        , 
+                                          OSTAP_LOG_FILE       )
 
 # =============================================================================
+from   pathvalidate import is_valid_filename
 import ostap.core.default_config      as     default_config 
 import configparser, os, sys, logging, argparse, ast, copy      
 # =============================================================================
@@ -147,8 +149,10 @@ config [ 'General' ] = {
     'NCPus'       : str ( default_config.ncpus         ) ,
     'ImplicitMT'  : str ( default_config.implicitMT    ) ,
     'Profile'     : str ( default_config.profile       ) ,
-    'Protocol'    : str ( default_config.protocol      ) ,    
+    'Protocol'    : str ( default_config.protocol      ) ,
+    ## 
     'RandomSeed'  : str ( default_config.randomseed    ) ,    
+    'LogFile'     : str ( default_config.log_file      ) ,    
     ##
     'Startup'     : ', ' .join ( v for v in default_config.startup_files ) ,
     'LoadMacros'  : ', ' .join ( v for v in default_config.load_macros   ) ,
@@ -357,6 +361,14 @@ if has_env ( OSTAP_STARTUP ) :
         ## os.pathsep-separated list 
         else            : general [ 'StartUp' ] = ', '.join ( i.strip() for i in value.split ( os.pathsep ) )
 
+# ==============================================================================
+if has_env ( OSTAP_LOG_FILE ) :    
+    value = get_env ( OSTAP_LOG_FILE , '' , silent = True  )
+    if value : value = value.strip()
+    if value and is_valid_filename ( value ) :
+        general [ 'LogFile' ] = value 
+    
+# ==============================================================================
 if has_env ( OSTAP_PROTOCOL ) :
     
     value    = get_env ( OSTAP_PROTOCOL , '5' , silent = True )
@@ -372,15 +384,15 @@ if has_env ( OSTAP_PROTOCOL ) :
             # ==================================================================
             pass
 
+# ==============================================================================
 if has_env ( OSTAP_RANDOM_SEED ) :
     
     value    = get_env ( OSTAP_RANDOM_SEED , None , silent = True )
-    if       value is None : general [ 'RandomSeed' ]  = None
-    elif not value         : general [ 'RandomSeed' ]  = None
+    if       value is None          : general [ 'RandomSeed' ]  = None
+    elif not value                  : general [ 'RandomSeed' ]  = None    
     elif isinstance ( value , int ) : general [ 'RandomSeed' ]  = value 
     else                            : general [ 'RandomSeed' ]  = hash ( value )  
     
-
 # =============================================================================
 ## Some explicit & important elements from the `General` section:
 arg_parse     = general.getboolean ( 'ArgParse'    , fallback = default_config.arg_parse    )
@@ -396,6 +408,7 @@ color         = general.getboolean ( 'Color'       , fallback = default_config.c
 show_unicode  = general.getboolean ( 'Unicode'     , fallback = default_config.show_unicode )
 ##
 dump_config   = general.get        ( 'DumpConfig'  , fallback = default_config.dump_config  )
+log_file      = general.get        ( 'LogFile'     , fallback = default_config.log_file     )
 ##
 build_dir     = general.get        ( 'BuildDir'    , fallback = default_config.build_dir    )
 cache_dir     = general.get        ( 'CacheDir'    , fallback = default_config.cache_dir    )
@@ -616,6 +629,13 @@ def __parse_args ( args  = [] ) :
         action  = "store_false" ,
         help    = "Redirect logging to `sys.stdout`? [default: $(default)s]", 
         default = log2stdout    )   
+    
+    group1.add_argument(
+        "--log-file"            , 
+        metavar = "LOG_FILE"    ,
+        dest    = "log_file"    , 
+        help    = "Log-file to use [default: $(default)s", 
+        default = log_file      )   
     
     ##
     group2  = parser.add_argument_group ( 'Files' , '(ROOT) files, ROOT/C++ macros, (Python) scripts and commands for processing') 
@@ -854,6 +874,14 @@ general [ 'LoadMacros'  ] = ', ' .join ( arguments.LoadMacros )
 general [ 'ExecMacros'  ] = ', ' .join ( arguments.ExecMacros )
 general [ 'Commands'    ] = ';\n'.join ( arguments.Commands   )
 
+
+if not arguments.log_file or not is_valid_filename ( arguments.log_file ) : arguments.log_file = ''
+
+
+general [ 'LogFile' ] = log_file
+    
+general [ 'StartUp'     ] = ', ' .join ( arguments.StartUp    )
+
 ## 
 batch         = arguments.batch
 ##
@@ -880,6 +908,8 @@ ncpus         = arguments.NCPUs
 implicitMT    = arguments.ImplicitMT
 profile       = arguments.Profile
 randomseed    = arguments.RandomSeed
+
+log_file      = arguments.log_file
 
 startup_files = tuple ( arguments.StartUp     ) 
 load_macros   = tuple ( arguments.LoadMacros  ) 

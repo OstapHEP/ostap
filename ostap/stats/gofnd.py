@@ -57,7 +57,7 @@ __all__     = (
     'Jeffrey'            , ## Very crude estimator based on Jeffrey's divergency 
     'JensenShannon'      , ## Very crude estimator based on Jensen-Shannon divergency 
     'Mahalanobis'        , ## Very crude estimator based on Mahalanobis' distance
-    'Hotelling'          , ## Very crude estimator based on Hotelling's distance
+    'Hotelling'          , ## Very crude estimator based on Hotelling's distance 
     'Bhattacharyya'      , ## Very crude estimator based on Bhattacharyya's divergency 
     'Wasserstein'        , ## Very crude estimator based on Wasserstein's divergency 
     'Hellinger'          , ## Very crude estimator based on Hellinger's divergency 
@@ -202,13 +202,15 @@ class GoF(AGoF,Config) :
         return self.gof.max_dimensionality 
         
     @property
-    def t_value ( self ) : return self.gof.t_value
+    def t_value   ( self ) : return self.gof.t_value
     @property
-    def p_value ( self ) : return self.gof.p_value
+    def p_value   ( self ) : return self.gof.p_value
     @property
-    def ecdf    ( self ) : return self.gof.ecdf 
+    def t_ecdf    ( self ) : return self.gof.t_ecdf 
     @property
-    def counter ( self ) : return self.gof.counter 
+    def t_counter ( self ) : return self.gof.t_counter 
+    @property
+    def p_counter ( self ) : return self.gof.p_counter 
         
     # =========================================================================
     # serialize it (for parallelization) 
@@ -381,7 +383,7 @@ class GoF(AGoF,Config) :
         """ Draw empirical CDF from permutations or toys 
         """
         ## 
-        ecdf = self.ecdf 
+        ecdf = self.t_ecdf 
         if not ecdf : return ecdf 
         ## 
         has_tvalue = isinstance ( tvalue , num_types )
@@ -399,7 +401,7 @@ class GoF(AGoF,Config) :
     def report ( self            ,
                  tvalue   = None ,
                  pvalue   = None ,
-                 ecdf     = None ,
+                 tecdf    = None ,
                  pcounter = None ,
                  tcounter = None ,
                  title    = ''   ,
@@ -410,7 +412,7 @@ class GoF(AGoF,Config) :
         title    = title  if title else '%s %s GoF-report' % ( self.symbol , self.method )  
         return self.gof.report ( tvalue   = tvalue   , 
                                  pvalue   = pvalue   , 
-                                 ecdf     = ecdf     , 
+                                 tecdf    = tecdf    , 
                                  pcounter = pcounter , 
                                  tcounter = tcounter , 
                                  title    = title    , 
@@ -426,7 +428,7 @@ class GoF(AGoF,Config) :
     def the_row ( self             ,
                   tvalue    = None ,
                   pvalue    = None ,
-                  ecdf      = None ,
+                  tecdf     = None ,
                   pcounter  = None ,
                   tcounter  = None ,
                   precision = 4    ,
@@ -437,7 +439,7 @@ class GoF(AGoF,Config) :
         """
         return self.gof.the_row ( tvalue    = tvalue    ,
                                   pvalue    = pvalue    , 
-                                  ecdf      = ecdf      ,
+                                  tecdf     = tecdf     ,
                                   pcounter  = pcounter  ,
                                   tcounter  = tcounter  ,
                                   precision = precision ,
@@ -752,15 +754,15 @@ class DNN(GoF) :
                             progress = self.progress ,
                             silent   = self.silent   )
 
-        ## get ECDF from toys
-        self.gof.ecdf      = result.ecdf
+        
+        self.gof.t_value   = result.t_value 
+        self.gof.p_value   = result.p_value 
+        self.gof.t_ecdf    = result.t_ecdf
         self.gof.t_counter = result.t_counter 
         self.gof.p_counter = result.p_counter
 
+    
         p_value = result.p_value
-        
-        self.gof.t_value   = result.t_value 
-        self.gof.p_value   = p_value 
 
         return t_value, p_value
     
@@ -794,12 +796,13 @@ class NLL(AGoF,Config) :
         self.__progress  = True if progress else False 
         self.__fitconf   = fitconf
         self.__nToys     = nToys 
-        self.__fitresult = fitresult 
-        self.__ecdf      = None
-        self.__pcounter  = None
-        self.__tcounter  = None
-        self.__tvalue    = None
-        self.__pvalue    = None
+        self.__fitresult = fitresult
+        ## 
+        self.__t_value    = None
+        self.__p_value    = None
+        self.__p_counter  = None
+        self.__t_counter  = None
+        self.__t_ecdf     = None
 
         Config.__init__ ( self , silent = silent ) 
         
@@ -851,18 +854,18 @@ class NLL(AGoF,Config) :
     def __getstate__ ( self ) :
         """ Serialize the object
         """
-        return { 'sample'    : self.sample     ,
-                 'parallel'  : self.parallel   ,
-                 'silent'    : self.silent     ,
-                 'progress'  : self.progress   ,
-                 'fitconf'   : self.fitconf    ,
-                 'fitresult' : self.fitresult  ,
-                 'nToys'     : self.nToys      ,
-                 'ecdf'      : self.ecdf       ,
-                 'tvalue'    : self.__tvalue   , 
-                 'pvalue'    : self.__pvalue   ,
-                 'pcounter'  : self.__pcounter , 
-                 'tcounter'  : self.__tcounter }
+        return { 'sample'     : self.sample      ,  
+                 'parallel'   : self.parallel    ,
+                 'silent'     : self.silent      ,
+                 'progress'   : self.progress    ,
+                 'fitconf'    : self.fitconf     ,
+                 'fitresult'  : self.fitresult   ,
+                 'nToys'      : self.nToys       ,
+                 't_ecdf'     : self.__t_ecdf    ,
+                 't_value'    : self.__t_value   , 
+                 'p_value'    : self.__p_value   ,
+                 'p_counter'  : self.__p_counter , 
+                 't_counter'  : self.__t_counter }
                      
     ## De-serialize the object 
     def __setstate__ ( self , state ) :
@@ -875,11 +878,11 @@ class NLL(AGoF,Config) :
         self.__fitconf   = state.pop ( 'fitconf'   )
         self.__fitresult = state.pop ( 'fitresult' )        
         self.__nToys     = state.pop ( 'nToys'     )
-        self.__ecdf      = state.pop ( 'ecdf'      )
-        self.__pcounter  = state.pop ( 'pcounter'  )
-        self.__tcounter  = state.pop ( 'tcounter'  )
-        self.__tvalue    = state.pop ( 'tvalue'    )
-        self.__pvalue    = state.pop ( 'pvalue'    )
+        self.__t_ecdf    = state.pop ( 'ecdf'      )
+        self.__p_counter = state.pop ( 'pcounter'  )
+        self.__t_counter = state.pop ( 'tcounter'  )
+        self.__t_value   = state.pop ( 'tvalue'    )
+        self.__p_value   = state.pop ( 'pvalue'    )
     
     # =========================================================================
     ## Does it rely on Two-Samples-Test? 
@@ -921,9 +924,9 @@ class NLL(AGoF,Config) :
         return self.__nToys  
 
     @property
-    def ecdf ( self ) :
-        """`ecdf: empirical CDF for t-values"""
-        return self.__ecdf 
+    def t_ecdf ( self ) :
+        """`t_ecdf: empirical CDF for t-values"""
+        return self.__t_ecdf 
 
     # =========================================================================
     ## Calculate t-value for Goodness-of-Fit test
@@ -964,7 +967,7 @@ class NLL(AGoF,Config) :
         tv = self.the_tvalue ( r ) 
         del r
         
-        self.__tvalue = tv         
+        self.__t_value = tv         
         return tv
 
     # =========================================================================
@@ -1002,17 +1005,15 @@ class NLL(AGoF,Config) :
         
 
         ## get ECDF from toys
-        self.__ecdf    = result.ecdf
         
-        self.__pcounter = result.p_counter
-        self.__tcounter = result.t_counter
-        self.__tvalue   = result.t_value
+        self.__t_ecdf    = result.ecdf        
+        self.__p_counter = result.p_counter
+        self.__t_counter = result.t_counter
+        self.__t_value   = result.t_value
+        self.__p_value   = result.t_value
         
-        p_value         = result.p_value
+        p_value          = result.p_value
         
-        self.__tvalue = t_value 
-        self.__pvalue = p_value 
-
         return t_value, p_value
     
     # =========================================================================
@@ -1021,7 +1022,7 @@ class NLL(AGoF,Config) :
         """ Draw empirical CDF from toys 
         """
         ## 
-        ecdf = self.ecdf 
+        ecdf = self.t_ecdf 
         if not ecdf : return ecdf 
         ##
         t_value = self.the_tvalue ( self.fitresult ) if tvalue is None else tvalue
@@ -1040,7 +1041,7 @@ class NLL(AGoF,Config) :
     def report ( self           ,
                  tvalue   = None ,
                  pvalue   = None ,
-                 ecdf     = None ,
+                 tecdf    = None ,
                  pcounter = None ,
                  tcounter = None ,
                  title    = ''   ,
@@ -1049,11 +1050,11 @@ class NLL(AGoF,Config) :
         """ Get results in a for of the table 
         """
         title    = title if title else '%s %s GoF-report [#%d]' %  ( self.symbol , self.method , self.nToys ) 
-        return super().report ( tvalue   = tvalue   if not tvalue   is None else self.__tvalue   ,
-                                pvalue   = pvalue   if not pvalue   is None else self.__pvalue   ,
-                                ecdf     = ecdf     if not ecdf     is None else self.__ecdf     ,
-                                pcounter = pcounter if not pcounter is None else self.__pcounter ,
-                                tcounter = tcounter if not tcounter is None else self.__tcounter ,
+        return super().report ( tvalue   = tvalue   if not tvalue   is None else self.__t_value   ,
+                                pvalue   = pvalue   if not pvalue   is None else self.__p_value   ,
+                                tecdf    = tecdf    if not tecdf    is None else self.__t_ecdf    ,
+                                pcounter = pcounter if not pcounter is None else self.__p_counter ,
+                                tcounter = tcounter if not tcounter is None else self.__t_counter ,
                                 title    = title  , 
                                 prefix   = prefix ,
                                 style    = style  )
@@ -1067,7 +1068,7 @@ class NLL(AGoF,Config) :
     def the_row ( self             ,
                   tvalue    = None ,
                   pvalue    = None ,
-                  ecdf      = None ,
+                  tecdf     = None ,
                   pcounter  = None ,                  
                   tcounter  = None ,                  
                   precision = 4    ,
@@ -1076,11 +1077,11 @@ class NLL(AGoF,Config) :
         >>> gof = ...
         >>> header , row = gof.the_row ( ... ) 
         """
-        return super().the_row ( tvalue    = tvalue   if not tvalue   is None else self.__tvalue   ,
-                                 pvalue    = pvalue   if not pvalue   is None else self.__pvalue   ,
-                                 ecdf      = ecdf     if not ecdf     is None else self.__ecdf     ,
-                                 pcounter  = pcounter if not pcounter is None else self.__pcounter ,
-                                 tcounter  = tcounter if not tcounter is None else self.__tcounter ,
+        return super().the_row ( tvalue    = tvalue   if not tvalue   is None else self.__t_value   ,
+                                 pvalue    = pvalue   if not pvalue   is None else self.__p_value   ,
+                                 tecdf     = tecdf    if not tecdf    is None else self.__t_ecdf    ,
+                                 pcounter  = pcounter if not pcounter is None else self.__p_counter ,
+                                 tcounter  = tcounter if not tcounter is None else self.__t_counter ,
                                  precision = precision ,
                                  width     = width     )
 # =============================================================================
@@ -1262,13 +1263,15 @@ class ADVAL_LightGBM(GoF) :
         return U.symbol_LGBM
     
     @property
-    def t_value ( self ) : return self.gof.t_value
+    def t_value   ( self ) : return self.gof.t_value
     @property
-    def p_value ( self ) : return self.gof.p_value
+    def p_value   ( self ) : return self.gof.p_value
     @property
-    def ecdf    ( self ) : return self.gof.ecdf 
+    def t_ecdf    ( self ) : return self.gof.t_ecdf 
     @property
-    def counter ( self ) : return self.gof.counter 
+    def p_counter ( self ) : return self.gof.p_counter 
+    @property
+    def t_counter ( self ) : return self.gof.t_counter 
 
     # =========================================================================
     ## Calculate T-value for Goodness-of-Fit 
@@ -1701,13 +1704,15 @@ class KolmogorovSmirnov(GoF) :
         return U.symbol_KS
                 
     @property
-    def t_value ( self ) : return self.gof.t_value
+    def t_value   ( self ) : return self.gof.t_value
     @property
-    def p_value ( self ) : return self.gof.p_value
+    def p_value   ( self ) : return self.gof.p_value
     @property
-    def ecdf    ( self ) : return self.gof.ecdf 
+    def t_ecdf    ( self ) : return self.gof.t_ecdf 
     @property
-    def counter ( self ) : return self.gof.counter 
+    def p_counter ( self ) : return self.gof.p_counter 
+    @property
+    def t_counter ( self ) : return self.gof.t_counter 
 
     # =========================================================================
     ## Calculate T-value for Goodness-of-Fit 

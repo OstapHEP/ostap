@@ -531,7 +531,7 @@ pvalue_types = num_types + ( VE , )
 #  @endcode
 def format_row ( tvalue    = None , ## observed t-value 
                  pvalue    = None , ## p-value 
-                 ecdf      = None , ## ECDF fot t-values fom toys  
+                 tecdf     = None , ## ECDF fot t-values fom toys  
                  pcounter  = None , ## efficiency counter from toys -> p-value 
                  tcounter  = None , ## simple counter for t-values from toys 
                  precision = 4    ,
@@ -544,21 +544,21 @@ def format_row ( tvalue    = None , ## observed t-value
     """
     
     has_tvalue   = not tvalue   is None and isinstance ( tvalue   , num_types            ) 
-    has_ecdf     = not ecdf     is None and isinstance ( ecdf     , ECDF                 ) and not     ecdf.empty () 
+    has_tecdf    = not tecdf    is None and isinstance ( tecdf    , ECDF                 ) and not    tecdf.empty () 
     has_pvalue   = not pvalue   is None and isinstance ( pvalue   , pvalue_types         ) 
     has_pcounter = not pcounter is None and isinstance ( pcounter , ( EE , EffCounter )  ) and not pcounter.empty () 
     has_tcounter = not tcounter is None and isinstance ( tcounter , ( SE , WSE        )  ) and not tcounter.empty () 
     
-    if   not has_pvalue and has_ecdf and has_tvalue :
-        pvalue     = ecdf.estimate ( tvalue )
-        has_pvalue = True 
+    if   not has_pvalue and has_tecdf and has_tvalue :
+        pvalue       = tecdf.estimate ( tvalue )
+        has_pvalue   = True 
     elif not has_pvalue and has_pcounter          :
-        pvalue     = counter.eff    
-        has_pvalue = True 
+        pvalue       = counter.eff    
+        has_pvalue   = True 
 
-    if not has_tcounter and has_ecdf :
-        tcounter       = ecdf.counter () 
-        has_tcounter   = True 
+    if not has_tcounter and has_tecdf :
+        tcounter     = tecdf.counter () 
+        has_tcounter = True 
 
     if has_tvalue and has_pvalue and has_tcounter :
         
@@ -647,7 +647,7 @@ def format_row ( tvalue    = None , ## observed t-value
 ## Get results in form of the table 
 def format_table ( tvalue    = None ,
                    pvalue    = None ,
-                   ecdf      = None ,
+                   tecdf     = None ,
                    tcounter  = None ,
                    pcounter  = None ,
                    precision = 4    ,
@@ -660,7 +660,7 @@ def format_table ( tvalue    = None ,
     
     header , row = format_row ( tvalue    = tvalue    ,
                                 pvalue    = pvalue    ,
-                                ecdf      = ecdf      ,
+                                tecdf     = tecdf      ,
                                 pcounter  = pcounter  , 
                                 tcounter  = tcounter  , 
                                 precision = precision ,

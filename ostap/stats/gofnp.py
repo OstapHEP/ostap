@@ -26,7 +26,9 @@ from   ostap.stats.utils        import ( weight_trivial          ,
                                          normalize_pooled        ,
                                          structured2unstructured ,
                                          TwoSamplesTestResult    ,
-                                         method_name             ) 
+                                         method_name             ,
+                                         symbol_COMBINE          ,
+                                         method_COMBINE          ) 
 from   ostap.stats.counters     import EffCounter, ECDF, EE, SE, WSE 
 from   ostap.stats.gof_utils    import draw_ecdf, format_row 
 from   ostap.utils.memory       import memory_enough
@@ -37,7 +39,7 @@ import ostap.math.math_base
 from ostap.logger.logger import getLogger 
 logger = getLogger ( 'ostap.stats.gofnp' )
 # =============================================================================
-logger.debug ( 'Base class for implementation of Two-Samples/Goddness-of-Fit methos' ) 
+logger.debug ( 'Base class for Two-Samples/Goodness-of-Fit methods' ) 
 # =============================================================================
 ## @class GoFnp 
 #  A base class for numpy-related family of methods to probe Goodness-of-Fit/Two-Samples-Test 
@@ -62,11 +64,11 @@ class GoFnp (AGoFnp,Config) :
         ##
         ## Empirical CDF for t-value distribution from permutations/toys"""
         ## 
-        self.__ecdf      = None
-        self.__p_counter = None
-        self.__t_counter = None
-        self.__t_value   = None
-        self.__p_value   = None
+        self.__t_ecdf    = None ## Empirical complementary CDF for t-values 
+        self.__p_counter = None ## p-value (efficiency) counter 
+        self.__t_counter = None ## t-values statistic counter 
+        self.__t_value   = None ## observed t-value 
+        self.__p_value   = None ## p-value 
         ## 
         if self.__parallel :
             mratio = memory_enough ()  
@@ -233,11 +235,12 @@ class GoFnp (AGoFnp,Config) :
                                                   weight2 = weight2 )
 
         ## calculate t-value if not specified 
-        t_value    = tvalue if not tvalue is None else self.tvalue ( uds1      ,
-                                                                     uds2      ,
-                                                                     weight1   = weight1 ,
-                                                                     weight2   = weight2 ,
-                                                                     normalize = False   )        
+        t_value    = tvalue if not tvalue is None else self.tvalue ( uds1       ,
+                                                                     uds2       ,
+                                                                     weight1    = weight1 ,
+                                                                     weight2    = weight2 ,
+                                                                     normalize  = False   ,
+                                                                     importance = True    )        
         ## use permutations to get the p-value
         from ostap.stats.pvalue import PERMUTATOR as RESAMPLER 
         ## from ostap.stats.pvalue import BOOTSTRAPPER as RESAMPLER 
@@ -266,7 +269,7 @@ class GoFnp (AGoFnp,Config) :
                    p_value   = result.p_value   ,
                    t_counter = result.t_counter ,
                    p_counter = result.p_counter ,
-                   ecdf      = result.ecdf      )
+                   t_ecdf    = result.t_ecdf    )
         
         return self.t_value , self.p_value
     
@@ -282,7 +285,7 @@ class GoFnp (AGoFnp,Config) :
                                      p_value   = self.p_value   , 
                                      t_counter = self.t_counter , 
                                      p_counter = self.p_counter , 
-                                     ecdf      = self.ecdf      )
+                                     t_ecdf    = self.t_ecdf    )
     # =========================================================================
     ## (re)set all statistics at once
     def set ( self ,
@@ -290,7 +293,7 @@ class GoFnp (AGoFnp,Config) :
               p_value   = None ,
               p_counter = None ,
               t_counter = None ,
-              ecdf      = None ,
+              t_ecdf    = None ,
               force     = True ) :
         """ (re)set all statistics at once
         """
@@ -298,24 +301,18 @@ class GoFnp (AGoFnp,Config) :
         if force or not p_value   is None : self.p_value   = p_value 
         if force or not t_counter is None : self.t_counter = t_counter 
         if force or not p_counter is None : self.p_counter = p_counter 
-        if force or not ecdf      is None : self.ecdf      = ecdf  
+        if force or not t_ecdf    is None : self.t_ecdf    = t_ecdf  
         
     @property
-    def ecdf ( self ) :
-        """`ecdf` : empirical CDF for t-value distribution from toys/permutations
+    def t_ecdf ( self ) :
+        """`t_ecdf` : empirical CDF for t-value distribution from toys/permutations
         """
-        return self.__ecdf
-
-    @property
-    def ecdf ( self ) :
-        """`ecdf` : empirical CDF for t-value distribution from toys/permutations
-        """
-        return self.__ecdf
-    @ecdf.setter
-    def ecdf ( self , value ) :
+        return self.__t_ecdf
+    @t_ecdf.setter
+    def t_ecdf ( self , value ) :
         assert value is None or isinstance ( value , ECDF ) , \
             "Invalid type for ECDF: %s" % typename ( value )
-        self.__ecdf = value 
+        self.__t_ecdf = value 
 
     @property
     def p_counter ( self ) :
@@ -368,7 +365,7 @@ class GoFnp (AGoFnp,Config) :
     def report ( self            ,
                  tvalue   = None ,
                  pvalue   = None ,
-                 ecdf     = None ,
+                 tecdf    = None ,
                  pcounter = None ,
                  tcounter = None ,
                  title    = ''   ,
@@ -379,7 +376,7 @@ class GoFnp (AGoFnp,Config) :
         title    = title  if title else '%s %s report [#%d]' %  ( self.symbol , self.method , self.nToys )
         return super().report ( tvalue   = tvalue   if not tvalue   is None else self.t_value   ,
                                 pvalue   = pvalue   if not pvalue   is None else self.p_value   ,
-                                ecdf     = ecdf     if not ecdf     is None else self.ecdf      ,
+                                tecdf    = tecdf    if not tecdf    is None else self.t_ecdf    ,
                                 pcounter = pcounter if not pcounter is None else self.p_counter ,
                                 tcounter = tcounter if not tcounter is None else self.t_counter ,
                                 title    = title  , 
@@ -395,7 +392,7 @@ class GoFnp (AGoFnp,Config) :
     def the_row ( self             ,
                   tvalue    = None ,
                   pvalue    = None ,
-                  ecdf      = None ,
+                  tecdf     = None ,
                   pcounter  = None ,                  
                   tcounter  = None ,                  
                   precision = 4    ,
@@ -406,7 +403,7 @@ class GoFnp (AGoFnp,Config) :
         """
         return super().the_row ( tvalue   = tvalue   if not tvalue   is None else self.t_value   ,
                                  pvalue   = pvalue   if not pvalue   is None else self.p_value   , 
-                                 ecdf     = ecdf     if not ecdf     is None else self.ecdf      ,
+                                 tecdf    = tecdf    if not tecdf    is None else self.t_ecdf    ,
                                  pcounter = pcounter if not pcounter is None else self.p_counter , 
                                  tcounter = tcounter if not tcounter is None else self.t_counter )
     
@@ -417,7 +414,7 @@ class GoFnp (AGoFnp,Config) :
         """
         ## 
     
-        ecdf = self.ecdf 
+        ecdf = self.t_ecdf 
         if not ecdf or ecdf.empty() : return ecdf 
         ## 
         tvalue     = self.t_value if tvalue is None else tvalue 
@@ -455,12 +452,15 @@ class GoFnp (AGoFnp,Config) :
                                   data2   = data2   ,
                                   weight1 = weight1 ,
                                   weight2 = weight2 )
-    
+
+# =============================================================================
+## @class TwoSamplesBase
+#  BAse class to two-samples test 
 # =============================================================================
 ## @class NGoF 
-#  Helper class to use several Goodness-of-Fit/Two-Samples-Test estimators
+#  Helper class to run several Goodness-of-Fit/Two-Samples-Test estimators
 #  It can be (much?) more efficient than running all estimators one-by-one 
-class NGoF ( Config ) :
+class NGoFnp ( Config ) :
     """ Helper class to use several Goodness-of-Fit/Two-Samples-Test estimators
     - It can be (much?) more efficient than running all estimators one-by-one 
     """
@@ -480,17 +480,18 @@ class NGoF ( Config ) :
         if not gofs or any ( not isinstance ( gof , AGoFnp ) or not gof.two_samples for gof in gofs ) :
             raise TypeError ( "Invalid `gofs' type: [%s]" %  ( ', '.join ( typename ( g ) for g in gofs ) ) ) 
         
-        self.__gofs     = gofs
-        self.__N        = len ( self.gofs ) 
-        self.__nToys    = nToys if isinstance ( nToys , integer_types ) and 1 < nToys  else min ( gof.nToys for gof in self.gofs )
+        self.__gofs        = gofs
+        self.__N           = len ( self.gofs ) 
+        self.__nToys       = nToys if isinstance ( nToys , integer_types ) and 1 < nToys  else min ( gof.nToys for gof in self.gofs )
         
-        self.__results  = ()
-        self.__combined = ()
-        self.__silent   = True if silent   else False
-        self.__progress = True if progress else False
-        self.__parallel = True if parallel else False
+        self.__silent      = True if silent   else False
+        self.__progress    = True if progress else False
+        self.__parallel    = True if parallel else False
         self.__random_seed = random_seed
         
+        self.__results     = ()
+        self.__combined    = ()
+
         ## initiaize the base 
         super().__init__ ( nToys       = self.nToys    ,
                            silent      = self.silent   ,
@@ -500,7 +501,6 @@ class NGoF ( Config ) :
                            N           = self.N        ,
                            random_seed = random_seed   ) 
                            
-        
     @property
     def nToys ( self  ) :
         """`nToys`:  number of toys/permutatinos
@@ -524,17 +524,8 @@ class NGoF ( Config ) :
         """`random_seed`: use this random seed
         """
         return self.__random_seed
-    
-    @property
-    def all_results  ( self ) :
-        """`all_results` : get all available results for all Goodness-of-Fit/Two-Samples-Test estimators"""
-        return self.__results
 
-    @property
-    def combined ( self ) :
-        """`combined` : get all COMBINED results for all Goodness-of-Fit/Two-Samples-Test estimators"""
-        return self.__combined 
-        
+
     # =========================================================================
     ## List of Goodness-of-Fit/Two-Samples-Test estimators
     @property
@@ -550,28 +541,40 @@ class NGoF ( Config ) :
         """`N` : number of of Goodness-of-Fit/Two-Samples-Test estimators 
         """
         return self.__N 
-    
+        
+    @property
+    def all_results  ( self ) :
+        """`all_results` : get all available results for all Goodness-of-Fit/Two-Samples-Test estimators"""
+        return self.__results
+
+    @property
+    def combined ( self ) :
+        """`combined` : get all COMBINED results for all Goodness-of-Fit/Two-Samples-Test estimators"""
+        return self.__combined 
+        
     # =========================================================================
     ## Get a vector of t-values  for all estimators
     #  @code
     #  gof = NGOF ( ... )
     #  t_values = gof.tvalues ( data1 = ... , data2 = ... ) 
     #  @endcode 
-    def tvalues ( self                ,
-                  data1               ,
-                  data2               , 
-                  weight1   = None    ,
-                  weight2   = None    ,
-                  normalize = True    ) :
+    def tvalues ( self               ,
+                  data1              ,
+                  data2              , 
+                  weight1    = None  ,
+                  weight2    = None  ,
+                  normalize  = True  ,
+                  importance = False ) :
         """ Get the vector of t-values for all estimators
         >>> gof = GOF ( ... )
         >>> t_values = gof.tvalues ( data1 = ... , data2 = ... ) 
         """
-        return tuple ( gof.tvalue ( data1     = data1     ,
-                                    data2     = data2     ,
-                                    weight1   = weight1   ,
-                                    weight2   = weight2   ,
-                                    normalize = normalize ) for gof in self.gofs )
+        return tuple ( gof.tvalue ( data1      = data1      ,
+                                    data2      = data2      ,
+                                    weight1    = weight1    , 
+                                    weight2    = weight2    ,
+                                    normalize  = normalize  ,
+                                    importance = importance ) for gof in self.gofs )
     
     # =========================================================================
     ## Get the results for *ALL* estimators and *ALL* combined results
@@ -623,11 +626,12 @@ class NGoF ( Config ) :
            not len ( tvalues ) == self.N              or \
            not all ( isinstance ( t , num_types ) for t in tvalues ) : 
             
-            tvalues = self.tvalues ( data1     = uds1      ,
-                                     data2     = uds2      ,
-                                     weight1   = weigth1   ,
-                                     weight2   = weigth2   ,
-                                     normalize = normalize )
+            tvalues = self.tvalues ( data1      = uds1      ,
+                                     data2      = uds2      ,
+                                     weight1    = weigth1   ,
+                                     weight2    = weigth2   ,
+                                     normalize  = normalize ,
+                                     importance = True      )
             
         ## use permutations to get the p-values 
         from ostap.stats.pvalue import PERMUTATORS as RESAMPLER
@@ -656,16 +660,14 @@ class NGoF ( Config ) :
         
         import ostap.math.pvalues   as PVS       
         import ostap.logger.symbols as S
-        import ostap.stats.utils    as U
         
         for method in PVS.combine_methods :
             
             pv = PVS.combine_pvalues  ( pvs , method )
-            rr = TwoSamplesTestResult ( symbol  = S.o_plus , 
-                                        method  = U.method_name ( method.title () )  , 
+            rr = TwoSamplesTestResult ( symbol  = symbol_COMBINE                   , 
+                                        method  = method_name ( method.title () )  , 
                                         p_value = pv )
             combined.append ( rr )
-
             
         # =====================================================================
         ## store all local results 
@@ -679,9 +681,9 @@ class NGoF ( Config ) :
         
     # =========================================================================
     ## Prepare the summary table  
-    def make_table ( self        ,
-                     title  = '' ,
-                     prefix = '' ,
+    def make_table ( self          ,
+                     title  = ''   ,
+                     prefix = ''   ,
                      style  = None ) :
         """ Prepare the summary table
         """
@@ -696,7 +698,7 @@ class NGoF ( Config ) :
             ## format single row 
             hdr , row = format_row ( tvalue   = r.t_value   ,
                                      pvalue   = r.p_vaue    ,
-                                     ecdf     = r.ecdf      ,
+                                     tecdf    = r.t_ecdf    ,
                                      pcounter = r.p_counter ,
                                      tcounter = r.t_counter )
             
@@ -709,7 +711,7 @@ class NGoF ( Config ) :
         title = title if title else 'Goodness-Of-Fit/Two-Samples-Test report' 
         table = T.table  ( rows , title = title , prefix = prefix , style = style  ) 
 
-        return title , table
+        return table
 
     # =========================================================================
     ## Prepare the summary table  
@@ -719,14 +721,12 @@ class NGoF ( Config ) :
                  style  = None ) :
         """ Prepare the summary table
         """        
-        title , table  = self.make_table ( title  = title  ,
-                                           prefix = prefix ,
-                                           style  = style  )
+        table  = self.make_table ( title  = title  ,
+                                   prefix = prefix ,
+                                   style  = style  )
         logger.info ( '%s:\n%s' % ( title , table ) ) 
-        
-            
+                    
 # =============================================================================
-
 
 if '__main__' == __name__ :
     
