@@ -1,18 +1,138 @@
-variables:
-  IMAGE_TAG: v0  # must be kept in sync with lb-docker-run
-stages:
-  - build
-  - test
-  - tag
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "api"
+    - if: $CI_COMMIT_BRANCH
 
-# ==== Build ====
-centos7-build:
-  stage: build
+stages:
+  - test
+
+default:
+  interruptible: true
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - stuck_or_timeout_failure
+      - scheduler_failure
+      - api_failure
+      - unknown_failure
+
+variables:
+  GIT_DEPTH: "1"
+  GIT_STRATEGY: clone
+  YES_I_HAVE_THE_RIGHT_TO_USE_THIS_BERKELEY_DB_VERSION: "1"
+  ROOT_BATCH: "1"
+  OSTAP_BATCH: "True"
+  ostapbatch: "1"
+  MPLBACKEND: "Agg"
+  QT_QPA_PLATFORM: "offscreen"
+  PYTHONUNBUFFERED: "1"
+  PYTHONFAULTHANDLER: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+.lcg:
+  stage: test
+  image: gitlab-registry.cern.ch/lhcb-docker/os-base/alma9-devel:latest
   tags:
-    - docker-image-build
-  script: "echo" # unused but this line is required by GitLab CI
+    - cvmfs
+  timeout: 5h
+  before_script:
+    - echo "LCG=${LCG}  PLATFORM=${PLATFORM}"
+    - ls /cvmfs/sft.cern.ch/lcg/views/${LCG}/${PLATFORM}/setup.sh
+    - |
+      if [ "$(id -u)" = "0" ]; then
+        dnf clean all -y || true
+        rm -rf /etc/yum.repos.d/eos*.repo
+        dnf install -y which libdb-devel libdb-cxx-devel libdb-utils || echo "WARNING: dnf install failed, continuing without libdb"
+      else
+        echo "WARNING: not root, skipping dnf install"
+      fi
+  script:
+    - ./.aux/build_with_lcg "${LCG}" "${PLATFORM}"
+    - ./.aux/test_with_lcg  "${LCG}" "${PLATFORM}"
+  artifacts:
+    name: "test-${CI_JOB_NAME_SLUG}"
+    when: always
+    expire_in: 2 weeks
+    paths:
+      - build/Testing
+lcg-nightly:
+  extends: .lcg
+  allow_failure: true
+  parallel:
+    matrix:
+      - LCG: dev3/latest
+        PLATFORM:
+          - x86_64-el9-gcc13-opt
+          - x86_64-el9-gcc14-opt
+          - x86_64-el9-gcc15-opt
+          - x86_64-el9-gcc16-opt
+          - x86_64-el9-clang22-opt
+
+lcg-release:
+  extends: .lcg
+  parallel:
+    matrix:
+      - LCG: LCG_110
+        PLATFORM:
+          - x86_64-el9-clang22-opt
+          - x86_64-el9-gcc16-opt
+      - LCG: LCG_109a
+        PLATFORM: x86_64-el9-clang19-opt
+      - LCG: LCG_108c_LHCB_10b
+        PLATFORM: x86_64-el9-gcc15-opt
+      - LCG: LCG_107a
+        PLATFORM: x86_64-el9-gcc14-opt
+      - LCG: LCG_106c_LHCB_8
+        PLATFORM: x86_64-el9-gcc13-opt
+      - LCG: LCG_105c_LHCB_8
+        PLATFORM: x86_64-el9-gcc13-opt
+      - LCG: LCG_104d
+        PLATFORM: x86_64-el9-gcc13-opt
+      - LCG: LCG_103_LHCB_7
+        PLATFORM: x86_64-centos9-gcc12-opt
+      - LCG: LCG_102b_LHCB_8
+        PLATFORM: x86_64-centos9-gcc11-opt
+
+conda-linux:
+  stage: test
+  image: condaforge/miniforge3:latest
+  timeout: 4h
   variables:
-    FROM: gitlab-registry.cern.ch/lhcb-docker/os-base/centos7-devel:latest
-    TO: ${CI_REGISTRY_IMAGE}/centos7-build:${IMAGE_TAG}.${CI_PIPELINE_IID}
-    DOCKER_FILE: Dockerfile
-    BUILD_ARG: IMAGE_NAME=centos7-build
+    ROOT_MAX_THREADS: "1"
+    OMP_NUM_THREADS: "1"
+    OPENBLAS_NUM_THREADS: "1"
+    EXTRA_CLING_ARGS: "-Wno-macro-redefined"
+    PYTHONWARNINGS: "ignore::DeprecationWarning,once::UserWarning,ignore::FutureWarning,ignore:::CPyCppyy"
+  before_script:
+    - eval "$(conda shell.bash hook)"
+    - conda config --set always_yes yes --set changeps1 no
+    - mamba env create -q -f ostap-build-env.yml -n ostap-build-env
+    - conda activate ostap-build-env
+    - conda info
+    - conda list
+    - python --version
+    - cmake --version
+    - conda install -y -c conda-forge libdb rsync
+    - BERKELEYDB_DIR="${CONDA_PREFIX}" python -m pip install --no-binary=berkeleydb berkeleydb
+    - python -c "import berkeleydb; print('BerkeleyDB version:', berkeleydb.__version__)"
+  script:
+    - ncpus=$(nproc 2>/dev/null || echo 2)
+    - mkdir -p build && cd build
+    - cmake .. -G Ninja -DCMAKE_INSTALL_PREFIX="${CONDA_PREFIX}"
+    - ninja -j"${ncpus}"
+    - ninja install | grep -v -E "Up-to-date|Installing" || true
+    - cmake ..
+    - if command -v check-dependencies >/dev/null 2>&1; then check-dependencies; fi
+    - ctest -j2 --output-on-failure --test-output-size-failed 5000000
+  artifacts:
+    name: "test-${CI_JOB_NAME_SLUG}"
+    when: always
+    expire_in: 2 weeks
+    paths:
+      - build/Testing
