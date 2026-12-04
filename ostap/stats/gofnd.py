@@ -871,18 +871,18 @@ class NLL(AGoF,Config) :
     def __setstate__ ( self , state ) :
         """ De-serialize the object
         """
-        self.  silent    = state.pop ( 'silent'    )        
-        self.__sample    = state.pop ( 'sample'    )
-        self.__parallel  = state.pop ( 'parallel'  )
-        self.__progress  = state.pop ( 'progress'  )        
-        self.__fitconf   = state.pop ( 'fitconf'   )
-        self.__fitresult = state.pop ( 'fitresult' )        
-        self.__nToys     = state.pop ( 'nToys'     )
-        self.__t_ecdf    = state.pop ( 'ecdf'      )
-        self.__p_counter = state.pop ( 'pcounter'  )
-        self.__t_counter = state.pop ( 'tcounter'  )
-        self.__t_value   = state.pop ( 'tvalue'    )
-        self.__p_value   = state.pop ( 'pvalue'    )
+        self.  silent    = state.pop ( 'silent'     )        
+        self.__sample    = state.pop ( 'sample'     )
+        self.__parallel  = state.pop ( 'parallel'   )
+        self.__progress  = state.pop ( 'progress'   )        
+        self.__fitconf   = state.pop ( 'fitconf'    )
+        self.__fitresult = state.pop ( 'fitresult'  )        
+        self.__nToys     = state.pop ( 'nToys'      )
+        self.__t_ecdf    = state.pop ( 't_ecdf'     )
+        self.__p_counter = state.pop ( 'p_counter'  )
+        self.__t_counter = state.pop ( 't_counter'  )
+        self.__t_value   = state.pop ( 't_value'    )
+        self.__p_value   = state.pop ( 'p_value'    )
     
     # =========================================================================
     ## Does it rely on Two-Samples-Test? 
@@ -1006,11 +1006,11 @@ class NLL(AGoF,Config) :
 
         ## get ECDF from toys
         
-        self.__t_ecdf    = result.ecdf        
+        self.__t_ecdf    = result.t_ecdf        
         self.__p_counter = result.p_counter
         self.__t_counter = result.t_counter
         self.__t_value   = result.t_value
-        self.__p_value   = result.t_value
+        self.__p_value   = result.p_value
         
         p_value          = result.p_value
         
