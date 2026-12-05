@@ -399,7 +399,7 @@ results  = data_compare ( comparators ,
 n_eff = mctree.nEff ()
 trow  = [ '' , '%.1f' % n_eff ] 
 for r in results :
-    pv100 = VE ( r.pvalue ) * 100            
+    pv100 = VE ( r.p_value ) * 100            
     trow .append ( '%6.2f%s%.2f' % ( pv100.value () , plus_minus , pv100.error () ) )
 glob_stat.append ( tuple ( trow ) )
     
@@ -482,7 +482,7 @@ for iter in range ( 1 , maxIter + 1 ) :
         n_eff = mcds.nEff () 
         trow  = [ '%d' % iter , '%.1f' % n_eff ] 
         for r in results :
-            pv100 = VE ( r.pvalue ) * 100            
+            pv100 = VE ( r.p_value ) * 100            
             trow .append ( '%6.2f%s%.2f' % ( pv100.value () , plus_minus , pv100.error () ) )
         glob_stat.append ( tuple ( trow ) )
         
@@ -575,7 +575,7 @@ results  = data_compare ( comparators ,
 
 trow  = [ trophy , '%.1f' % n_eff ] 
 for r in results :
-    pv100 = VE ( r.pvalue ) * 100            
+    pv100 = VE ( r.p_value ) * 100            
     trow .append ( '%6.2f%s%.2f' % ( pv100.value () , plus_minus , pv100.error () ) )
 glob_stat.append ( tuple ( trow ) )
 

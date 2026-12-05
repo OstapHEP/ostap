@@ -963,22 +963,24 @@ TwoSamplesTestResult     = namedtuple ( 'TwoSamplesTestResult'  ,
                                         ( 'symbol'    ,   ## comparator symbol
                                           'method'    ,   ## method name 
                                           ## 
-                                          't_value'   ,   ## observed t-valu
-                                          'p_value'   ,   ## p-value  
+                                          't_value'   ,   ## observed t-value
+                                          'p_value'   ,   ## p-value
+                                          'n_sigma'   ,   ## significance
+                                          ##
                                           't_counter' ,   ## t-values statistics 
                                           'p_counter' ,   ## p-value  (efficiency counter)
                                           't_ecdf'    ) , ## empirical CDF for t-values 
-                                        defaults = ( '' , '<UNSECIFIED>' ,
-                                                     None , None , None , None , None ) )
+                                        defaults = ( '?' , '<UNSPECIFIED>' ,
+                                                     None , None , None , None , None , None ) )
 
 # =============================================================================
 ## comparison 1D-result  
 Comparison1DResult   = namedtuple ( 'Comparison1DResult'  ,
-                                    ( 't_value'    ,   ## observed t-value 
-                                      'p_value'    ,   ## p-value 
-                                      'n_sigma'    ,   ## significance
+                                    ( 't_value'   ,   ## observed t-value 
+                                      'p_value'   ,   ## p-value 
+                                      'n_sigma'   ,   ## significance
                                       ##
-                                      't_counter'  ,   ## t-values statistics 
+                                      't_counter' ,   ## t-values statistics 
                                       't_ecdf'    ) ,   ## empirical CDF for t-values 
                                     defaults = ( None , None , None , None , None ) ) 
 # =============================================================================
@@ -997,7 +999,7 @@ ComparisonResult     = namedtuple ( 'ComparisonResult'  ,
                                       ##
                                       'importance' ,   ## importance featured 
                                       'table_row'  ) , ## row in summary table 
-                                    defaults = ( '' , '<UNSPECIFIED>' ,
+                                    defaults = ( '?' , '<UNSPECIFIED>' ,
                                                  None , None , None ,
                                                  None , None , None ,
                                                  {}   , '' ) )

@@ -75,7 +75,7 @@ __all__     = (
 from   ostap.core.ostap_types import sequence_types 
 from   ostap.utils.core       import typename 
 from   ostap.utils.basic      import classprop, LoopGC
-from   ostap.stats.pvalue     import make_permutations, permutation_symbol 
+from   ostap.stats.pvalue     import make_permutations
 from   ostap.utils.config     import Config
 from   ostap.stats.gof        import AGoFnp
 from   ostap.stats.counters   import SE, EffCounter
@@ -483,7 +483,7 @@ class RandomAxes(AGoFnp,Config) :
                                     normalize = False   )
         
         tv_max      = numpy.max ( tvalue , axis = 1 )
-        description = permutation_symbol  + ' ' + S.fixed_width ( self.symbol , 4 ) + ':'
+        description = U.symbol_PERMUTATION + ' ' + S.fixed_width ( self.symbol , 4 ) + ':'
         
         proj_dtype  = numpy.result_type ( numpy.asarray ( data1 ).dtype ,
                                           numpy.asarray ( data2 ).dtype ,
