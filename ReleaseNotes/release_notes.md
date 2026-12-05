@@ -1,7 +1,8 @@
 ## New features 
 
   1. Add log-file   (`--log-file LOGFILE` command-line option or `OSTAP_LOG_FILE` environemtn variable) 
- 
+  1. Ensure more robust calculation of GoF-functions, namely `anderson_darling` `
+
 ## Bug fixes 
    
 ## Backward incompartible

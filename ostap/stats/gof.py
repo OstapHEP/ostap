@@ -131,11 +131,27 @@ class AGoF(abc.ABC) :
         return NotImplemented
 
     # =========================================================================
-    ## max-dimensionality
+    ## dimensionality of the problem: 
+    #  - <code>dmax=None</code> or <code>dmax=0</code> : no upper limit 
+    #  @code
+    #  gof = ...
+    #  dmin , dmax = gof.dimensionality
+    #  n_features  = ...
+    #  if  1 <= dmin <= n_features and ( not dmax or n_features <= dmax ) :
+    #  ...    <it's OK>  
+    #  @endcode
     @property 
     @abc.abstractmethod
-    def max_dimensionality ( self ) :
-        """`max_dimensionality` : maximal dimensionality of dataset
+    def dimensionality ( self ) :
+        """`dimensionality` : dimensionality of the problem
+        
+        - `dmax=None` or `dmax=0` :  no upper limit
+        
+        >>> gof = ...
+        >>> dmin , dmax = gof.dimensionality
+        >>> n_features  = ...
+        >>> if  1 <= dmin <= n_features and ( not dmax or n_features <= dmax ) :
+        ...      <it's OK>  
         """
         return NotImplemented
 
@@ -352,16 +368,32 @@ class AGoFnp(abc.ABC) :
         """`two_samples`: Can this estimator be used for Two-Samples-Test?
         """
         return NotImplemented
-    
+
     # =========================================================================
-    ## max-dimensionality
+    ## dimensionality of the problem: 
+    #  - <code>dmax=None</code> or <code>dmax=0</code> : no upper limit 
+    #  @code
+    #  gof = ...
+    #  dmin , dmax = gof.dimensionality
+    #  n_features  = ...
+    #  if  1 <= dmin <= n_features and ( not dmax or n_features <= dmax ) :
+    #  ...    <it's OK>  
+    #  @endcode
     @property 
     @abc.abstractmethod
-    def max_dimensionality ( self ) :
-        """`max_dimensionality` : maximal dimensionality of dataset
+    def dimensionality ( self ) :
+        """`dimensionality` : dimensionality of the problem
+        
+        - `dmax=None` or `dmax=0` :  no upper limit
+        
+        >>> gof = ...
+        >>> dmin , dmax = gof.dimensionality
+        >>> n_features  = ...
+        >>> if  1 <= dmin <= n_features and ( not dmax or n_features <= dmax ) :
+        ...      <it's OK>  
         """
         return NotImplemented
-    
+
     # =========================================================================
     ## Dictionary of importance features (if suppported by the backend) 
     @property 

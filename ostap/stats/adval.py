@@ -157,13 +157,29 @@ class ADVAL_base (GoFnp):
         return True
 
     # =========================================================================
-    ## max-dimensionality
+    ## dimensionality of the problem: 
+    #  - <code>dmax=None</code> or <code>dmax=0</code> : no upper limit 
+    #  @code
+    #  gof = ...
+    #  dmin , dmax = gof.dimensionality
+    #  n_features  = ...
+    #  if  1 <= dmin <= n_features and ( not dmax or n_features <= dmax ) :
+    #  ...    <it's OK>  
+    #  @endcode
     @property 
-    def max_dimensionality(self):
-        """`max_dimensionality` : maximal dimensionality of dataset
+    def dimensionality ( self ) :
+        """`dimensionality` : dimensionality of the problem
+        
+        - `dmax=None` or `dmax=0` :  no upper limit
+        
+        >>> gof = ...
+        >>> dmin , dmax = gof.dimensionality
+        >>> n_features  = ...
+        >>> if  1 <= dmin <= n_features and ( not dmax or n_features <= dmax ) :
+        ...      <it's OK>  
         """
-        return -1
-
+        return ( 1 , None )
+        
     # =========================================================================
     ## Dictionary of importance features 
     @property 

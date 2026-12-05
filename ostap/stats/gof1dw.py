@@ -102,13 +102,29 @@ class ClassicalGoF (GoFnp) :
         return True 
 
     # =========================================================================
-    ## max-dimensionality
+    ## dimensionality of the problem: 
+    #  - <code>dmax=None</code> or <code>dmax=0</code> : no upper limit 
+    #  @code
+    #  gof = ...
+    #  dmin , dmax = gof.dimensionality
+    #  n_features  = ...
+    #  if  1 <= dmin <= n_features and ( not dmax or n_features <= dmax ) :
+    #  ...    <it's OK>  
+    #  @endcode
     @property 
-    def max_dimensionality(self):
-        """`max_dimensionality` : maximal dimensionality of dataset
+    def dimensionality ( self ) :
+        """`dimensionality` : dimensionality of the problem
+        
+        - `dmax=None` or `dmax=0` :  no upper limit
+        
+        >>> gof = ...
+        >>> dmin , dmax = gof.dimensionality
+        >>> n_features  = ...
+        >>> if  1 <= dmin <= n_features and ( not dmax or n_features <= dmax ) :
+        ...      <it's OK>  
         """
-        return 1
-    
+        return ( 1 , 1 )
+        
     # =========================================================================
     ## Good for two-samples comparison?
     #  Can this estimator be used for Two Samples comparison ?
@@ -133,13 +149,29 @@ class ClassicalGoF (GoFnp) :
                  weight1   = None  ,
                  weight2   = None  ,
                  normalize = False ) :
-        """ Calculate T-value for Goodness-of-Fit
+        """ Calculate t-value for Goodness-of-Fit
         >>> data1   = ...
         >>> data2   = ...
         >>> weight1 = ...
         >>> weight2 = ...
         >>>> tvalue  = gof.tvalue ( data1 , data2 , weight1 , weight2 )
         """
+
+        if not self.weights_supported :
+            if not U.weight_trivial ( weight1 ) : raise TypeError ( "Weightes are not suppotted!")
+            if not U.weight_trivial ( weight2 ) : raise TypeError ( "Weightes are not suppotted!")
+
+        ## check overall consistency 
+        U.check_all ( data1   = data1   ,
+                      data2   = data2   ,
+                      weight1 = weight1 ,
+                      weight2 = weight2 , where = typename ( self ) )
+        
+        dimension  = num_features ( data1 )
+        dmin, dmax = self.dimensionality
+        if dimension < dmin or ( dmax and dmax < dimension ) :
+            raise ValueError ( "Invalid dimension %d for the problem!" % dimension ) 
+        
         return self.estimator ( data1   = data1   ,
                                 data2   = data2   ,
                                 weight1 = weight1 ,

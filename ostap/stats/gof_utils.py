@@ -445,33 +445,33 @@ def normalize_weights_to_N ( weight1 ,
 # =============================================================================
 ## Short labels for various statitical estimators 
 Labels = {
-    'KS'  : U.method_KS   ,  
-    'K'   : U.method_K    , 
-    'AD'  : U.method_AD   ,
-    'CM'  : U.method_CVM  , 
-    'BJ'  : U.method_BJ   , 
-    'ZA'  : U.method_ZA   , 
-    'ZC'  : U.method_ZC   , 
-    'ZK'  : U.method_ZK   , 
-    'W1'  : U.method_W1   ,
-    'W2'  : U.method_W2   ,
-    'R'   : U.method_R    ,
-    'U2'  : U.method_U2   ,
-    'AB'  : U.method_AB   , 
-    'ST'  : U.method_ST   , 
-    'MD'  : U.method_MD   , 
-    'VDW' : U.method_VDW  ,
-    'BM'  : U.method_BM   , 
-    'ES'  : U.method_ES   , 
+    'KS'  : ( U.symbol_KS  , U.method_KS  ) ,  
+    'K'   : ( U.symbol_K   , U.method_K   ) , 
+    'AD'  : ( U.symbol_AD  , U.method_AD  ) ,
+    'CM'  : ( U.symbol_CVM , U.method_CVM ) , 
+    'BJ'  : ( U.symbol_BJ  , U.method_BJ  ) , 
+    'ZA'  : ( U.symbol_ZA  , U.method_ZA  ) , 
+    'ZC'  : ( U.symbol_ZC  , U.method_ZC  ) , 
+    'ZK'  : ( U.symbol_ZK  , U.method_ZK  ) ,
+    'R'   : ( U.symbol_R   , U.method_R   ) ,
+    'U2'  : ( U.symbol_U2  , U.method_U2  ) ,
+    ## 
+    'W1'  : ( U.symbol_W1  , U.method_W1  ) ,
+    'W2'  : ( U.symbol_W2  , U.method_W2  ) ,
+    'AB'  : ( U.symbol_AB  , U.method_AB  ) , 
+    'ST'  : ( U.symbol_ST  , U.method_ST  ) , 
+    'MD'  : ( U.symbol_MD  , U.method_MD  ) , 
+    'VDW' : ( U.symbol_VDW , U.method_VDW ) ,
+    'BM'  : ( U.symbol_BM  , U.method_BM  ) , 
+    'ES'  : ( U.symbol_ES  , U.method_ES  ) , 
+    'MW'  : ( U.symbol_MW  , U.method_MW  ) ,
+    'S'   : ( U.symbol_S   , U.method_S   ) ,  
+    'W'   : ( U.symbol_W   , U.method_W   ) ,
     ##
-    'MW'  : U.method_MW   ,
-    'S'   : U.method_S    ,  
-    'W'   : U.method_W    ,
-    'NLL' : U.method_NLL  ,
-    'AIC' : U.method_AIC  ,
-    'BIC' : U.method_BIC  ,  
-}
-
+    'NLL' : ( U.symbol_NLL , U.method_NLL ) ,
+    'AIC' : ( U.symbol_AIC , U.method_AIC ) ,
+    'BIC' : ( U.symbol_BIC , U.method_BIC ) ,  
+} 
 # =============================================================================
 ## lower-case shortcuts:
 Keys = {    
@@ -482,11 +482,12 @@ Keys = {
     'BJ'  : ( 'bj'   , 'berkjones'     , 'berk'                 ) ,
     'ZA'  : ( 'za'   , 'zhanga'        , 'zhangza'              ) , 
     'ZC'  : ( 'zc'   , 'zhangc'        , 'zhangzc'              ) , 
-    'ZK'  : ( 'zk'   , 'zhangk'        , 'zhangzk'              ) , 
-    'W1'  : ( 'w1'   , 'wasserstein1'  ) ,     
-    'W2'  : ( 'w2'   , 'wasserstein2'  ) ,
+    'ZK'  : ( 'zk'   , 'zhangk'        , 'zhangzk'              ) ,
     'R'   : ( 'r'    , 'rosenblatt'    ) ,     
     'U2'  : ( 'u2'   , 'watsonu2'      , 'u2watson' , 'watson'   ) ,
+    ## 
+    'W1'  : ( 'w1'   , 'wasserstein1'  ) ,     
+    'W2'  : ( 'w2'   , 'wasserstein2'  ) ,
     'AB'  : ( 'ab'   , 'anseribradley' , 'anseri'   , 'bradley'  ) ,
     'ST'  : ( 'st'   , 'siegeltukey'   , 'siegel'   , 'tukey'    ) , 
     'MD'  : ( 'md'   , 'mood'          ) , 
@@ -520,7 +521,8 @@ def method_1D ( mm ) :
     return __all_1D_names.get ( mm , '' ) 
 
 # =============================================================================
-pvalue_types = num_types + ( VE , ) 
+pvalue_types = num_types + ( VE , )
+nsigma_types = pvalue_types  
 # =============================================================================
 ## Format the row for Goodness-of-Fit/Two-Sampes-Test tables
 #  @code
@@ -533,7 +535,8 @@ def format_row ( tvalue    = None , ## observed t-value
                  pvalue    = None , ## p-value 
                  tecdf     = None , ## ECDF fot t-values fom toys  
                  pcounter  = None , ## efficiency counter from toys -> p-value 
-                 tcounter  = None , ## simple counter for t-values from toys 
+                 tcounter  = None , ## simple counter for t-values from toys
+                 nsigma    = None , ## significnace (in units of sigma) 
                  precision = 4    ,
                  width     = 6    ) :
     """ Format the row for the 2S/GoF tables
@@ -548,7 +551,8 @@ def format_row ( tvalue    = None , ## observed t-value
     has_pvalue   = not pvalue   is None and isinstance ( pvalue   , pvalue_types         ) 
     has_pcounter = not pcounter is None and isinstance ( pcounter , ( EE , EffCounter )  ) and not pcounter.empty () 
     has_tcounter = not tcounter is None and isinstance ( tcounter , ( SE , WSE        )  ) and not tcounter.empty () 
-    
+    has_nsigma   = not nsigma   is None and isinstance ( nsigma   , pvalue_types         ) and 0 <= float ( nsigma ) 
+        
     if   not has_pvalue and has_tecdf and has_tvalue :
         pvalue       = tecdf.estimate ( tvalue )
         has_pvalue   = True 
@@ -560,6 +564,11 @@ def format_row ( tvalue    = None , ## observed t-value
         tcounter     = tecdf.counter () 
         has_tcounter = True 
 
+    if not has_nsigma and has_pvalue :
+        pv         = clip_pvalue  ( pvalue ) 
+        nsigma     = significance ( pv     ) ## convert  it to significance
+        has_nsigma = True 
+        
     if has_tvalue and has_pvalue and has_tcounter :
         
         header     = full_header
@@ -639,6 +648,14 @@ def format_row ( tvalue    = None , ## observed t-value
         unit       = '[%s]' % unit if unit else unit
         row        = row + ( unit , ) 
         return header, row
+
+    elif has_nsigma :
+        
+        header     = full_header [ :-1 ]
+        nsigma     = format_nsigma ( nsigma )
+        row        = nsigma ,
+        
+        return header, row
     
     ## no data for table 
     return () , ()
@@ -650,6 +667,7 @@ def format_table ( tvalue    = None ,
                    tecdf     = None ,
                    tcounter  = None ,
                    pcounter  = None ,
+                   nsigma    = None ,
                    precision = 4    ,
                    width     = 6    , 
                    title     = ''   ,
@@ -660,9 +678,10 @@ def format_table ( tvalue    = None ,
     
     header , row = format_row ( tvalue    = tvalue    ,
                                 pvalue    = pvalue    ,
-                                tecdf     = tecdf      ,
+                                tecdf     = tecdf     ,
                                 pcounter  = pcounter  , 
                                 tcounter  = tcounter  , 
+                                nsigma    = nsigma    , 
                                 precision = precision ,
                                 width     = width     ) 
     rows = [ header ]

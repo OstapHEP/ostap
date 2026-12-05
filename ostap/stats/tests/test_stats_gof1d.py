@@ -25,14 +25,15 @@ import ostap.fitting.models   as     M
 import ostap.stats.gof1d      as     G1D 
 import ostap.stats.gofnd      as     GnD
 import ostap.logger.table     as     T
+from   ostap.logger.symbols   import greek_lower_sigma 
 import ROOT  
 # ==============================================================================
-from   ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'tests_stats_gof1d' )
-else                       : logger = getLogger ( __name__            )
+from   ostap.logger.logger import getLogger
+logger = getLogger ( 'tests_stats_gof1d' )
 # ==============================================================================
 batch_env ( logger ) 
 # =============================================================================
+sigma_expression = '%s=%%.3f' % greek_lower_sigma
 
 xvar  = ROOT.RooRealVar ( 'x', '' ,  0 , 20 )
 gauss = M.Gauss_pdf     ( 'G' , xvar = xvar , mean = 10 , sigma = 1 )
@@ -55,9 +56,8 @@ model.S     = 0.0
 model.B     = ND2
 data_u      = model.generate ( ND2 , sample = True )
 
-
-data_g = data_g1 + data_g2
-data_b = data_g1 + data_u 
+data_g      = data_g1 + data_g2
+data_b      = data_g1 + data_u 
 
 gauss.mean .release () 
 gauss.sigma.fix ( 1.0 )
@@ -67,9 +67,9 @@ fitconf = { 'draw' : True , 'nbins' : 25 , 'refit' : 5 , 'quiet' : True }
 small   = numcpu () <= 8
 
 # ==============================================================================
-## Run Mix-Sample Goodness-of-Fit test
+## Run MIX-Sample Goodness-of-Fit test
 def run_MIX ( pdf, data, result , label , logger = logger ) :
-    """ Run Mixed-Sample Goodness-of-Fit test
+    """ Run MIX-Sample Goodness-of-Fit test
     """
 
     nToys = 10 if small else 200 
@@ -100,7 +100,7 @@ def run_PPD ( pdf, data, result , label , logger = logger ) :
     logger.info ( 'Run Point-to-Point Dissimilarity GoF-test %s for %d different values of sigma' % ( label , Ns + 1   ) )
 
     header = ()
-    rows   = [] 
+    rows   = []
     for sigma in vrange ( 0.01 , 1.5 , Ns ) :
 
         with timing ( 'PPD-test %s sigma=%.3f' %  ( label  , sigma ) , logger = logger ) :
@@ -111,14 +111,14 @@ def run_PPD ( pdf, data, result , label , logger = logger ) :
             tvalue, pvalue = gof.pvalue  ( pdf , data , tvalue = tvalue )            
             header, row    = gof.the_row ( tvalue = tvalue , pvalue = pvalue ) 
             
-            row = ( '%.4f' % sigma , ) + tuple ( row ) 
+            row = ( gof.symbol , gof.method , sigma_expression % sigma ) + tuple ( row ) 
             rows.append ( row ) 
 
-    header = ( 'PPD(sigma)' , ) + header
+    header = (  '' , 'Method' , '' ) + header
     rows   = [ header ] + rows 
     rows   = T.remove_empty_columns ( rows ) 
-    title  = 'Goodness-of-fit PPD-test %s (Gaussian with various sigmas)' % label 
-    table  = T.table ( rows , title = title , prefix = '# ' , alignment = 'lccccccc' )
+    title  = 'Goodness-of-Fit PPD-test %s (Gaussian with various sigmas)' % label 
+    table  = T.table ( rows , title = title , prefix = '# ' , alignment = 'lllccccccccc' )
     logger.info ( '%s:\n%s' % ( title , table ) )
 
 
@@ -146,7 +146,7 @@ def run_DNN  ( pdf , data , result , label , logger = logger ) :
 # ==============================================================================
 ## Run Chi2 Goodness-of-Fit test
 def run_CHI2 ( pdf , data , result , label , logger = logger ) :
-    """ Run Distance-to-Nearest-Neighbour Goodness-of-Fit test
+    """ Run Chi2 Goodness-of-Fit test
     """
 
     nToys = 100 ## 00 if small else 1000
@@ -191,11 +191,8 @@ def run_fit ( pdf , dataset , label  , logger = logger ) :
     """ Make a test for presumably GOOD or BAD fits
     """
 
-    nToys = 10 if small else 200     
+    nToys = 400
 
-    nToys = 20
-
-    
     logger.info ( 'Make a test for presumably %s fit' % label  )
 
     with use_canvas ( title = '%s:Fit' % label ) :
@@ -206,13 +203,13 @@ def run_fit ( pdf , dataset , label  , logger = logger ) :
         
         pdf.load_params ( r , silent = True ) 
         gof = G1D.GoF1D   ( pdf , dataset , fitresult = r )
-        logger.info ( 'Goodness-of-fit (%s) #%d:\n%s' %  ( label , len ( dataset ) , gof ) )
+        logger.info ( 'Goodness-of-1D-Fit (%s) #%d:\n%s' %  ( label , len ( dataset ) , gof ) )
         
         gauss.load_params ( r , silent = True ) 
         with timing ( 'GoF1D-toys %s' % label  , logger = logger ) : 
             toys = G1D.GoF1DToys ( gof )
             toys = toys.run ( nToys = nToys , parallel = True )
-        logger.info ( 'Goodness-of-fit (%s) with %d toys:\n%s' % ( label , toys.nToys , toys ) ) 
+        logger.info ( 'Goodness-of-1D-Fit (%s) with %d toys:\n%s' % ( label , toys.nToys , toys ) ) 
 
     """
     with use_canvas ( title = '%s:GoF/Kolmogorov-Smirnov' % label ) :
@@ -262,24 +259,24 @@ def run_fit ( pdf , dataset , label  , logger = logger ) :
 # =====================================================================================
 def test_good_fit_1 ( ) :
     logger = getLogger ( 'test_GOOD: ( G -> G )' )
-    return run_fit ( gauss , data_g , 'GOOD1' , logger )
+    return run_fit ( gauss , data_g , 'GOOD-fit-1' , logger )
 
 # =====================================================================================
 def test_good_fit_2 ( ) :
     logger = getLogger ( 'test_GOOD: ( G + B -> G + B )' )
-    return run_fit ( model , data_b , 'GOOD2' , logger )
+    return run_fit ( model , data_b , 'GOOD-fit-2' , logger )
 
 # =====================================================================================
-def test_bad_fit_1  ( ) :
+def test_bad_fit    ( ) :
     logger = getLogger ( 'test_BAD: ( G -> G + B )'  )
-    return run_fit ( gauss , data_b , 'BAD'  , logger  )
+    return run_fit ( gauss , data_b , 'BAD-fit'  , logger  )
 
 # ===============================================================================
 if '__main__' == __name__ :
 
     test_good_fit_1 ()  ## fit Gauss       to Gauss     data
     test_good_fit_2 ()  ## fit Gauss+Bkg   to Gauss+Bkg data 
-    test_bad_fit_1  ()  ## fit Gauss       to Gauss+Bkg daat 
+    test_bad_fit    ()  ## fit Gauss       to Gauss+Bkg daat 
 
 # ===============================================================================
 ##                                                                        The END 

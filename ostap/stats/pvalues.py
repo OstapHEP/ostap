@@ -6,7 +6,7 @@
 #  @author Vanya BELYAEV Ivan.Belyaev@cern.ch
 #  @date   2026-07-18
 # =============================================================================
-""" Utility to combine several p-values into single p-value 
+""" Utility to combine several p-values into a single p-value 
 """
 # =============================================================================
 __version__ = "$Revision$"
@@ -14,14 +14,15 @@ __author__  = "Vanya BELYAEV Ivan.Belyaev@cern.ch"
 __date__    = "2011-06-07"
 __all__     = (
     'combine_pvalues' , ## Combine several p-values into a single p-value with uncertainty handling
-    'combine_methods' , ## all known valid combine methdos    
+    'combine_methods' , ## all known valid combine methods    
 )
 # =============================================================================
 from   packaging.version  import Version
 from   scipy.stats        import ( combine_pvalues as _combine_pvs_ ,
                                    chi2            as _chi2_        ,
                                    cauchy          as _cauchy_      ,
-                                   norm            as _norm_        ) 
+                                   norm            as _norm_        ,
+                                   t               as _student_t_   )
 from   ostap.math.ve      import VE
 from   ostap.stats.utils  import clip_pvalue 
 import math, numpy, scipy
@@ -33,42 +34,66 @@ logger = getLogger ( 'ostap.stats.pvalues' )
 # ============================================================================
 ## Combine several p-values into a single p-value 
 # ============================================================================
-SINGLE_P_METHODS      = ( "bonferroni" , "tippett"  , 'sidak' )
+SINGLE_P_METHODS      = ( "bonferroni" , "tippett" , "sidak" , "minimal" , "minimum" )
 SCIPY_COMBINE_METHODS = ( "fisher"     , "stouffer" )
 if Version ( "1.6" ) <= Version ( scipy.__version__ ) :
     SCIPY_COMBINE_METHODS = SCIPY_COMBINE_METHODS + ( "tippett" , "mudholkar_george" )
 # ============================================================================
 EXTRA_COMBINE_METHODS = ( "bonferroni"    ,
                           "simes"         ,
-                          ## "pearson"    ,
                           "harmonic_mean" ,
-                          "acat"          )
+                          "acat"          ,
+                          "minimal"       )
 # ============================================================================
 ## all known valid combine methods 
 COMBINE_METHODS = frozenset ( SCIPY_COMBINE_METHODS + EXTRA_COMBINE_METHODS )
 ## all known valid combine methods 
 combine_methods = tuple ( sorted ( COMBINE_METHODS ) ) 
+
 # =============================================================================
-## Combine single-minimum p-value directly using VE error propagation
+## Combine single-minimum p-value with bounded toy-based uncertainty propagation
 #  @param p_min_ve minimum p-value wrapped as VE
 #  @param k        number of combined p-values
-#  @param method   combination method name ("bonferroni" or "tippett")
-def _combine_single_p_ve ( p_min_ve , k , method ) :
-    """ Combine single-minimum p-value directly using VE error propagation
+#  @param method   combination method name ("bonferroni", "tippett", "sidak", or "minimal")
+#  @param tol      boundary clipping tolerance away from 0 and 1
+#  @param N        number of toy draws for uncertainty propagation
+#  @param rng      numpy random generator instance
+def _combine_single_p_ve ( p_min_ve , k , method , tol = 1.e-9 , N = 400 , rng = None ) :
+    """ Combine single-minimum p-value with bounded toy-based uncertainty propagation
     """
+    pv   = VE ( p_min_ve )
+    p0   = min ( max ( tol , float ( pv.value () ) ) , 1.0 - tol )
+    cov2 = max ( 0.0 , float ( pv.cov2 () ) )
+
+    # Point estimate
     if "bonferroni" == method :
-        # Bonferroni upper bound clamped at 1.0; VE propagates uncertainty
-        pv    = VE  ( p_min_ve )
-        kpv   = k * pv
-        c2kpv = min ( max ( kpv.cov2() , 0 ) , 1 ) 
-        return min ( VE ( 1.0 , c2kpv ) , kpv )
+        mean_val = min ( 1.0 , float ( k ) * p0 )
+    elif method in ( "tippett" , "sidak" ) :
+        mean_val = 1.0 - ( 1.0 - p0 ) ** k
+    elif method in ( "minimal" , "minimum" ) :
+        mean_val = p0
+    else :
+        raise ValueError ( "Not a single-p method: %s" % repr ( method ) )
 
-    if method in ( "tippett" , 'sidak' ) :
-        # Tippett / Sidak combination: 1 - (1 - p_min)^k; VE propagates uncertainty
-        one = VE ( 1.0 , 0.0 )
-        return one - ( one - p_min_ve ) ** k
+    if 0.0 >= cov2 :
+        return VE ( mean_val , 0.0 )
 
-    raise ValueError ( "Not a single-p method: %s" % repr ( method ) )
+    # Propagate uncertainty via clipped toy draws inside [tol, 1 - tol]
+    if rng is None :
+        rng = numpy.random.default_rng ()
+
+    err     = math.sqrt ( cov2 )
+    samples = numpy.clip ( rng.normal ( loc = p0 , scale = err , size = N ) , tol , 1.0 - tol )
+
+    if "bonferroni" == method :
+        toy_p = numpy.minimum ( 1.0 , float ( k ) * samples )
+    elif method in ( "tippett" , "sidak" ) :
+        toy_p = 1.0 - numpy.power ( 1.0 - samples , k )
+    else :
+        toy_p = samples
+
+    var_out = float ( numpy.var ( toy_p , ddof = 0 ) )
+    return VE ( mean_val , var_out )
 
 # =============================================================================
 ## Compute combined p-value at a single point (no toy sampling)
@@ -100,13 +125,10 @@ def _combine_pvalues_point ( p_arr , method ) :
         idx      = numpy.arange ( 1 , k + 1 , dtype = numpy.float64 )
         return float ( min ( 1.0 , float ( numpy.min ( k * p_sorted / idx ) ) ) )
 
-    if "pearson" == method :
-        # Pearson chi-square test on (1 - p) (more sensitive to large p-values)
-        eps         = numpy.finfo ( float ).tiny
-        one_minus_p = numpy.clip  ( 1.0 - p_arr , eps , 1.0 )
-        stat        = -2.0 * float ( numpy.sum ( numpy.log ( one_minus_p ) ) )
-        return float ( _chi2_.sf ( stat , df = 2.0 * k ) )
-
+    if method in ( "minimal" , "minimum" ) :
+        # Minimum p-value
+        return float ( numpy.min ( p_arr ) ) 
+    
     # Delegate built-in methods to scipy.stats.combine_pvalues
     if Version ( "1.10" ) <= Version ( scipy.__version__ ) :
         return float ( _combine_pvs_ ( p_arr , method = method ).pvalue )
@@ -140,53 +162,43 @@ def _combine_pvalues_toys_vec ( p_vals , p_stds , method , tol , N , rng ) :
     samples [ : , idx_err ] = numpy.clip ( draws , lo , hi )
 
     if "fisher" == method :
-        
         # Fisher chi-square combination across toys
         stat  = -2.0 * numpy.sum ( numpy.log ( samples ) , axis = 1 )
         toy_p = _chi2_.sf ( stat , df = 2.0 * k )
         
-    elif "pearson" == method :
-        # Pearson inverse-Fisher combination across toys
-        one_m = numpy.clip ( 1.0 - samples , numpy.finfo ( float ).tiny , 1.0 )
-        stat  = -2.0 * numpy.sum ( numpy.log ( one_m ) , axis = 1 )
-        toy_p = _chi2_.sf ( stat , df = 2.0 * k )
-        
     elif "harmonic_mean" == method :
-        
         # Harmonic mean p-value across toys
         toy_p = numpy.minimum ( 1.0 , k / numpy.sum ( 1.0 / samples , axis = 1 ) )
         
     elif "acat" == method :
-        
         # Cauchy combination statistic across toys
         stat  = numpy.mean ( numpy.tan ( ( 0.5 - samples ) * math.pi ) , axis = 1 )
         toy_p = _cauchy_.sf ( stat )
         
     elif "simes" == method :
-        
         # Simes ordered p-value test across toys
         sorted_s = numpy.sort ( samples , axis = 1 )
         denom    = numpy.arange ( 1 , k + 1 , dtype = numpy.float64 ) [ None , : ]
         toy_p    = numpy.minimum ( 1.0 , numpy.min ( k * sorted_s / denom , axis = 1 ) )
         
     elif "stouffer" == method :
-        
         # Stouffer Z-score combination across toys
         z      = _norm_.ppf ( 1.0 - samples )
         z_comb = numpy.sum ( z , axis = 1 ) / math.sqrt ( k )
         toy_p  = _norm_.sf ( z_comb )
         
     elif "mudholkar_george" == method :
-        
         # Mudholkar-George logit sum approximated by Student-t distribution
-        from scipy.stats import t as student_t
         logits = numpy.log ( samples / ( 1.0 - samples ) )
         scale  = math.sqrt ( 3.0 * ( 5.0 * k + 4.0 ) / ( k * ( 5.0 * k + 2.0 ) * ( math.pi ** 2 ) ) )
         stat   = -numpy.sum ( logits , axis = 1 ) * scale
-        toy_p  = student_t.sf ( stat , df = 5 * k + 4 )
+        toy_p  = _student_t_.sf ( stat , df = 5 * k + 4 )
+
+    elif method in ( "minimal" , "minimum" ) :
+        # Minimum p-value across toys
+        toy_p = numpy.min ( samples , axis = 1 )
         
     else :
-        
         # Fallback for any remaining method
         toy_p = numpy.array ( [ _combine_pvalues_point ( row , method = method ) for row in samples ] ,
                               dtype = numpy.float64 )
@@ -204,15 +216,16 @@ def _combine_pvalues_toys_vec ( p_vals , p_stds , method , tol , N , rng ) :
 def combine_pvalues ( pvalues      ,
                       method       ,
                       tol          = 1.e-9 ,
-                      N            = 400   ,
+                      N            = 500   ,
                       random_state = None  ) :
     """ Combine several p-values into a single p-value with uncertainty handling
     """
-    ## 
-    method   = method.strip().lower()
-    if not method in COMBINE_METHODS : raise ValueError ( "Unknown combination method: `%s'" % method )  
-    if 'sidak' == method : method = 'tippett'
+    method = method.strip().lower()
+    if   'sidak'   == method : method = 'tippett'
+    elif 'minimum' == method : method = 'minimal'
 
+    if not method in COMBINE_METHODS :
+        raise ValueError ( "Unknown combination method: `%s'" % method )  
 
     if any ( not 0.0 <= float ( p ) <= 1.0 for p in pvalues ) :
         raise ValueError ( "Invalid input p-value outside [0,1] !" )  
@@ -225,7 +238,6 @@ def combine_pvalues ( pvalues      ,
     has_ve = any ( isinstance ( p , VE ) and 0.0 < p.cov2 () and 0.0 <= float ( p ) <= 1.0
                    for p in raw_list )
 
-        
     if has_ve :
         # Clip input VEs into safe probability range before combining
         clipped_ves = [
@@ -233,10 +245,13 @@ def combine_pvalues ( pvalues      ,
             for p in raw_list
         ]
 
+        rng = numpy.random.default_rng ( random_state )
+
         # Direct VE path for methods depending solely on minimum p-value
         if method in SINGLE_P_METHODS :
             p_min_ve = min ( clipped_ves , key = float )
-            return _combine_single_p_ve ( p_min_ve , k = k , method = method )
+            return _combine_single_p_ve ( p_min_ve , k = k , method = method ,
+                                          tol = tol , N = N , rng = rng )
 
         # Multi-p path: nominal point value plus variance from vectorized toys
         vals     = numpy.array ( [ min ( max ( tol , float ( v ) ) , 1.0 - tol ) for v in clipped_ves ] ,
@@ -244,13 +259,12 @@ def combine_pvalues ( pvalues      ,
         vars_in  = numpy.array ( [ max ( 0.0 , float ( v.cov2 () ) ) for v in clipped_ves ] ,
                                  dtype = numpy.float64 )
         mean_val = _combine_pvalues_point ( vals , method = method )
-        rng      = numpy.random.default_rng ( random_state )
-        var_out  = _combine_pvalues_toys_vec ( p_vals = vals ,
-                                              p_stds = numpy.sqrt ( vars_in ) ,
-                                              method = method ,
-                                              tol    = tol ,
-                                              N      = N ,
-                                              rng    = rng )
+        var_out  = _combine_pvalues_toys_vec ( p_vals = vals                   ,
+                                               p_stds = numpy.sqrt ( vars_in ) ,
+                                               method = method                 ,
+                                               tol    = tol                    ,
+                                               N      = N                      ,
+                                               rng    = rng                    )
         return VE ( mean_val , var_out )
 
     # Plain float path without error propagation
@@ -259,14 +273,12 @@ def combine_pvalues ( pvalues      ,
     
     return _combine_pvalues_point ( p_arr , method = method )
 
-
 # ============================================================================
 if '__main__' == __name__ :
         
     from ostap.utils.docme import docme
     docme ( __name__ , logger = logger )
         
-
 # =============================================================================
 ##                                                                      The END 
 # =============================================================================

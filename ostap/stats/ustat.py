@@ -286,7 +286,7 @@ def uToys ( pdf       ,
 # @see Ostap::
 class USTAT(AGoF,Config) :
     """ Goodness-of-Fit estimator for Distance-to-Nearest-Neighbor GoF test
-    It is a numpy-free version of `Distance-t0-Nearedt-Neighbor" method described in M.Williams' paper
+    It is a numpy-free version of `Distance-to-Nearest-Neighbor" method described in M.Williams' paper
     - see M.Williams, "How good are your fits? Unbinned multivariate goodness-of-fit tests in high energy physics"
     - see https://doi.org/10.1088/1748-0221/5/09/P09004
     - see http://arxiv.org/abs/arXiv:1003.1768
@@ -308,9 +308,12 @@ class USTAT(AGoF,Config) :
         self.__parallel = True if parallel else False
         self.__progress = True if progress else False
 
-        if self.__parallel and memory_enough () < numcpu ()  : 
-            logger.warning ( 'Available/Used memory ratio: %.1f; switch-off parallel processing')            
-            self.__parallel = False
+        if self.__parallel :
+            me   = memory_enough () 
+            ncpu = numcpu        () 
+            if me < ncpu : 
+                logger.warning ( 'Available/Used memory ratio: %.1f [%d]; switch-off parallel processing' % ( me , ncpu ) )           
+                self.__parallel = False
 
         self.__p_value    = None
         self.__t_value    = None
@@ -354,12 +357,28 @@ class USTAT(AGoF,Config) :
         return U.method_name ( U.method_USTAT + '/' + self.algorithm )
     
     # =========================================================================
-    ## max-dimensionality
+    ## dimensionality of the problem: 
+    #  - <code>dmax=None</code> or <code>dmax=0</code> : no upper limit 
+    #  @code
+    #  gof = ...
+    #  dmin , dmax = gof.dimensionality
+    #  n_features  = ...
+    #  if  1 <= dmin <= n_features and ( not dmax or n_features <= dmax ) :
+    #  ...    <it's OK>  
+    #  @endcode
     @property 
-    def max_dimensionality(self):
-        """`max_dimensionality` : maximal dimensionality of dataset
+    def dimensionality ( self ) :
+        """`dimensionality` : dimensionality of the problem
+        
+        - `dmax=None` or `dmax=0` :  no upper limit
+        
+        >>> gof = ...
+        >>> dmin , dmax = gof.dimensionality
+        >>> n_features  = ...
+        >>> if  1 <= dmin <= n_features and ( not dmax or n_features <= dmax ) :
+        ...      <it's OK>  
         """
-        return -1
+        return ( 1 , None ) 
     
     # =========================================================================
     ## Does it rely on Two-Samples-Test? 

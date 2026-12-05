@@ -31,6 +31,7 @@ __all__     = (
     'GoF_1D'             , ## using AGoF interface ...
     )
 # =============================================================================
+from   ostap.core.meta_info     import python_info 
 from   ostap.core.ostap_types   import string_types 
 from   ostap.fitting.funbasic   import AFUN1
 from   ostap.fitting.pdfbasic   import PDF1
@@ -46,10 +47,11 @@ from   ostap.stats.gof_utils    import ( Labels      , Keys      ,
                                          clip_pvalue , 
                                          format_row  , draw_ecdf ,
                                          method_1D   )
-from   ostap.stats.utils        import Comparison1DResult 
+from   ostap.stats.utils        import ComparisonResult, symbol_name, method_name, symbol_COMBINE  
 from   ostap.stats.gof          import AGoF
 from   ostap.plotting.color     import RoyalBlue, Gold   
 from   collections              import defaultdict, namedtuple
+import ostap.stats.pvalues      as     PVS       
 import ostap.logger.table       as     T
 import ostap.fitting.ds2numpy 
 import ostap.fitting.roofit
@@ -296,12 +298,19 @@ class GoF1D(object) :
         
         if not isinstance ( pdf     , PDF1            ) : raise TypeError ( 'GoF1D: Invalid type of `pdf`:%s'     % typename ( pdf     ) ) 
         if not isinstance ( dataset , ROOT.RooDataSet ) : raise TypeError ( 'GoF1D: Invalid type of `dataset`:%s' % typename ( dataset ) )
-        if not dataset.weight_trivial                   : raise TypeError ( "GoF1D: non-trivial weights are not supported!" )
         
-        vars = pdf.vars
-        if 1 != len ( vars )       : raise TypeError ( 'GoF1D: Only 1D-PDFs are allowed!' )
+        if not self.weights_supported and not dataset.weight_trivial : raise TypeError ( "GoF1D: non-trivial weights are NOT supported!" )
+         
         if not pdf.xvar in dataset : raise TypeError ( 'GoF1D: `xvar`:%s is not in dataset!' % ( pdf.xvar.name ) )
-    
+
+        vars       = pdf.vars
+        
+        dmin, dmax = self.dimensionality
+        dimension  = len ( vars )
+        if dimension < dmin or ( dmax and dmax < dimension ) :
+            raise TypeError ( 'GoF1D: invalid dimension of the problem: %d' % dimension )
+
+        
         self.__original_cdf = cdf if cdf and callable ( cdf ) else None 
         
         ## store PDF 
@@ -349,28 +358,28 @@ class GoF1D(object) :
 
         cdf_data = vct_clip ( self.__vct_cdf ( data ) ) 
 
-        ## cdf_data = self.__vct_cdf ( data ) 
-        ## print ( 'CDF_DATA' , len ( cdf_data ) ,  cdf_data[0] , cdf_data[-1] ) 
-        
         self.__estimators = {
             'KS'  : kolmogorov_smirnov ( cdf_data ) , 
             'K'   : kuiper             ( cdf_data ) , 
             'AD'  : anderson_darling   ( cdf_data ) , 
-            'CM'  : cramer_von_mises   ( cdf_data ) , 
-            'ZK'  : ZK                 ( cdf_data ) , 
-            'ZA'  : ZA                 ( cdf_data ) , 
-            'ZC'  : ZC                 ( cdf_data ) ,
+            'CM'  : cramer_von_mises   ( cdf_data ) ,
             'BJ'  : berk_jones         ( cdf_data ) ,
             'U2'  : watson_u2          ( cdf_data ) ,
-            'R'   : rosenblatt         ( cdf_data ) ,            
+            'R'   : rosenblatt         ( cdf_data ) ,                        
+            'ZA'  : ZA                 ( cdf_data ) , 
+            'ZC'  : ZC                 ( cdf_data ) ,
+            'ZK'  : ZK                 ( cdf_data ) , 
         }
         ##
-        if fitresult and isinstance ( fitresult , ROOT.RooFitResult ) :
+        if fitresult and isinstance ( fitresult , ROOT.RooFitResult ) : 
             self.__estimators [ 'NLL' ] = fitresult.minNll () 
             self.__estimators [ 'AIC' ] = fitresult.aic    () 
-            self.__estimators [ 'BIC' ] = fitresult.bic    ( dataset )  
+            self.__estimators [ 'BIC' ] = fitresult.bic    ( dataset )
             
-        ## clean&deleet auxiallary dataset 
+        if ( 3 , 15 ) <= python_info :
+            self.__estimators = frozendict ( self.__estimators )
+            
+        ## clean&delete auxillary dataset 
         if transformed :
             dataset.clear () 
             del dataset 
@@ -403,6 +412,47 @@ class GoF1D(object) :
         ## (3) vectorized form of CDF 
         self.__vct_cdf = numpy.vectorize ( self.cdf )
 
+    # =========================================================================
+    ## Are weights supported by this GoF estimator?
+    @property 
+    def weights_supported ( self ) :
+        """`weights_supported`: Are weights supported by this estimator?
+        """
+        return False 
+
+    # =========================================================================
+    ## Good for two-samples comparison?
+    #  Can this estimator be used for Two Samples comparison ?
+    @property 
+    def two_samples ( self ) :
+        """`two_samples`: Can this estimator be used for Two Samples comparison ?
+        """
+        return False 
+    
+    # =========================================================================
+    ## dimensionality of the problem: 
+    #  - <code>dmax=None</code> or <code>dmax=0</code> : no upper limit 
+    #  @code
+    #  gof = ...
+    #  dmin , dmax = gof.dimensionality
+    #  n_features  = ...
+    #  if  1 <= dmin <= n_features and ( not dmax or n_features <= dmax ) :
+    #  ...    <it's OK>  
+    #  @endcode
+    @property 
+    def dimensionality ( self ) :
+        """`dimensionality` : dimensionality of the problem
+        
+        - `dmax=None` or `dmax=0` :  no upper limit
+        
+        >>> gof = ...
+        >>> dmin , dmax = gof.dimensionality
+        >>> n_features  = ...
+        >>> if  1 <= dmin <= n_features and ( not dmax or n_features <= dmax ) :
+        ...      <it's OK>  
+        """
+        return ( 1 , 1 )
+        
     # =========================================================================
     ## Get/Construct CDF 
     def get_cdf ( self , cdf ) :
@@ -490,7 +540,7 @@ class GoF1D(object) :
     def kolmogorov_smirnov_estimator ( self ) :
         """ Get Kolmogorov-Smirnov' statistic KS
         """
-        return self.__estimators.get('KS',None) 
+        return self.__estimators.get ( 'KS' , None ) 
 
     # =========================================================================
     ## Get Kuiper  statistic 
@@ -498,7 +548,7 @@ class GoF1D(object) :
     def kuiper_estimator ( self ) :
         """ Get Kuiper' statisticc K 
         """        
-        return self.__estimators.get('K', None ) 
+        return self.__estimators.get ( 'K' , None ) 
                 
     # =========================================================================
     ## Get Anderson-Darling  statistisc 
@@ -602,10 +652,10 @@ class GoF1D(object) :
         
         header = ()
         rows   = [] 
-        
+
         for label , value  in self.estimators.items () :
             
-            the_label = Labels.get ( label , label )
+            symbol , method = Labels.get ( label , ( symbol_name ( label ) , method_name ( label ) ) )
             
             if 'KS' == label :
                 pvalue       = Ostap.Math.kolmogorov_ccdf ( len ( self.ecdf ) , value )                
@@ -614,14 +664,14 @@ class GoF1D(object) :
                 h      , row = format_row ( tvalue = value )
                 if not header : header = h 
 
-            row = ( the_label , ) + row 
+            row = ( symbol , method ) + row 
             rows.append ( row )
 
-        header = ( 'Statistic' , ) + header 
-        rows   = [ header ] + sorted ( rows ) 
-        title  = title if title else 'Goodness of 1D Fit' 
+        header = ( '' , 'Statistic' ) + header 
+        rows   = [ header ] + rows 
+        title  = title if title else 'Goodness-of-1D-Fit' 
         rows   = T.remove_empty_columns ( rows )
-        return T.table ( rows , title = title , prefix = prefix , alignment = 'lcccc' , style = style  )
+        return T.table ( rows , title = title , prefix = prefix , alignment = 'llccccccccc' , style = style  )
 
     ## print estimator as table 
     __repr__ = table
@@ -691,7 +741,7 @@ class GoF1D(object) :
     
 # =============================================================================
 ## @class GoF1DToys
-#  Check Goodness of 1D-Fits using toys 
+#  Check Goodness of 1D-Fits using toys
 class GoF1DToys(GoF1D) :
     """ Check Goodness-of-fit with toys (1D-case) 
     """
@@ -739,8 +789,8 @@ class GoF1DToys(GoF1D) :
         ## (1) de-serialize the base 
         GoF1D.__setstate__ ( self , state )
         # 
-        self.__counters   = state.pop ( 'counters'   )
-        self.__ecdfs      = state.pop ( 'ecdfs'      )
+        self.__counters   = state.pop ( 'counters' )
+        self.__ecdfs      = state.pop ( 'ecdfs'    )
         self.__nToys      = state.pop ( 'nToys'    , 0  )
 
     # ===============================================================================
@@ -773,7 +823,7 @@ class GoF1DToys(GoF1D) :
 
         from ostap.utils.progress_bar import progress_bar
 
-        use_NLL = 'NLL' in self.estimators  or 'AIC' in self.estimators  or 'BIC' in self.estimators
+        use_NLL = 'NLL' in self.estimators or 'AIC' in self.estimators  or 'BIC' in self.estimators
         
         cnt = SE() 
         for i in safe_loop ( progress_bar ( nToys , silent = not progress  , description = 'Toys:') ) :
@@ -785,21 +835,27 @@ class GoF1DToys(GoF1D) :
             if use_NLL : # ==========================================================
                 # ===================================================================
                 ## fit it ?                
-                r , _ = self.pdf.fitTo ( dset , draw = False , silent = silent , **fitconf )
-                
-                nll   = r.minNll (      )
-                aic   = r.aic    (      )
-                bic   = r.bic    ( dset )
-                
-                counters [ 'NLL' ] += nll 
-                counters [ 'AIC' ] += aic 
-                counters [ 'BIC' ] += bic 
-
-                results  [ 'NLL' ].append ( nll )
-                results  [ 'AIC' ].append ( aic )
-                results  [ 'BIC' ].append ( bic )
-                
-                del r 
+                fit_result , _ = self.pdf.fitTo ( dset , draw = False , silent = silent , **fitconf )                
+                if fit_result and isinstance ( fit_result, ROOT.RooFitResult ) : 
+                    
+                    ROOT.SetOwnership ( fit_result , True ) 
+                    
+                    ## use only good fit statusa
+                    if 0 == fit_result.status () :
+                        
+                        nll   = fit_result.minNll (      )
+                        aic   = fit_result.aic    (      )
+                        bic   = fit_result.bic    ( dset )
+                        
+                        counters [ 'NLL' ] += nll 
+                        counters [ 'AIC' ] += aic 
+                        counters [ 'BIC' ] += bic 
+                        
+                        results  [ 'NLL' ].append ( nll )
+                        results  [ 'AIC' ].append ( aic )
+                        results  [ 'BIC' ].append ( bic )
+                        
+                    del fit_result  
             
             data     = dset.tonumpy ( varname ) [ varname ] 
             data     = numpy.sort ( data )
@@ -891,6 +947,14 @@ class GoF1DToys(GoF1D) :
         """
         return self.result ( 'KS' ) 
     
+    # =========================================================================
+    ## Get Kuiper statistics
+    @property 
+    def kuiper ( self ) :
+        """ Get Kuiper statistics 
+        """        
+        return self.result ( 'K' )
+
     # ===============================================
     ## Get Anderson-Darling  statistics
     @property 
@@ -939,14 +1003,6 @@ class GoF1DToys(GoF1D) :
         """        
         return self.result ( 'BJ' ) 
     
-    # =========================================================================
-    ## Get Kuiper statistics
-    @property 
-    def kuiper ( self ) :
-        """ Get Kuiper statistics 
-        """        
-        return self.result ( 'K' )
-
     # =========================================================================
     ## Get Watson U2 statistics
     @property 
@@ -1004,38 +1060,45 @@ class GoF1DToys(GoF1D) :
         tecdf    = self.ecdfs        [ label ] 
         tcounter = self.counters     [ label ] 
         ##
-        pvalue = tecdf. estimate ( tvalue  ) ## estimate the p-value
-        pv     = clip_pvalue    ( pvalue , 0.5 ) 
-        nsigma = significance   ( pv ) ## convert  it to significace
+        pvalue   = tecdf. estimate ( tvalue  ) ## estimate the p-value
+        pv       = clip_pvalue     ( pvalue  ) 
+        nsigma   = significance    ( pv      ) ## convert  it to significace
+        
 
-        return Comparison1DResult ( t_value   = tvalue   ,
+        header , row = format_row ( tvalue   = tvalue   ,
+                                    pvalue   = pvalue   ,
+                                    tcounter = tcounter ,
+                                    tecdf    = tecdf    )
+        
+        symbol , method = Labels.get ( label ,  ( symbol_name ( label ) , method_name ( label ) ) ) 
+        ## 
+        return ComparisonResult   ( symbol    = symbol   ,
+                                    method    = method   ,
+                                    t_value   = tvalue   ,
                                     p_value   = pvalue   ,
                                     t_counter = tcounter ,
                                     t_ecdf    = tecdf    ,
-                                    n_sigma   = nsigma   )
+                                    n_sigma   = nsigma   ,
+                                    table_row = row      )
     
     # =========================================================================
     ## format a row in the summary table
     def row  ( self          ,
-               what          ,
                result        ,
                width     = 6 ,
                precision = 4 ) :
         """ Format a row in the sumamry table
         """
         
-        tvalue   = result.t_value 
-        tcounter = result.t_counter 
-        pvalue   = result.p_value
-        tecdf    = result.t_ecdf
+        header , row = format_row ( tvalue    = result.t_value    ,
+                                    pvalue    = result.p_value    ,
+                                    tcounter  = result.t_counter  ,
+                                    tecdf     = result.t_ecdf     ,
+                                    width     = width             ,
+                                    precision = precision         )
         
-        header , row = format_row ( tvalue   = tvalue   ,
-                                    pvalue   = pvalue   ,
-                                    tcounter = tcounter ,
-                                    tecdf    = tecdf    )
-        
-        row =  ( what , ) + row
-        
+        row    = ( result.symbol , result.method ) + row
+        header = ( '' , 'Method' )  + header 
         return header , row
 
     # =========================================================================
@@ -1051,25 +1114,43 @@ class GoF1DToys(GoF1D) :
 
         header = () 
         rows   = []
-
-        for label, ecdf  in self.ecdfs.items ()  :
+        pvs    = []
+        
+        for label in self.estimators : 
             
             result  = self.result ( label )
             if not result : continue
             
-            the_label = Labels.get ( label , label )
-            
-            header , row = self.row ( the_label , result , precision = precision , width = width )
+            pvs.append ( result.p_value ) 
+
+            header , row = self.row ( result , precision = precision , width = width )
             
             rows.append ( row ) 
-                
-        if   not title and self.nToys : title = 'Goodness of 1D-fit with #%d toys' % self.nToys  
-        elif not title                : title = 'Goodness of 1D-fit'
+
+        ## combined values ?
+        pvs =  tuple ( pvs )
+        
+        for method in PVS.combine_methods :
+
+            p_value = PVS.combine_pvalues ( pvs , method )                         
+            pv      = clip_pvalue        ( p_value ) 
+            n_sigma = significance       ( pv      ) 
+
+            result  = ComparisonResult ( symbol  = symbol_COMBINE                  , 
+                                         method  = method_name ( method.title () ) , 
+                                         p_value = p_value ,
+                                         n_sigma = n_sigma )
             
-        header = ( "Statistic" , ) + header 
-        rows   = [ header ] + sorted ( rows ) 
+            _ , row = self.row ( result , precision = precision , width = width )
+            row = row [ : 2 ] + ( "" , ) * 6 + row [ 2 : ]
+            rows.append ( row ) 
+        
+        if   not title and self.nToys : title = 'Goodness-of-1D-fit with #%d toys' % self.nToys  
+        elif not title                : title = 'Goodness-of-1D-fit'
+            
+        rows   = [ header ] + rows  
         rows   = T.remove_empty_columns ( rows ) 
-        return T.table ( rows , title = title , prefix = prefix , alignment = 'lccccccc' , style = style )
+        return T.table ( rows , title = title , prefix = prefix , alignment = 'llcccccccc' , style = style )
 
     __repr__ = table
     __str__  = table
@@ -1136,7 +1217,7 @@ class GoF1DToys(GoF1D) :
         return result , vl , hl
 
 # =============================================================================
-## @class GoF1D
+## @class GoF_1D
 #  Implementation of 1D GoF estimator (AGoF interface) 
 #  @author Vanya BELYAEV Ivan.Belyaev@cern.ch
 class GoF_1D(AGoF) :
@@ -1170,14 +1251,6 @@ class GoF_1D(AGoF) :
         """
         return self.what 
         
-    # =========================================================================
-    ## max-dimensionality
-    @property 
-    def max_dimensionality(self):
-        """`max_dimensionality` : maximal dimensionality of dataset
-        """
-        return 1
-    
     @property
     def what  ( self ) : 
         """`what`: the actual GoF method"""
@@ -1203,7 +1276,31 @@ class GoF_1D(AGoF) :
         return False 
 
     # =========================================================================
-    ## Calculate T-value for Goodness-of-Git
+    ## dimensionality of the problem: 
+    #  - <code>dmax=None</code> or <code>dmax=0</code> : no upper limit 
+    #  @code
+    #  gof = ...
+    #  dmin , dmax = gof.dimensionality
+    #  n_features  = ...
+    #  if  1 <= dmin <= n_features and ( not dmax or n_features <= dmax ) :
+    #  ...    <it's OK>  
+    #  @endcode
+    @property 
+    def dimensionality ( self ) :
+        """`dimensionality` : dimensionality of the problem
+        
+        - `dmax=None` or `dmax=0` :  no upper limit
+        
+        >>> gof = ...
+        >>> dmin , dmax = gof.dimensionality
+        >>> n_features  = ...
+        >>> if  1 <= dmin <= n_features and ( not dmax or n_features <= dmax ) :
+        ...      <it's OK>  
+        """
+        return ( 1 , 1 )
+        
+    # =========================================================================
+    ## Calculate t-value for Goodness-of-Fit
     #  @code
     #  gof    = ...
     #  pdf    = ...
@@ -1218,14 +1315,14 @@ class GoF_1D(AGoF) :
         >>> tvalue = gof.tvalue ( pdf , data )
         """
         ##
-        if not data.weight_trivial and not self.weights_supported :  
+        if not self.weights_supported and not data.weight_trivial :             
             raise TypeError ( "GoF_1D: Data is weighted but weights are not supported %s" % ( typename ( self ) ) )
         ##
         gof = GoF1D ( pdf , data , cdf = self.__cdf , parameters = self.__parameters )
         return gof.estimators [ self.__what ]
     
     # =========================================================================
-    ## Calculate T-value for Goodness-of-Fit test
+    ## Calculate t-value for Goodness-of-Fit test
     #  @code
     #  gof   = ...
     #  pdf   = ...  
@@ -1233,7 +1330,7 @@ class GoF_1D(AGoF) :
     #  t_value = gof ( pdf , data ) 
     #  @endcode
     def __call__ ( self , pdf , data ) :
-        """ Calculate T-value for Goodness-of-Fit
+        """ Calculate t-value for Goodness-of-Fit
         >>> gof   = ...
         >>> pdf   = ... 
         >>> data  = ... 
@@ -1257,7 +1354,7 @@ class GoF_1D(AGoF) :
         >>> t_value , p_value = gof.pvalue ( pdf , data ) 
         """    
         ##
-        if not data.weight_trivial and not self.weights_supported :  
+        if not self.weights_supported and not data.weight_trivial :             
             raise TypeError ( "GoF_1D: Data is weighted but weights are not supported %s" % ( typename ( self ) ) )
         ##
         gof = GoF1D ( pdf , data , cdf = self.__cdf , parameters = self.__parameters )

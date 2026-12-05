@@ -174,7 +174,7 @@ from ostap.logger.logger import getLogger
 logger = getLogger ( 'ostap.stats.utils' )
 # ============================================================================
 symbol_name  = S.bolditalic 
-method_name  = S.italic
+def method_name ( method ) : return S.italic ( method  ).replace ( '_' , '-' )
 
 symbol_EPOCH = f'{S.repeat} :' if S.show and S.repeat else 'Epoch:'
 
@@ -791,7 +791,7 @@ def normalize_single ( data       ,
     return ( data - mean ) / scale
 
 # ============================================================================
-## check data and weights
+## Check data and weights
 def check_all ( data1   ,
                 data2   ,
                 weight1 = None        ,
@@ -975,14 +975,15 @@ TwoSamplesTestResult     = namedtuple ( 'TwoSamplesTestResult'  ,
 
 # =============================================================================
 ## comparison 1D-result  
-Comparison1DResult   = namedtuple ( 'Comparison1DResult'  ,
-                                    ( 't_value'   ,   ## observed t-value 
-                                      'p_value'   ,   ## p-value 
-                                      'n_sigma'   ,   ## significance
-                                      ##
-                                      't_counter' ,   ## t-values statistics 
-                                      't_ecdf'    ) ,   ## empirical CDF for t-values 
-                                    defaults = ( None , None , None , None , None ) ) 
+## Comparison1DResult   = namedtuple ( 'Comparison1DResult'  ,
+##                                    ( 't_value'   ,   ## observed t-value 
+##                                      'p_value'   ,   ## p-value 
+##                                      'n_sigma'   ,   ## significance
+##                                      ##
+##                                      't_counter' ,   ## t-values statistics 
+##                                      't_ecdf'    ) , ## empirical CDF for t-values 
+##                                    defaults = ( None , None , None , None , None ) )
+
 # =============================================================================
 ## comparison result  
 ComparisonResult     = namedtuple ( 'ComparisonResult'  ,
@@ -997,7 +998,7 @@ ComparisonResult     = namedtuple ( 'ComparisonResult'  ,
                                       'p_counter'  ,   ## p-value (efficiency) counter 
                                       't_ecdf'     ,   ## empirical CDF for t-values 
                                       ##
-                                      'importance' ,   ## importance featured 
+                                      'importance' ,   ## importance features 
                                       'table_row'  ) , ## row in summary table 
                                     defaults = ( '?' , '<UNSPECIFIED>' ,
                                                  None , None , None ,

@@ -32,6 +32,7 @@ from   ostap.stats.utils        import ( weight_trivial          ,
 from   ostap.stats.counters     import EffCounter, ECDF, EE, SE, WSE 
 from   ostap.stats.gof_utils    import draw_ecdf, format_row 
 from   ostap.utils.memory       import memory_enough
+import ostap.stats.pvalues      as PVS
 import ostap.math.math_base    
 # =============================================================================
 # logging 
@@ -100,8 +101,7 @@ class GoFnp (AGoFnp,Config) :
         conf [ 'two_samples'                ] = self.two_samples 
         conf [ 'method'                     ] = self.method  
         conf [ 'symbol'                     ] = self.symbol
-        maxdim = self.max_dimensionality
-        if maxdim and 1 <= maxdim: conf [ 'max_dimensionality' ] = maxdim
+        conf [ 'dimensionality'             ] = self.dimensionality
         return conf 
     
     # =========================================================================
@@ -174,13 +174,13 @@ class GoFnp (AGoFnp,Config) :
         ## transform ?  
         uds1 , uds2 = self.unpack ( data1 , data2 ) 
         
-        ## check vaildity and consitency of input parameters 
+        ## check validity and consitency of input parameters 
         check_all ( uds1 , uds2 , weight1 , weight2 , typename ( self ) )
 
-        maxdim = self.max_dimensionality
-        if maxdim and 1 <= maxdim : 
-            nf = num_features ( uds1 ) 
-            if maxdim < nf : raise ValueError ( "Dataset dimensionality %d exceeds max_dimensionlaty %d " % ( nf , maxdim ) )
+        dimension  = num_features ( uds1 )
+        dmin, dmax = self.dimensionality
+        if dimension < dmin or ( dmax and dmax < dimension ) :
+            raise TypeError ( 'Invalid dimension of the problem: %d' % dimension )
             
         ## normalize
         if normalize and self.normalize :
@@ -657,9 +657,6 @@ class NGoFnp ( Config ) :
         
         ## collect all p-values from all individual 
         pvs = tuple ( [ r.p_value for r in results ] )
-        
-        import ostap.math.pvalues   as PVS       
-        import ostap.logger.symbols as S
         
         for method in PVS.combine_methods :
             

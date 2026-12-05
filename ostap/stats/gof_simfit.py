@@ -30,12 +30,17 @@ from   ostap.logger.pretty      import pretty_float, format_pow10
 from   ostap.logger.colorized   import markup 
 from   ostap.math.ve            import fmt_pretty_ve
 from   ostap.math.math_ve       import significance
-from   ostap.stats.gof_utils    import Labels, Keys, clip_pvalue
+from   ostap.stats.gof_utils    import Labels, Keys, clip_pvalue, format_row 
 from   ostap.stats.pvalues      import combine_pvalues, combine_methods 
-from   ostap.stats.utils        import ( full_header   , 
-                                         t_header      , 
-                                         format_pvalue , 
-                                         format_nsigma )
+from   ostap.stats.utils        import ( full_header      , 
+                                         t_header         , 
+                                         format_pvalue    ,  
+                                         format_nsigma    ,
+                                         symbol_name      ,
+                                         method_name      ,
+                                         symbol_COMBINE   , 
+                                         method_COMBINE   , 
+                                         ComparisonResult )
 from   ostap.fitting.simfit     import SimFit 
 from   ostap.stats.gof          import AGoF
 from   ostap.stats.gof1d        import ( GoF1D , vct_clip      ,
@@ -265,7 +270,8 @@ class GoFSimFit1D(GoFSimFitBase) :
         
         keys = tuple ( self.gofs.keys() )
         
-        header = "Statistics" ,  
+        header = '' , 'Statistics'
+        
         t1, t2 = t_header  
         for k in keys : header += ( S.to_bold_italic ( str ( k ) ) + ': ' + t1 , t2 )
         
@@ -275,7 +281,7 @@ class GoFSimFit1D(GoFSimFitBase) :
         estimators = self.gofs [ keys [ 0 ] ].estimators.keys()
         for label in estimators : 
             
-            the_label = Labels.get ( label , label )
+            symbol , method = Labels.get ( label ,  ( symbol_name ( label ) , method_name ( label ) ) ) 
 
             if   'KS' == label : values = self.kolmogorov_smirnov_estimator
             elif 'K'  == label : values = self.kuiper_estimator
@@ -289,7 +295,7 @@ class GoFSimFit1D(GoFSimFitBase) :
             elif 'R'  == label : values = self.rosenblatt_estimator            
             else               : continue
             
-            row = the_label ,
+            row = symbol , method 
             
             for k, v in values.items () :
                 result , expo = pretty_float ( v  , width = width , precision = precision )                
@@ -298,9 +304,10 @@ class GoFSimFit1D(GoFSimFitBase) :
             rows.append ( row )
 
         rows  = [ header ] + sorted ( rows ) 
-        title = title if title else 'Goodness of 1D (Sim)Fit %s' % S.t_value_expr 
+        title = title if title else 'Goodness-of-1D-(Sim)Fit %s' % S.t_value_expr
+
         rows  = T.remove_empty_columns ( rows )
-        return T.table ( rows , title = title , prefix = prefix , alignment = 'lccccccccccccccccccc' , style = style  )
+        return T.table ( rows , title = title , prefix = prefix , alignment = 'llcccccccccccccccccc' , style = style  )
 
     ## print estimators as table 
     __repr__ = table
@@ -628,68 +635,39 @@ class GoFSimFit1DToys(GoFSimFit1D) :
         """ Helper method to get the result 
         """
         ##
-        value   = self.estimators   [ sample ] [ label ]
-        ecdf    = self.ecdfs        [ sample ] [ label ] 
-        counter = self.counters     [ sample ] [ label ] 
+        t_value   = self.estimators   [ sample ] [ label ]
+        t_ecdf    = self.ecdfs        [ sample ] [ label ] 
+        t_counter = self.counters     [ sample ] [ label ] 
         ##
-        pvalue = ecdf. estimate ( value  ) ## estimate the p-value
+        p_value   = t_ecdf. estimate ( t_value  ) ## estimate the p-value
         #
-        pv     = clip_pvalue  ( pvalue , 0.5 )
-        nsigma = significance ( pv ) ## convert  it to significace
-        
-        return self.Result ( value   ,
-                             counter ,
-                             pvalue  ,
-                             nsigma  )
+        pv        = clip_pvalue    ( p_value )
+        n_sigma   = significance   ( pv ) ## convert  it to significace
 
+        symbol , method = Labels.get ( label ,  ( symbol_name ( label ) , method_name ( label ) ) )
+        
+        return ComparisonResult ( symbol    = symbol    ,
+                                  method    = method    ,
+                                  t_value   = t_value   ,  
+                                  p_value   = p_value   ,
+                                  n_sigma   = n_sigma   ,
+                                  t_counter = t_counter ,
+                                  t_ecdf    = t_ecdf    )
+    
     # =========================================================================
     ## format a row in the summary table
-    def row  ( self , sample , what , result , width = 6 , precision = 4 ) :
+    def row  ( self , result , width = 6 , precision = 4 ) :
         """ Format a row in the sumamry table
         """
-        value      = result.statistics
-        counter    = result.counter
-        pvalue     = result.pvalue
-        nsigma     = result.nsigma
-        
-        mean       = counter.mean   ()
-        rms        = counter.rms    () 
-        vmin, vmax = counter.minmax () 
-        
-        mxv = max ( abs ( value        ) ,
-                    abs ( mean.value() ) ,
-                    mean.error()         , rms ,
-                    abs ( vmin )         , abs ( vmax ) ) 
-
-        fmt, fmtv , fmte , expo = fmt_pretty_ve ( VE ( mxv ,  mean.cov2() ) ,
-                                                  width       = width       ,
-                                                  precision   = precision   , 
-                                                  parentheses = False       )
-        
-        if expo : scale = 10**expo
-        else    : scale = 1
-        
-        fmt2 = '%s/%s' % ( fmtv , fmtv ) 
-
-        vs  = value / scale
-        vm  = mean  / scale
-        vr  = rms   / scale
-        vmn = vmin  / scale
-        vmx = vmax  / scale
-        
-        pvalue = format_pvalue ( pvalue )
-        nsigma = format_nsigma ( nsigma )
-       
-        return ( what     ,
-                 sample   ,
-                 fmtv     % vs ,
-                 fmt      % ( vm.value() , vm.error() ) ,
-                 fmte     % vr                          ,
-                 fmtv     % vmn ,
-                 fmtv     % vmx ,
-                 ( '[%s]' % format_pow10 ( expo ) )  if expo else '' ,                  
-                 pvalue   ,
-                 nsigma   )
+        _ , row = format_row ( tvalue    = result.t_value   ,
+                               pvalue    = result.p_value   ,
+                               tecdf     = result.t_ecdf    ,
+                               tcounter  = result.t_counter ,
+                               pcounter  = result.p_counter ,
+                               nsigma    = result.n_sigma   ,
+                               precision = precision        ,
+                               width     = width            )
+        return row
     
     # =========================================================================
     ## Make a summary table
@@ -697,7 +675,7 @@ class GoFSimFit1DToys(GoFSimFit1D) :
         """ Make a summary table
         """
         import ostap.logger.table  as     T                 
-        header = ( 'Statistics' , 'Sample' ) + full_header
+        header = ( '' , 'Method' , 'Category/Combination' ) + full_header
         
         rows = []
 
@@ -705,71 +683,70 @@ class GoFSimFit1DToys(GoFSimFit1D) :
         to_combine = defaultdict(list)
         
         for sample , ecdfs in self.ecdfs.items()  :
+            
             for label in ecdfs :
-
-
-                result  = self.result ( sample , label )
+  
+                result  = self.result ( sample , label )                
                 if not result : continue
-                the_label = Labels.get ( label , label )
-
-                row = self.row ( sample , the_label , result , width = width , precision = precision )
-                rows.append ( row ) 
-                to_combine[ the_label ].append ( result.pvalue ) 
                 
-        if   not title and self.nToys : title = 'Goodness of 1D-fit with #%d toys' % self.nToys  
-        elif not title                : title = 'Goodness of 1D-fit'
+                symbol , method = Labels.get ( label , ( symbol_name ( label ) , method_name ( label ) ) )                
+                
+                row = self.row ( result , width = width , precision = precision )
+                row = ( symbol , method , S.bold ( sample ) ) + row
+                
+                rows.append ( row ) 
+                to_combine[ label ].append ( result.p_value ) 
+                
+        if   not title and self.nToys : title = 'Goodness of 1D-(Sim)Fit with #%d toys' % self.nToys  
+        elif not title                : title = 'Goodness of 1D-(Sim)Fit'
 
         # ======================================================================
         ## get the total from the toys 
-        for e , cnt in self.total.items() :
+        for label , cnt in self.total.items() :
+
+            symbol , method = Labels.get ( label , ( symbol_name ( label ) , method_name ( label ) ) )
 
             ## get the binomial efficiency 
-            pvalue = cnt.efficiency
-
-            pv     = clip_pvalue  ( pvalue , 0.5 )
-            nsigma = significance ( pv ) ## convert  it to significace
+            p_value = cnt.efficiency
+            pv      = clip_pvalue  ( p_value )
+            n_sigma = significance ( pv ) ## convert  it to significace
             
-            pvalue = format_pvalue ( pvalue )
-            nsigma = format_nsigma ( nsigma )
-           
-            label = Labels.get( e , e ) 
-            row   = label , markup ( '**Combined**' ) , '' , '' , '' , '' , ''  , ''  , pvalue , nsigma 
+            rr     = ComparisonResult ( symbol  = symbol  ,
+                                        method  = method  ,
+                                        p_value = p_value ,
+                                        n_sigma = n_sigma )
+            
+            row = self.row ( rr , width = width , precision = precision )
+            row = ( symbol , method , '%s %s' % ( symbol_COMBINE , method_COMBINE ) ) + ("",) * 6 + row
+            
             rows.append ( row ) 
 
         for label , pvs in to_combine.items () :
             
+            symbol , method = Labels.get ( label , ( symbol_name ( label ) , method_name ( label ) ) )
+
             clipped  = [ clip_pvalue ( p , 0.5 ) for p in pvs ]                 
-            for method in combine_methods :
+            for cmethod in combine_methods :
                 
-                combined = combine_pvalues ( clipped , method = method )
+                combined = combine_pvalues ( clipped , method = cmethod )
                 
-                pvalue   = combined 
-                pv       = clip_pvalue  ( pvalue , 0.5 )
-                nsigma   = significance ( pv ) ## convert  it to significace 
-                 
-                pvalue   = format_pvalue ( pvalue )
-                nsigma   = format_nsigma ( nsigma )
+                p_value  = combined 
+                pv       = clip_pvalue  ( p_value  )
+                n_sigma  = significance ( pv ) ## convert  it to significace 
                 
-                mm      = method.lower().replace(' ','').replace ( '_' , ' ' ).title().replace ( ' ' , '-' )
-                mm      = markup ( "**%s**" % mm ) 
-                row     = label , mm  , '' , '' , '' , '' , '' , ''  , pvalue , nsigma 
+                mm       = cmethod.lower().replace ( '_' , ' ' ).title().replace ( ' ' , '-' )
+                rr       = ComparisonResult ( symbol  = symbol_COMBINE     , 
+                                              method  = method_name ( mm ) , 
+                                              p_value = p_value ,
+                                              n_sigma = n_sigma )
+                
+                row = self.row ( rr , width = width , precision = precision )
+                row = ( symbol , method , '%s %s' % ( rr.symbol , rr.method ) ) + ("",) * 6 +  row
                 rows.append ( row )
         
-            minimal = min ( clipped , key = lambda p : float ( p ) )
-            pvalue  = minimal  
-            pv      = clip_pvalue ( pvalue , 0.5 )
-            nsigma  = significance ( pv ) ## convert  it to significace            
-   
-            pvalue  = format_pvalue ( pvalue )
-            nsigma  = format_nsigma ( nsigma )
-            
-            mm      = markup ( '**Minimal**' )  
-            row     = label ,  mm , '' , '' , '' , '', '' , '' , pvalue , nsigma 
-            rows.append ( row )
-            
         rows  = [ header ] + sorted ( rows )
         rows  = T.remove_empty_columns ( rows ) 
-        return T.table ( rows , title = title , prefix = prefix , alignment = 'llccccccccc' , style = style )
+        return T.table ( rows , title = title , prefix = prefix , alignment = 'lllccccccccc' , style = style )
         
     __repr__ = table
     __str__  = table
@@ -820,7 +797,7 @@ class GoFSimFit1DToys(GoFSimFit1D) :
             raise KeyError (  "draw: Invalid `sample/what`: %s/%s" % ( sample , what ) )
 
         xmin , xmax = ecdf.xmin () , ecdf.xmax ()
-        value       = result.statistics
+        value       = result.t_value 
         xmin        = min ( xmin , value )
         xmax        = max ( xmax , value )
         xmin , xmax = axis_range ( xmin , xmax , delta = 0.10 )
@@ -1281,7 +1258,6 @@ class GoFSimFit(GoFSimFitBase) :
         rows.append ( row )
         
         if pvalues and len ( pvalues ) + 1 == len ( rows ) :
-            print ( 'PVALUES:' , pvalues )
                 
             clipped  = [ clip_pvalue ( p , 0.5 ) for p in pvalues ]            
             for method in combine_methods :
@@ -1300,20 +1276,6 @@ class GoFSimFit(GoFSimFitBase) :
                 row     = mm  , '' , '' , '' , '', '' , ''  , pvalue , nsigma 
                 rows.append ( row )
 
-            minimal = min ( clipped , key = lambda p : float ( p ) )
-            pvalue  = minimal  
-            pv      = clip_pvalue ( pvalue , 0.5 )    
-            nsigma  = significance ( pv ) ## convert  it to significance
-                        
-            pvalue  = format_pvalue ( pvalue ) 
-            nsigma  = format_nsigma ( nsigma )
-                                        
-            mm      = markup ( '**Minimal**' ) 
-            ## 
-            row     = mm  , '' , '' , '' , '', '' , ''  , pvalue , nsigma 
-            rows.append ( row )
-            
-            rows [ -6 : ] = sorted ( rows [ -6 : ] )
         
         header = ( 'Category' , ) + full_header 
         rows   = [ header ] + rows
@@ -1327,9 +1289,9 @@ class GoFSimFit(GoFSimFitBase) :
     # =========================================================================
 
 # ==============================================================================
-## Another helper class for Goodness-of-fit estimator for SimFit
+## Another helper class for Goodness-of-(Sim)Fit estimator
 class GoFSimFitType(GoFSimFit) :
-    """ Another helper class for Goodness-of-Fit estimator for SimFit
+    """ Another helper class for Goodness-of-(Sim)Fit estimator
     """
     def __init__ ( self              ,
                    GOF               , 

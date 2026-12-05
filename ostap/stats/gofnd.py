@@ -192,15 +192,31 @@ class GoF(AGoF,Config) :
         """`two_samples`: does it rely on Two-Samples-Test? 
         """
         return self.gof.two_samples 
-        
+
     # =========================================================================
-    ## max-dimensionality
+    ## dimensionality of the problem: 
+    #  - <code>dmax=None</code> or <code>dmax=0</code> : no upper limit 
+    #  @code
+    #  gof = ...
+    #  dmin , dmax = gof.dimensionality
+    #  n_features  = ...
+    #  if  1 <= dmin <= n_features and ( not dmax or n_features <= dmax ) :
+    #  ...    <it's OK>  
+    #  @endcode
     @property 
-    def max_dimensionality ( self ) :
-        """`max_dimensionality` : maximal dimensionality of dataset
-        """
-        return self.gof.max_dimensionality 
+    def dimensionality ( self ) :
+        """`dimensionality` : dimensionality of the problem
         
+        - `dmax=None` or `dmax=0` :  no upper limit
+        
+        >>> gof = ...
+        >>> dmin , dmax = gof.dimensionality
+        >>> n_features  = ...
+        >>> if  1 <= dmin <= n_features and ( not dmax or n_features <= dmax ) :
+        ...      <it's OK>  
+        """
+        return self.gof.dimensionality 
+
     @property
     def t_value   ( self ) : return self.gof.t_value
     @property
@@ -821,13 +837,29 @@ class NLL(AGoF,Config) :
         return U.method_NLL
 
     # =========================================================================
-    ## max-dimensionality
+    ## dimensionality of the problem: 
+    #  - <code>dmax=None</code> or <code>dmax=0</code> : no upper limit 
+    #  @code
+    #  gof = ...
+    #  dmin , dmax = gof.dimensionality
+    #  n_features  = ...
+    #  if  1 <= dmin <= n_features and ( not dmax or n_features <= dmax ) :
+    #  ...    <it's OK>  
+    #  @endcode
     @property 
-    def max_dimensionality(self):
-        """`max_dimensionality` : maximal dimensionality of dataset
+    def dimensionality ( self ) :
+        """`dimensionality` : dimensionality of the problem
+        
+        - `dmax=None` or `dmax=0` :  no upper limit
+        
+        >>> gof = ...
+        >>> dmin , dmax = gof.dimensionality
+        >>> n_features  = ...
+        >>> if  1 <= dmin <= n_features and ( not dmax or n_features <= dmax ) :
+        ...      <it's OK>  
         """
-        return -1
-    
+        return ( 1 , None ) 
+
     ## Are weights supported by this GoF estimator?
     @property 
     def weights_supported ( self ) :
@@ -2484,7 +2516,7 @@ class Chi2(GoF) :
         GoF.__init__ ( self      ,
                        mcFactor  = mcFactor , 
                        estimator = GOF ( nToys    = nToys    ,
-                                         binning   = binning  ,
+                                         binning  = binning  ,
                                          parallel = parallel ,
                                          silent   = silent   ,
                                          progress = progress , **params ) ) 
