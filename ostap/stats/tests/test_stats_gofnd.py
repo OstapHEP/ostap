@@ -109,7 +109,7 @@ def probe_GOF ( gof1 , gof2, tag ) :
     nsg    = '%.2f %s %.2f' % ( nsg.value() , plus_minus , nsg.error () )
     nsb    = '%.2f %s %.2f' % ( nsb.value() , plus_minus , nsb.error () )
     
-    return tag , \
+    return gof1.symbol, tag , \
         '%5.2f %s %.2f' % ( gp.value() , plus_minus , gp.error () ) , \
         '%5.2f %s %.2f' % ( bp.value() , plus_minus , bp.error () ) , nsg , nsb
 
@@ -334,8 +334,8 @@ def test_GOF () :
         rows.append ( row )
         
         title = 'Goodness-of-Fit tests'
-        rows  = T.remove_empty_columns ( rows )     
-        table = T.table ( rows , title = title , prefix = '# ' , alignment = 'llcccccccccccccccc' )
+        table = T.remove_empty_columns ( rows )     
+        table = T.table ( table , title = title , prefix = '# ' , alignment = 'llcccccccccccccccc' )
         logger.info ( '%s:\n%s' % ( title , table ) )
         
 # ===============================================================================

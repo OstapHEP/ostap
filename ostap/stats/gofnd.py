@@ -1704,7 +1704,7 @@ class ADVAL_PyTorch_LBFGS(ADVAL_LightGBM) :
     def symbol ( self ) :
         """`symbol`: Symbol/tag associated with this estimator
         """
-        return U.symbol_TORCH_LBGFS
+        return U.symbol_TORCH_LBFGS
 
 # =============================================================================
 ## @class KolmogorovSmirnov
