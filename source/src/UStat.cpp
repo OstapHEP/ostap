@@ -228,17 +228,37 @@ Ostap::StatusCode Ostap::UStat::calculate
   if ( hist ) { hist -> FillN ( uvalues.size() , uvalues.data() , nullptr ) ; }
   //
   switch ( algo )
-  {
-  case Uniformity::Greenwood       :
-    tStat = Ostap::Math::greenwood_t_value          ( uvalues ) ; break ;
-  case Uniformity::CramerVonMises  : 
-    tStat = Ostap::Math::cramer_von_mises_t_value   ( uvalues ) ; break ; 
+    {
   case Uniformity::KolmogorovSmirnov :
-    tStat = Ostap::Math::kolmogorov_smirnov_t_value ( uvalues ) ; break ;
+    tStat = Ostap::Math::Uniform::kolmogorov_smirnov ( uvalues ) ; break ;
+  case Uniformity::Kuiper            :
+    tStat = Ostap::Math::Uniform::kuiper             ( uvalues ) ; break ;
+  case Uniformity::AndersonDarling   :
+    tStat = Ostap::Math::Uniform::anderson_darling   ( uvalues ) ; break ;
+  case Uniformity::CramerVonMises    :
+    tStat = Ostap::Math::Uniform::cramer_von_mises   ( uvalues ) ; break ;
+  case Uniformity::WatsonU2          :
+    tStat = Ostap::Math::Uniform::watson_u2          ( uvalues ) ; break ;
+  case Uniformity::Rosenblatt        :
+    tStat = Ostap::Math::Uniform::rosenblatt         ( uvalues ) ; break ;
+  case Uniformity::ZA                :
+    tStat = Ostap::Math::Uniform::ZA                 ( uvalues ) ; break ;
+  case Uniformity::ZC                :
+    tStat = Ostap::Math::Uniform::ZC                 ( uvalues ) ; break ;
+  case Uniformity::ZK                :
+    tStat = Ostap::Math::Uniform::ZK                 ( uvalues ) ; break ;
+  case Uniformity::BerkJones         :
+    tStat = Ostap::Math::Uniform::berk_jones         ( uvalues ) ; break ;
+  case Uniformity::MoranSpacing      :
+    tStat = Ostap::Math::Uniform::moran_spacing      ( uvalues ) ; break ;
+  case Uniformity::MaximumSpacing    :
+    tStat = Ostap::Math::Uniform::maximum_spacing    ( uvalues ) ; break ;
+  case Uniformity::Greenwood       :
+    tStat = Ostap::Math::Uniform::greenwood          ( uvalues ) ; break ;
   case Uniformity::LogarithmicTail :
-    tStat = Ostap::Math::logarithmic_tail_t_value   ( uvalues ) ; break ; 
+    tStat = Ostap::Math::Uniform::logarithmic_tail   ( uvalues ) ; break ; 
   default :
-    tStat = Ostap::Math::greenwood_t_value          ( uvalues ) ; break ;
+    tStat = Ostap::Math::Uniform::greenwood          ( uvalues ) ; break ;
   }
   // 
   return Ostap::StatusCode::SUCCESS ;

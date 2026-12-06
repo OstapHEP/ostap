@@ -211,7 +211,6 @@ def run_fit ( pdf , dataset , label  , logger = logger ) :
             toys = toys.run ( nToys = nToys , parallel = True )
         logger.info ( 'Goodness-of-1D-Fit (%s) with %d toys:\n%s' % ( label , toys.nToys , toys ) ) 
 
-    """
     with use_canvas ( title = '%s:GoF/Kolmogorov-Smirnov' % label ) :
         dks = toys.draw ( 'Kolmogorov-Smirnov')
         plots.append ( dks ) 
@@ -237,7 +236,7 @@ def run_fit ( pdf , dataset , label  , logger = logger ) :
         dbj = toys.draw ( 'Berk-Jones')
         plots.append ( dbj )         
     with use_canvas ( title = '%s:GoF/NLL'                 % label ) :
-        dnl = toys.draw ( 'BLL')
+        dnl = toys.draw ( 'NLL')
         plots.append ( dnl )         
     with use_canvas ( title = '%s:GoF/AkaikeIC'            % label ) :
         dai = toys.draw ( 'AIC')
@@ -245,8 +244,6 @@ def run_fit ( pdf , dataset , label  , logger = logger ) :
     with use_canvas ( title = '%s:GoF/BayesianIC'          % label ) :
         dbi = toys.draw ( 'BIC')
         plots.append ( dbi )
-    
-    """
     
     ## Try to use multidimensional methods:
     

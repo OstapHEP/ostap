@@ -33,17 +33,26 @@ namespace Ostap
     // ========================================================================
   public :
     // ========================================================================
-    /// the uniformity criterion
     enum class Uniformity 
     {
       //
-      Greenwood                , // the most suitable for DNN/uStat ,
-      CramerVonMises           , // classic 
-      KolmogorovSmirnov        , // classic 
-      LogarithmicTail          , // the most CPU efficient - no sorting involved 
+      KolmogorovSmirnov         , 
+      Kuiper                    , 
+      AndersonDarling           , 
+      CramerVonMises            , 
+      WatsonU2                  , 
+      Rosenblatt                , 
+      ZA                        , 
+      ZC                        , 
+      ZK                        , 
+      BerkJones                 , 
+      MoranSpacing              , 
+      MaximumSpacing            , 
+      Greenwood                 , 
+      LogarithmicTail           , // the most CPU efficient - no sorting involved 
       //
-      First = Greenwood       , 
-      Last  = LogarithmicTail ,  
+      First = KolmogorovSmirnov , 
+      Last  = LogarithmicTail   ,  
     } ;         
     // ========================================================================
   public: 

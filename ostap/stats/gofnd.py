@@ -82,7 +82,8 @@ from   ostap.stats.ustat        import USTAT
 from   ostap.plotting.color     import Navy, DarkGreen
 from   ostap.stats.gof_utils    import format_row, draw_ecdf  
 from   ostap.stats.utils        import weight_trivial
-from   ostap.fitting.pdfbasic   import APDF1, PDF1 
+from   ostap.fitting.pdfbasic   import APDF1, PDF1
+from   ostap.fitting.fithelpers import SETPARS 
 import ostap.stats.utils        as     U 
 import ostap.stats.gof_np       as     GNP
 import ostap.logger.table       as     T 
@@ -261,6 +262,7 @@ class GoF(AGoF,Config) :
     
     # =========================================================================
     ## Calculate t-value for Goodness-of-Fit 
+    #  - convert to numpy arrays and call GoF 
     #  @code
     #  ppd    = ...
     #  pdf    = ...  
@@ -274,15 +276,17 @@ class GoF(AGoF,Config) :
         >>> data   = ... 
         >>> tvalue = gof.tvalue ( pdf , data ) 
         """
-        ds1 , ds2 , weight1 , weight2 = self.transform ( pdf , data )         
-        return self.gof ( ds1        ,
-                          ds2       ,
-                          weight1   = weight1 ,
-                          weight2   = weight2 ,
-                          normalize = True    )
-
+        with SETPARS ( pdf , dataset = data ) :
+            data1 , data2 , weight1 , weight2 = self.transform ( pdf , data )        
+            return self.gof.tvalue ( data1     = data1   ,
+                                     data2     = data2   ,
+                                     weight1   = weight1 ,
+                                     weight2   = weight2 ,
+                                     normalize = True    )
+        
     # =========================================================================
     ## Calculate the t & p-values
+    #  - convert to numpy arrays and call GoF 
     #  @code
     #  ppd  = ...
     #  pdf  = ...
@@ -296,15 +300,17 @@ class GoF(AGoF,Config) :
         >>> data  = ... 
         >>> t , p = gof.pvalue ( pdf , data ) 
         """
-        ds1 , ds2 , weight1 , weight2 = self.transform ( pdf , data )        
-        tv  , pv = self.gof.pvalue ( ds1     ,
-                                     ds2     ,
+        if not self.two_samples :
+            raise TypeError ( "Invaild PVALUE-method for this estimator" % typename ( self ) )
+        
+        with SETPARS ( pdf , dataset = data ) :
+            data1 , data2 , weight1 , weight2 = self.transform ( pdf , data )        
+            return self.gof.pvalue ( data1   = data1 ,
+                                     data2   = data2 ,
                                      weight1 = weight1 ,
                                      weight2 = weight2 ,
                                      tvalue  = tvalue  )
-        ## 
-        return tv , pv 
-    
+        
     # =========================================================================
     ## Calculate t-value for Goodness-of-Fit test
     #  @code
@@ -320,7 +326,8 @@ class GoF(AGoF,Config) :
         >>> data  = ... 
         >>> t_value = gof ( pdf , data ) 
         """
-        return self.tvalue ( pdf , data ) 
+        with SETPARS ( pdf , dataset = data ) :
+            return self.tvalue ( pdf , data ) 
 
     # =======================================================================
     ## Generate MC dataset from PDF according to the model data
@@ -329,20 +336,23 @@ class GoF(AGoF,Config) :
         """
         if not isinstance ( pdf  , APDF1           ) : raise TypeError ( "Invalid type of `pdf`: %s"  % typename ( pdf  ) )
         
-        ## nEvents = len ( data ) * self.mcFactor
-        ## use the effective number of entries here! 
-        nEvents = data.nEff () * self.mcFactor
-        if not self.sample : nEvents = math.ceil ( nEvents )
-        
-        dset    = pdf.generate ( nEvents = nEvents     ,
-                                 varset  = data        ,
-                                 sample  = self.sample , **self.genconf )        
-        assert dset or self.sample , "generate: failure to produce non-empty dataset!"
-        while not dset :
-            dset = pdf.generate ( nEvents = nEvents     ,
-                                  varset  = data        ,
-                                  sample  = self.sample , **self.genconf )        
-        return dset 
+        with SETPARS ( pdf , dataset = data ) :            
+                    
+            ## nEvents = len ( data ) * self.mcFactor
+            ## use the effective number of entries here! 
+            nEvents = data.nEff () * self.mcFactor
+            if not self.sample : nEvents = math.ceil ( nEvents )
+            
+            dset    = pdf.generate ( nEvents = nEvents     ,
+                                     varset  = data        ,
+                                     sample  = self.sample , **self.genconf )        
+            assert dset or self.sample , "generate: failure to produce non-empty dataset!"
+            while not dset :
+                dset = pdf.generate ( nEvents = nEvents     ,
+                                      varset  = data        ,
+                                      sample  = self.sample , **self.genconf )        
+            return dset 
+
     
     # ==========================================================================
     ## Transform a (pdf,data) pair into (data_np, mc_np, w_data,w_mc) fourplet 
@@ -353,11 +363,11 @@ class GoF(AGoF,Config) :
     #  ds1 , ds2 , weight1 , weight1 = gof.transform ( pdf , data ) 
     #  @endcode
     def transform  ( self , pdf , data ) :
-        """ Transform a (pdf,data) pair into (data_np, mc_np,data_w, mc_c) fourplet 
+        """ Transform a (pdf,data) pair into (data_np, mc_np, w_data, w_mc) fourplet 
         >>> gof  = ...
         >>> pdf  = ...
         >>> data = ... ## as ROOT.RooAbsData
-        >>> ds1, ds2 , weigth1 , weigh2 = gof.transform ( pdf , data ) 
+        >>> ds1, ds2 , weight1 , weigh2 = gof.transform ( pdf , data ) 
         """
         if not isinstance ( pdf  , APDF1           ) : raise TypeError ( "Invalid type of `pdf`: %s"  % typename ( pdf  ) )
         if not isinstance ( data , ROOT.RooAbsData ) : raise TypeError ( "Invalid type of `data`: %s" % typename ( data ) )
@@ -368,31 +378,25 @@ class GoF(AGoF,Config) :
         
         data1 = data
         data2 = self.generate ( pdf , data )
-
+        
         vars1 = data1.get () 
         vars2 = data2.get ()
-
+        
         wname = data1.wname
         
         var_lst  = tuple ( sorted ( v.name for v in vars1 if v in vars2 and v.name != wname ) )  
-                   
+        
         ds1 , w1 = data1.slice ( var_lst , progress = False , structured = True )
         ds2 , _  = data2.slice ( var_lst , progress = False , structured = True )
-
+        
         if trivial_weight or weight_trivial ( w1 ) :
             return ds1 , ds2 , None , None 
         
-        N2 = len ( data2 )
-        # =====================================================================
-        ## INITIAL WEIGHTS ARE NORMALIZED TO HAVE THE SAME SUM 
-        ##sumw1 = numpy.sum  ( w1 , dtype = numpy.float64 ) 
-        ## w2    = numpy.full ( N2 , fill_value = numpy.float32 ( sumw1 / N2 ) , dtype = numpy.float32 )
-        # =====================================================================
         w2 = None
         
-        ## print ( 'TRANSFORM' , numpy.sum ( w1 ) , numpy.sum(w2) ) 
         return ds1 , ds2 , w1 , w2
-
+    
+    
     # =========================================================================
     ## Draw the empirical CDF from permutations or toys  
     def draw  ( self , option = '' , * , tvalue = None , **kwargs ) :
@@ -650,21 +654,24 @@ class DNN(GoF) :
     ... tool (especially for very high dimensional analyses), but its quantitative
     ... usefulness as a g.o.f. test is limited.  
     """
-    def __init__ ( self             ,
-                   histo    = 100   ,
-                   nToys    = 500   ,
-                   sample   = False ,
-                   parallel = False , 
-                   silent   = True  ,
+    def __init__ ( self                    ,
+                   histo     = 100         ,
+                   nToys     = 500         ,
+                   sample    = False       ,
+                   parallel  = False       ,
+                   algorithm = 'Greenwood' , 
+                   silent    = True        ,
+                   
                    progress = True  ) : 
         
         ## initialize the base 
         GoF.__init__ ( self             ,
-                       estimator = GNP.DNNnp ( histo    = histo    ,
-                                               nToys    = nToys    ,
-                                               parallel = parallel , 
-                                               silent   = silent   ,
-                                               progress = progress ) ,
+                       estimator = GNP.DNNnp ( histo     = histo     ,
+                                               nToys     = nToys     ,
+                                               algorithm = algorithm ,
+                                               parallel  = parallel  , 
+                                               silent    = silent    ,
+                                               progress  = progress  ) ,
                        mcFactor = 1      , 
                        sample   = sample )
         
@@ -685,7 +692,7 @@ class DNN(GoF) :
     #  tvalue = ppd ( pdf , data ) 
     #  @endcode
     def tvalue ( self , pdf , data ) :
-        """ Calculate T-value for Goodness-of-Fit
+        """ Calculate t-value for Goodness-of-Fit
         >>> gof    = ...
         >>> pdf    = ... 
         >>> data   = ... 
@@ -732,6 +739,7 @@ class DNN(GoF) :
         
     # =========================================================================
     ## Calculate the t & p-values
+    #  - p-value is estiamted usnig toys 
     #  @code
     #  dnn  = ...
     #  pdf  = ...
@@ -740,6 +748,7 @@ class DNN(GoF) :
     #  @endcode 
     def pvalue ( self , pdf , data , * , tvalue = None ) :
         """ Calculate the t & p-values
+        - p-value is estimated using toys 
         >>> dnn  = ...
         >>> pdf  = ... 
         >>> data = ... 
@@ -750,12 +759,6 @@ class DNN(GoF) :
 
         ## call underlying method 
         t_value = self.gof.tvalue ( ds1 , vpdf ) if tvalue is None else tvalue
-
-        ## ## save the histogram (do not override it!)
-        ## if   self.__histo   : pass
-        ## elif self.dnn.histo :
-        ##    self.__histo = self.dnn.histo.clone() 
-        ##    self.dnn.histo.Reset()
 
         ## prepare toys
         from ostap.stats.pvalue import TOYS 
@@ -776,7 +779,6 @@ class DNN(GoF) :
         self.gof.t_ecdf    = result.t_ecdf
         self.gof.t_counter = result.t_counter 
         self.gof.p_counter = result.p_counter
-
     
         p_value = result.p_value
 
@@ -867,6 +869,14 @@ class NLL(AGoF,Config) :
         """
         return False 
 
+    # =========================================================================
+    ## Does it rely on Two-Samples-Test? 
+    @property 
+    def two_samples ( self ) :
+        """`two_samples`: does it rely on Two-Samples-Test? 
+        """
+        return False 
+
     # =======================================================================
     ## get all configration parameters
     @property 
@@ -882,6 +892,7 @@ class NLL(AGoF,Config) :
         conf [ 'weights_supported'         ] = self.weights_supported
         return conf
     
+    # =======================================================================
     ## serialize the object 
     def __getstate__ ( self ) :
         """ Serialize the object
@@ -899,6 +910,7 @@ class NLL(AGoF,Config) :
                  'p_counter'  : self.__p_counter , 
                  't_counter'  : self.__t_counter }
                      
+    # =======================================================================
     ## De-serialize the object 
     def __setstate__ ( self , state ) :
         """ De-serialize the object
@@ -911,19 +923,11 @@ class NLL(AGoF,Config) :
         self.__fitresult = state.pop ( 'fitresult'  )        
         self.__nToys     = state.pop ( 'nToys'      )
         self.__t_ecdf    = state.pop ( 't_ecdf'     )
-        self.__p_counter = state.pop ( 'p_counter'  )
-        self.__t_counter = state.pop ( 't_counter'  )
         self.__t_value   = state.pop ( 't_value'    )
         self.__p_value   = state.pop ( 'p_value'    )
+        self.__p_counter = state.pop ( 'p_counter'  )
+        self.__t_counter = state.pop ( 't_counter'  )
     
-    # =========================================================================
-    ## Does it rely on Two-Samples-Test? 
-    @property 
-    def two_samples ( self ) :
-        """`two_samples`: does it rely on Two-Samples-Test? 
-        """
-        return False 
-
     # =========================================================================
     @property
     def sample    ( self ) :
@@ -978,8 +982,10 @@ class NLL(AGoF,Config) :
         return self.tvalue ( pdf , data ) 
     
     # =========================================================================
-    ## get the actual t-value from the fit-result 
+    ## Get the actual t-value from the fit-result 
     def the_tvalue   ( self , fitresult ) :
+        """ Get the actual t-value from the fit-result
+        """
         return fitresult.minNll () 
         
     # ===========================================================================
@@ -990,18 +996,21 @@ class NLL(AGoF,Config) :
         ## 
         assert not data.isWeighted() or self.weights_supported , \
             "Data is weighted but weights are not supported %s/%s" % ( typename ( self  ) ) 
-        ## 
-        ## to ensure consistency:
-        pdf.load_params ( self.fitresult , silent = True )
-
-        r , _ = pdf.fitTo ( data , **self.fitconf )
+        ##        
+        with SETPARS ( pdf , dataset = data , silent = True ) : 
+            
+            ## to ensure the consistency:
+            pdf.load_params ( self.fitresult , silent = True )
+            
+            r , _ = pdf.fitTo ( data , **self.fitconf )
+            
+            tv = self.the_tvalue ( r ) 
+            del r
+            
+            self.__t_value = tv         
+            return tv
         
-        tv = self.the_tvalue ( r ) 
-        del r
         
-        self.__t_value = tv         
-        return tv
-
     # =========================================================================
     ## Calculate the t & p-values
     #  @code
@@ -1017,37 +1026,39 @@ class NLL(AGoF,Config) :
         >>> data = ... 
         >>> t_value , p_value = gof.pvalue ( pdf , data ) 
         """
-
-        t_value   = self.the_tvalue ( self.fitresult ) if tvalue is None else tvalue 
-
-        ## prepare toys
-        from ostap.stats.pvalue import TOYS 
-        toys = TOYS ( self                        ,
-                      t_value    = t_value        ,
-                      pdf        = pdf            ,
-                      N_data     = len ( data )   ,
-                      sample     = self.sample    ,
-                      parameters = self.fitresult )
         
-
-        result = toys.run ( self.nToys , 
-                            parallel = self.parallel , 
-                            progress = self.progress , 
-                            silent   = self.silent   ) 
+        with SETPARS ( pdf , dataset = data ) :
+            
+            t_value   = self.the_tvalue ( self.fitresult ) if tvalue is None else tvalue 
+            
+            ## prepare toys
+            from ostap.stats.pvalue import TOYS 
+            toys = TOYS ( self                        ,
+                          t_value    = t_value        ,
+                          pdf        = pdf            ,
+                          N_data     = len ( data )   ,
+                          sample     = self.sample    ,
+                          parameters = self.fitresult )
+            
+            
+            result = toys.run ( self.nToys , 
+                                parallel = self.parallel , 
+                                progress = self.progress , 
+                                silent   = self.silent   ) 
+            
+            
+            ## get ECDF from toys
+            
+            self.__t_ecdf    = result.t_ecdf        
+            self.__p_counter = result.p_counter
+            self.__t_counter = result.t_counter
+            self.__t_value   = result.t_value
+            self.__p_value   = result.p_value
+            
+            p_value          = result.p_value
+            
+            return t_value, p_value
         
-
-        ## get ECDF from toys
-        
-        self.__t_ecdf    = result.t_ecdf        
-        self.__p_counter = result.p_counter
-        self.__t_counter = result.t_counter
-        self.__t_value   = result.t_value
-        self.__p_value   = result.p_value
-        
-        p_value          = result.p_value
-        
-        return t_value, p_value
-    
     # =========================================================================
     ## Draw the empirical CDF from toys  
     def draw  ( self , option = '' , * , tvalue = None , **kwargs ) :

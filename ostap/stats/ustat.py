@@ -66,7 +66,7 @@ __all__     = (
 # ============================================================================
 from   ostap.core.ostap_types   import integer_types, num_types, string_types   
 from   ostap.core.core          import Ostap, hID
-from   ostap.utils.cidict       import cidict_fun 
+from   ostap.utils.cidict       import cidict, cidict_fun 
 from   ostap.utils.config       import Config 
 from   ostap.stats.counters     import EffCounter
 from   ostap.stats.gof          import AGoF
@@ -75,6 +75,7 @@ from   ostap.utils.progress_bar import progress_bar
 from   ostap.utils.memory       import memory_enough 
 from   ostap.utils.core         import typename 
 from   ostap.utils.basic        import numcpu, classprop
+from   ostap.fitting.fithelpers import SETPARS 
 import ostap.stats.utils        as     U 
 import ostap.histos.histos
 import ROOT, ctypes
@@ -82,8 +83,26 @@ import ROOT, ctypes
 # logging 
 # =============================================================================
 from   ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.stats.ustat' )
-else                       : logger = getLogger ( __name__      )
+logger = getLogger ( 'ostap.stats.ustat' )
+# =============================================================================
+## Algooruthms to test uniformity of u-values 
+algorithms = { 'Kolmogorov-Smirnov' : Ostap.UStat.Uniformity.KolmogorovSmirnov  , 
+               'Kuiper'             : Ostap.UStat.Uniformity.Kuiper             ,
+               'Anderson-Darling'   : Ostap.UStat.Uniformity.AndersonDarling    , 
+               'Cramer-von-Mises'   : Ostap.UStat.Uniformity.CramerVonMises     , 
+               'Watson-U2'          : Ostap.UStat.Uniformity.WatsonU2           , 
+               'Rosenblatt'         : Ostap.UStat.Uniformity.Rosenblatt         , 
+               'ZA'                 : Ostap.UStat.Uniformity.ZA                 , 
+               'ZC'                 : Ostap.UStat.Uniformity.ZC                 , 
+               'ZK'                 : Ostap.UStat.Uniformity.ZK                 ,              
+               'Berk-Jones'         : Ostap.UStat.Uniformity.BerkJones          ,
+               'Moran-spacing'      : Ostap.UStat.Uniformity.MoranSpacing       ,
+               'Maximum-spacing'    : Ostap.UStat.Uniformity.MaximumSpacing     ,
+               'Greenwood'          : Ostap.UStat.Uniformity.Greenwood          ,
+               'Logarithmic Tail'   : Ostap.UStat.Uniformity.LogarithmicTail    }
+# =============================================================================
+algo_names  = tuple  ( k for k in algorithms ) 
+algorithms  = cidict ( algorithms , transform = cidict_fun )               
 # =============================================================================
 ##  calculate U-statistics
 #   @param pdf    (input) PDF
@@ -103,14 +122,10 @@ def uCalc ( pdf       ,
     """ Calculate U-statistics 
     """
     if isinstance ( algorithm , string_types ) :
-        algo  = cidict_fun ( algorithm )
-        if   'greenwood'         == algo : algo = Ostap.UStat.Uniformity.Greenwood
-        elif 'cramervonmises'    == algo : algo = Ostap.UStat.Uniformity.CramerVonMises
-        elif 'logarithmictail'   == algo : algo = Ostap.UStat.Uniformity.LogarithmicTail
-        elif 'kolmogorovsmirnov' == algo : algo = Ostap.UStat.Uniformity.KolmogorovSmirnov
-        else : raise ValueError ( "Invaild `algorithm` value: %s" % algorithm )
-        algorithm = algo
-        
+        algo = algorithms.get ( algorithm , None )
+        if algo is None : raise TypeError  ( "Invalid `algorithm` type: '%s'" % algo )
+        algorithm = algo 
+                    
     if not isinstance ( algorithm , integer_types ) :
         raise TypeError  ( "Invalid `algorithm` type: %s" % typename ( algorithm ) )
     
@@ -441,13 +456,14 @@ class USTAT(AGoF,Config) :
         assert not data.isWeighted() or self.weights_supported , \
             "Data is weighted but weights are not supported %s" % ( typename ( self ) )
 
-        ## get t-value 
-        t_value , histo , _ = uPlot ( pdf       ,
-                                      data      , 
-                                      histo     = self.__bins , 
-                                      silent    = self.silent or self.progress ,
-                                      algorithm = self.algorithm ) 
-
+        with SETPARS ( pdf , dataset = data ) : 
+            ## get t-value 
+            t_value , histo , _ = uPlot ( pdf       ,
+                                          data      , 
+                                          histo     = self.__bins , 
+                                          silent    = self.silent or self.progress ,
+                                          algorithm = self.algorithm ) 
+            
         if histo and not self.__histo :
             self.__histo = histo.clone()
         
@@ -474,20 +490,22 @@ class USTAT(AGoF,Config) :
         old_silent = self.silent
         if self.progress : self.silent = True 
 
-        
-        estimator = self 
-        t_value   = estimator ( pdf , data ) if tvalue is None else tvalue 
-
-        ## prepare toys
-        from ostap.stats.pvalue import TOYS 
-        toys = TOYS ( self                   ,
-                      t_value = t_value      ,
-                      pdf     = pdf          ,
-                      N_data  = len ( data ) ,
-                      sample  = self.sample  )
-                
-        result = toys.run ( self.nToys , parallel = self.parallel , progress = self.progress )            
-
+        with SETPARS ( pdf , dataset = data ) :
+            
+            ## get t-value         
+            estimator = self 
+            t_value   = estimator ( pdf , data ) if tvalue is None else tvalue 
+            
+            ## prepare toys
+            from ostap.stats.pvalue import TOYS 
+            toys = TOYS ( self                   ,
+                          t_value = t_value      ,
+                          pdf     = pdf          ,
+                          N_data  = len ( data ) ,
+                          sample  = self.sample  )
+            
+            result = toys.run ( self.nToys , parallel = self.parallel , progress = self.progress )            
+                        
         self.silent = old_silent 
        
         ## get ECDF from toys

@@ -24,7 +24,8 @@ from   ostap.utils.root_utils import batch_env
 from   ostap.utils.core       import typename 
 from   ostap.utils.basic      import numcpu
 from   ostap.logger.symbols   import plus_minus , greek_lower_sigma , likelihood 
-from   ostap.stats.gof_utils  import clip_pvalue 
+from   ostap.stats.gof_utils  import clip_pvalue
+from   ostap.stats.uniformity import algo_names as uniformity_algos 
 from   ostap.stats.tools      import ( hasLightGBM , hasXGBoost ,
                                        hasCatBoost , hasSkLearn , 
                                        hasPyTorch  )
@@ -108,9 +109,9 @@ def probe_GOF ( gof1 , gof2, tag ) :
     nsg    = '%.2f %s %.2f' % ( nsg.value() , plus_minus , nsg.error () )
     nsb    = '%.2f %s %.2f' % ( nsb.value() , plus_minus , nsb.error () )
     
-    return tag , '%5.2f %s %.2f' % ( gp.value() , plus_minus , gp.error () ) , \
-        '%5.2f %s %.2f'   % ( bp.value() , plus_minus , bp.error () ) , nsg , nsb
-
+    return tag , \
+        '%5.2f %s %.2f' % ( gp.value() , plus_minus , gp.error () ) , \
+        '%5.2f %s %.2f' % ( bp.value() , plus_minus , bp.error () ) , nsg , nsb
 
 # ===============================================================================
 def test_GOF () :
@@ -184,18 +185,22 @@ def test_GOF () :
     # ===========================================================================
     ## DNN 
     # ===========================================================================
-    dnn   = GnD.DNN ( nToys = nToys , histo = 50  )
-    entry = dnn , dnn , 'DNN'
-    to_test.append ( entry )
-
+    
+    for algo in uniformity_algos  : 
+        dnn   = GnD.DNN ( nToys = nToys , histo = 50  , algorithm = algo )
+        entry = dnn , dnn , dnn.method 
+        to_test.append ( entry )
+    
     # ===========================================================================
     ## U-stat 
     # ===========================================================================
-    from ostap.stats.ustat import USTAT 
-    ust   = USTAT ( nToys = nToys  , histo = 50 )
-    entry = ust , ust , 'U-stat'
-    to_test.append ( entry )
+    from ostap.stats.ustat import USTAT
     
+    for algo in uniformity_algos  : 
+        ust   = USTAT ( nToys = nToys  , histo = 50 , algorithm = algo )
+        entry = ust , ust , ust.method 
+        to_test.append ( entry )
+        
     # ===========================================================================
     ## ADVAL-based tests:
     # ===========================================================================
@@ -316,7 +321,7 @@ def test_GOF () :
     ## Run the test and build the table
     # ===========================================================================
     
-    rows  = [ ( 'Estimator' ,
+    rows  = [ ( '' , 'Estimator' ,
                 'GOOD-FIT:p-value[%]' ,
                 'BAD-FIT:p-value[%]'  ,
                 'GOOD-FIT:#%s' % greek_lower_sigma ,
@@ -330,7 +335,7 @@ def test_GOF () :
         
         title = 'Goodness-of-Fit tests'
         rows  = T.remove_empty_columns ( rows )     
-        table = T.table ( rows , title = title , prefix = '# ')
+        table = T.table ( rows , title = title , prefix = '# ' , alignment = 'llcccccccccccccccc' )
         logger.info ( '%s:\n%s' % ( title , table ) )
         
 # ===============================================================================

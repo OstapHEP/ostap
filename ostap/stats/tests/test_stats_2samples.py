@@ -8,10 +8,11 @@
 """ 2-samples test
 """
 # ==============================================================================
-from   ostap.stats.twosamples import TwoSamplesTest, TwoSamplesToys 
-from   ostap.plotting.canvas  import use_canvas
-from   ostap.utils.root_utils import batch_env 
-import ostap.logger.table     as     T
+from   ostap.stats.twosamples  import TwoSamplesTest, TwoSamplesToys 
+from   ostap.plotting.canvas   import use_canvas
+from   ostap.utils.root_utils  import batch_env
+from   ostap.utils.utils4tests import light_tests
+import ostap.logger.table      as     T
 import random, array    
 # ==============================================================================
 from   ostap.logger.logger import getLogger 
@@ -19,9 +20,11 @@ logger = getLogger ( 'ostap.tests_stats_2samples' )
 # ==============================================================================
 batch_env ( logger ) 
 # =============================================================================
+light , weak = light_tests ()
 
-N1  = 1000
-N2  = 9000
+N1    = 100 if ( light or weak ) else 1000
+N2    = 900 if ( light or weak ) else 9000
+NTOYS = 100 if ( light or weak ) else 2000 
 
 ds1 = array.array ( 'd' , ( random.gauss   (  0   , 1   ) for i in range ( N1 ) ) ) ## Gaussian 
 ds2 = array.array ( 'd' , ( random.gauss   (  0   , 1   ) for i in range ( N2 ) ) ) ## the same  Gaussian 
@@ -37,8 +40,8 @@ def test_2samples_good () :
     title  = 'Test good samples'
     logger.info ( '%s:\n%s' % ( title , test.table ( title = title , prefix = '# ' ) ) )
 
-    toys   = TwoSamplesToys ( ds1 , ds2 )
-    title  = 'Toys good samples'
+    toys   = TwoSamplesToys ( ds1 , ds2 , nToys = NTOYS ) 
+    title  = 'Toys good samples: %d toys' % NTOYS 
     logger.info ( '%s:\n%s' % ( title , toys.table ( title = title , prefix = '# ' ) ) )
 
     with use_canvas ( 'test_2samples_good/test'                    , wait = 1 ) : test.draw()    
@@ -67,8 +70,8 @@ def test_2samples_same () :
     title  = 'Test same samples'
     logger.info ( '%s:\n%s' % ( title , test.table ( title = title , prefix = '# ' ) ) )
 
-    toys   = TwoSamplesToys ( ds1 , ds1 )
-    title  = 'Toys same samples'
+    toys   = TwoSamplesToys ( ds1 , ds1 , nToys = NTOYS )
+    title  = 'Toys same samples: %d toys' % NTOYS 
     logger.info ( '%s:\n%s' % ( title , toys.table ( title = title , prefix = '# ' ) ) )
 
     with use_canvas ( 'test_2samples_same/test'                    , wait = 1 ) : test.draw()    
@@ -97,8 +100,8 @@ def test_2samples_bad1 () :
     title  = 'Test bad/1 samples'
     logger.info ( '%s:\n%s' % ( title , test.table ( title = title , prefix = '# ' ) ) )
 
-    toys   = TwoSamplesToys ( ds1 , ds3 )
-    title  = 'Toys bad/1 samples'
+    toys   = TwoSamplesToys ( ds1 , ds3 , nToys = NTOYS )
+    title  = 'Toys bad/1 samples: %d toys ' % NTOYS 
     logger.info ( '%s:\n%s' % ( title , toys.table ( title = title , prefix = '# ' ) ) )
     
     with use_canvas ( 'test_2samples_bad1/test'                    , wait = 1 ) : test.draw()    
@@ -127,8 +130,8 @@ def test_2samples_bad2 () :
     title  = 'Test bad/2 samples'
     logger.info ( '%s:\n%s' % ( title , test.table ( title = title , prefix = '# ' ) ) )
 
-    toys   = TwoSamplesToys ( ds1 , ds4 )
-    title  = 'Toys bad/2 samples'
+    toys   = TwoSamplesToys ( ds1 , ds4 , nToys = NTOYS )
+    title  = 'Toys bad/2 samples: %d toys' % NTOYS 
     logger.info ( '%s:\n%s' % ( title , toys.table ( title = title , prefix = '# ' ) ) )
     
     with use_canvas ( 'test_2samples_bad2/test'                    , wait = 1 ) : test.draw()    

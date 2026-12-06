@@ -513,7 +513,9 @@ def num_samples ( X ) :
 # =============================================================================
 ## Check if input dataset shapes have compatible feature dimensions
 def compatible_shapes ( ds1 , ds2 ) :
-    """ Check if ds1 and ds2 have compatible feature dimensions"""
+    """ Check if ds1 and ds2 have compatible feature dimensions
+    """
+    
     dt1 = getattr ( ds1 , 'dtype' , None )
     dt2 = getattr ( ds2 , 'dtype' , None )
 
@@ -534,7 +536,7 @@ def compatible_shapes ( ds1 , ds2 ) :
 # =============================================================================
 ## Check if dataset and weights are compatible
 def compatible_weights ( data , weights = None ) :
-    """Check for data and weights compatibility.
+    """ Check for data and weights compatibility.
     """
     if weight_trivial ( weights ) : return True
 
@@ -545,15 +547,25 @@ def compatible_weights ( data , weights = None ) :
 
 # ===========================================================================
 ## Valid weight?
+#  - trivial
+#  - correct shape (1D)
+#  - positive sum 
 def valid_weight ( weight ) :
     """ Valid weight?
+    - trivial
+    - correct shape (1D)
+    - positive sum     
     """
     if     weight_trivial      ( weight ) : return True
     if not valid_weights_shape ( weight ) : return False
-    
-    try : 
+
+    # =======================================================================
+    try : # =================================================================
+        # ===================================================================
         return 0 < float ( numpy.sum ( weight ) )
-    except Exception : 
+        # ===================================================================
+    except Exception : # ====================================================
+        # ===================================================================
         return False
     
 # =============================================================================

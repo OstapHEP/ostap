@@ -731,8 +731,8 @@ def draw_ecdf ( ecdf          ,
     kw [ 'xmax'      ] = kw.pop ( 'xmax'       , xmax   )
     kw [ 'color'     ] = kw.pop ( 'linecolor'  , Orange )
     kw [ 'linewidth' ] = kw.pop ( 'linewidth'  , 2      )
-    kw [ 'maxvalue'  ] = kw.pop ( 'maxvalue'   , 1.1    )
-    kw [ 'minvalue'  ] = kw.pop ( 'minvalue'   , 1e-6   )
+    kw [ 'maxvalue'  ] = kw.pop ( 'maxvalue'   , 1.05   )
+    kw [ 'minvalue'  ] = kw.pop ( 'minvalue'   , 1e-8   )
     kw [ 'copy'      ] = kw.pop ( 'copy'       , True   )
 
     result = ecdf.draw  ( option = option , *options , **kw )

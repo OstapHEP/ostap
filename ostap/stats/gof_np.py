@@ -230,29 +230,19 @@ class MIXnp(GoFnp) :
         """
         ##
         ## weights 
-        w1_trivial = weight_trivial ( weight1 )
-        w2_trivial = weight_trivial ( weight2 )
-
         if not self.weights_supported :
-            if not w1_trivial : raise ValueError (  "weight1 must be *trivial*" )
-            if not w2_trivial : raise ValueError (  "weight2 must be *trivial*" )
-
-        shape1 = data1.shape
-        shape2 = data2.shape
-        assert 2 == len ( shape1 ) and 2 == len ( shape2 ) and shape1 [ 1 ]  == shape2 [ 1 ] , \
-            "Invalid arrays: %s , %s" % ( shape1 , shape2  )
+            if not weight_trivial ( weight1 ) : raise ValueError (  "weight1 must be *trivial*" )
+            if not weight_trivial ( weight2 ) : raise ValueError (  "weight2 must be *trivial*" )
 
         ## transform ?
-        uds1 , uds2 = self.unpack ( data1 , data2 )
+        uds1 , uds2     = self.unpack ( data1 , data2 )
+        
         ## normalize
         if normalize and self.normalize :
-            uds1, uds2  = self.normalize_pooled ( data1   = uds1    ,
-                                                  data2   = uds2    ,
-                                                  weight1 = weight1 ,
-                                                  weight2 = weight2 ) 
+            uds1, uds2  = self.normalize_pooled ( data1 = uds1 , data2 = uds2 )
 
         ## check validity and consitency of ALL input parameters 
-        check_all ( uds1 , uds2 , weight1 , weight2 , typename ( self ) )
+        check_all ( uds1 , uds2 , where = typename ( self ) )
         
         ## 
         n1 = len ( uds1 ) 
@@ -271,6 +261,7 @@ class MIXnp(GoFnp) :
         I_ik = ( source_labels == neighbor_labels ) . astype ( int )
         
         result = numpy.sum ( I_ik ) / ( 1.0 * self.k_max * ( n1 + n2 ) )
+        
         return float ( result ) 
     
 # =============================================================================
@@ -478,27 +469,17 @@ class PPDnp(GoFnp) :
         if not self.weights_supported :
             if not weight_trivial ( weight1 ) : raise ValueError  ( "weight1 must be *trivial*" ) 
             if not weight_trivial ( weight2 ) : raise ValueError  ( "weight2 must be *trivial*" )
-            weight1 = None
-            weight2 = None
 
         ## unpack data 
         uds1 , uds2 = self.unpack ( data1 , data2 ) 
-        
-        shape1 = uds1.shape 
-        shape2 = uds2.shape 
-        if 1 == len ( shape1 ) : uds1 = uds1.reshape ( -1 , shape1 [ 0 ] ) 
-        if 1 == len ( shape2 ) : uds2 = uds2.reshape ( -1 , shape2 [ 0 ] ) 
-        
+                
         ## check validity and consitency of input parameters 
-        check_all ( uds1 , uds2 , weight1 , weight2 , typename ( self ) )
+        check_all ( uds1 , uds2 , where = typename ( self ) )
 
         ## normalize
         if normalize and self.normalize :
-            uds1 , uds2 = self.normalize_pooled ( data1   = uds1    ,
-                                                  data2   = uds2    ,
-                                                  weight1 = weight1 ,
-                                                  weight2 = weight2 )
-                                                                                                                
+            uds1 , uds2 = self.normalize_pooled ( data1 = uds1 , data2 = uds2  )
+            
         n1 = num_samples ( uds1 ) 
         n2 = num_samples ( uds2 )
         
@@ -538,30 +519,24 @@ class PPDnp(GoFnp) :
         >>> t = ppd ( data1 , data1 , normalize = False ) 
         >>> t = ppd ( data1 , data1 , normalize = True  ) 
         """        
+        ##
+        if not self.weights_supported :
+            if not weight_trivial ( weight1 ) : raise ValueError  ( "weight1 must be *trivial*" ) 
+            if not weight_trivial ( weight2 ) : raise ValueError  ( "weight2 must be *trivial*" )
+
         ## unpack data is if needed 
         uds1 , uds2 = self.unpack ( data1 , data2 ) 
-        ## 
-        shape1 = uds1.shape 
-        shape2 = uds2.shape 
-        if 1 == len ( shape1 ) : uds1 = uds1.reshape ( -1 , shape1 [ 0 ] ) 
-        if 1 == len ( shape2 ) : uds2 = uds2.reshape ( -1 , shape2 [ 0 ] ) 
-        ##
         
         ## check validity and consitency of input parameters 
-        check_all ( uds1 , uds2 , weight1 , weight2 , typename ( self ) )
+        check_all ( uds1 , uds2 , where  = typename ( self ) )
         
         ## normalize if requested 
         if normalize and self.normalize :
-            uds1 , uds2 = self.normalize_pooled ( data1   = uds1    ,
-                                                  data2   = uds2    ,
-                                                  weight1 = weight1 , 
-                                                  weight2 = weight2 )
+            uds1 , uds2 = self.normalize_pooled ( data1   = uds1 , data2   = uds2 ) 
                                                   
         ##        
         return self.tvalue ( uds1      ,
-                             uds2      ,
-                             weight1   = weight1 ,
-                             weight2   = weight2 ,
+                             uds2      ,                             
                              normalize = False   )
     
 # =============================================================================
@@ -590,10 +565,11 @@ class DNNnp(GoFnp) :
     ... tool (especially for very high dimensional analyses), but its quantitative
     ... usefulness as a g.o.f. test is limited.  
     """
-    def __init__ ( self            ,
-                   histo    = None ,
-                   nToys    = 1000 ,
-                   parallel = True , **params ) :
+    def __init__ ( self             ,
+                   histo     = None ,
+                   nToys     = 1000 ,
+                   algorithm = 'Greenwood'  , 
+                   parallel  = True , **params ) :
 
         ## switch off parallel processing 
         if parallel and not run_parallel ( parallel ) :
@@ -612,16 +588,24 @@ class DNNnp(GoFnp) :
         elif isinstance ( histo , int      ) and 1 < histo :
             self.__histo = ROOT.TH1D ( hID () , 'U-values' , histo , -0.05 , 1.05 ) 
 
-        GoFnp.__init__ ( self                  ,
-                         nToys       = nToys    ,
-                         parallel    = parallel , **params )
+        from ostap.stats.uniformity import algorithms as uniformity_algs
+        algo  = uniformity_algs.get ( algorithm , None )
+        if algo  is None : raise TypeError ( "Unknown `unifomity' algorith: %s" % algo )
+        
+        self.__alg       = algo 
+        self.__algorithm = algorithm
+        
+        GoFnp.__init__ ( self                    ,
+                         nToys       = nToys     ,
+                         parallel    = parallel  , **params )
         
     # ==================================================================================
     @property
     def config ( self ) :
         """`config` : get all (configuration) parameters"""
         conf = super().config 
-        conf [ 'histo' ] = self.__histo
+        conf [ 'histo'     ] = self.__histo
+        conf [ 'algorithm' ] = self.__algorithm 
         return conf 
             
     # =========================================================================
@@ -639,7 +623,7 @@ class DNNnp(GoFnp) :
     def method ( self ) :
         """`method`: Actual method implemented by the estimator
         """
-        return U.method_DNN
+        return '%s/%s' % ( U.method_DNN , U.method_name ( self.__algorithm ) ) 
     
     # =========================================================================
     ## Are weights supported by this estimator?
@@ -681,8 +665,7 @@ class DNNnp(GoFnp) :
         ...      <it's OK>  
         """
         return ( 1 , None )
-        
-        
+                
     @property
     def histo ( self ) :
         """`histo` : the histogram with distribution of U-values"""
@@ -706,20 +689,11 @@ class DNNnp(GoFnp) :
         vpdf  : array of PDF values  
         """
         ## 
-        if not weight_trivial ( weight2 ) :
-            raise TypeError ( "DNNnp: weight2 must be *trivial*" )
+        if not weight_trivial ( weight1 ) : raise TypeError ( "DNNnp: weight1 must be *trivial*" )
+        if not weight_trivial ( weight2 ) : raise TypeError ( "DNNnp: weight2 must be *trivial*" )
 
-        w1_trivial = weight_trivial ( weight1 ) 
-        if not w1_trivial and not self.weight_supported :
-            raise TypeError ( "DNNnp: weight1 is provides but not supported!" )
-        
         ## unpack if needed 
         uds1 , uds2 = self.unpack ( data , vpdf )
-        
-        ## reshape it if needed 
-        shape1 = uds1.shape 
-        shape2 = uds2 .shape
-        if 1 == len ( shape1 ) : uds1 = uds1.reshape ( -1 , shape1 [ 0 ] ) 
         
         if not valid_data_shape  ( uds1 ) : raise TypeError ( "DNNnp: invalid uds1 shape!"     )
         if not valid_data_shape  ( uds2 ) : raise TypeError ( "DNNnp: invalid uds2 shape!"     )
@@ -730,7 +704,7 @@ class DNNnp(GoFnp) :
         uds2 = uds2.ravel() 
         
         ## # of points & dimensionality of the problem
-        N , D = shape1
+        N , D = num_samples ( uds1 ) , num_features ( uds1 ) 
                 
         ## normalize
         jacobian = 1.0  
@@ -755,15 +729,15 @@ class DNNnp(GoFnp) :
         VD = 1.0 * Ostap.Math.NBallVolume_ [ D ].unit_volume 
         
         ## total weight 
-        WT = 1.0 * N if w1_trivial else numpy.sum ( weight1 )
+        WT = 1.0 * N 
         
         ## Collect all multiplicative factors 
         factor = - WT * VD * jacobian
         
-        ## get u-values 
+        ## get u-values
+        
         ## expected weight in sphere
         uvalues = factor * distances 
-        if not w1_trivial : uvalues /= weight1 
         uvalues = 1.0 - numpy.exp ( uvalues )
 
         delta   = 1.e-7
@@ -775,10 +749,11 @@ class DNNnp(GoFnp) :
             for u in uvalues : self.__histo.Fill ( u ) 
 
         # =======================================================================
-        ## t-value as Gemini AI suggests: (modified Anderson-Darling criteria)
-        result = - numpy.mean ( numpy.log ( uvalues ) + numpy.log ( 1.0 - uvalues ) )
-        result = float ( result )
-        self.t_value = result
+        ## check the uniformini of uvalues 
+        result = self.__alg ( uvalues )
+        
+        self.t_value = result 
+        
         return result
     
     # ===========================================================================
@@ -798,15 +773,14 @@ class DNNnp(GoFnp) :
         vpdf : array of PDF values  
         """
         ## 
+        if not weight_trivial ( weight1 ) : raise TypeError ( "DNNnp: weight1 must be *trivial*" )        
         if not weight_trivial ( weight2 ) : raise TypeError ( "DNNnp: weight2 must be *trivial*" )        
         ## 
         uds1 , uds2 = self.unpack ( data1 , vpdf ) 
         ## 
-        return self.tvalue ( uds1               ,
-                             uds2                ,
-                             weight1   = weight1 ,
-                             weight2   = weight2 ,                             
-                             normalize = True    )
+        return self.tvalue ( uds1             ,
+                             uds2             ,
+                             normalize = True )
     
     # ============================================================================
     ## p-value is not really defined here 

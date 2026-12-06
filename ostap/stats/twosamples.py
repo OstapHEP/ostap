@@ -41,10 +41,12 @@ __all__     = (
     'savage'             , ## (symmetrized) Savage   2-samples test (NO WEIGHTS!)
     ## 
     "TwoSamplesTest"     , ## Two-Samples Test
-    "TwoSamplesToys"     , ## Toys/permutations for Two-Samples Test 
+    "TwoSamplesToys"     , ## Toys/Permutations for Two-Samples Test 
     ## 
 )
 # =============================================================================
+from   collections             import defaultdict
+from   ostap.core.meta_info    import python_info 
 from   ostap.core.core         import VE, Ostap
 from   ostap.math.math_base    import axis_range, data2vct, pos_infinity
 from   ostap.utils.cidict      import cidict_fun
@@ -54,17 +56,27 @@ from   ostap.stats.utils       import full_header, t_header
 from   ostap.math.math_ve      import significance
 from   ostap.math.ve           import fmt_pretty_ve
 from   ostap.stats.counters    import SE, EffCounter, ECDF
-from   ostap.stats.utils       import ( data2ecdf     , weight_trivial , 
-                                        clip_pvalue   , 
-                                        format_pvalue , format_nsigma  )  
+from   ostap.stats.utils       import ( data2ecdf            ,
+                                        weight_trivial       ,
+                                        valid_data_shape     ,
+                                        valid_weight         ,
+                                        compatible_weights   ,
+                                        num_features         ,  
+                                        clip_pvalue          ,
+                                        method_name          ,
+                                        symbol_name          ,   
+                                        format_pvalue        ,
+                                        format_nsigma        ,
+                                        symbol_COMBINE       ,
+                                        method_COMBINE       ,
+                                        TwoSamplesTestResult )
 from   ostap.stats.pvalue      import make_permutations
 from   ostap.utils.ranges      import lrange 
-from   collections             import defaultdict, namedtuple
+import ostap.stats.pvalues     as     PVS       
 import ostap.logger.table      as     T
 import ostap.math.models 
 import ostap.fitting.ds2numpy 
 import ostap.fitting.roofit
-import ROOT
 # =============================================================================
 # logging 
 # =============================================================================
@@ -510,10 +522,10 @@ def epps_singleton ( data1       ,
     return Ostap.Math.epps_singleton ( ecdf1 , ecdf2 , frequencies )
 
 # =============================================================================
-## @class TwoSamplesTest 
-#  Two-Samples Test
+## @class TwoSamplesTest
+#  Two-Samples Test for 1D-datasets  
 class TwoSamplesTest ( object ) :
-    """ Two-sample test 
+    """ Two-sample test for 1D-datasets 
     """
     def __init__ ( self        ,
                    data1       ,
@@ -521,6 +533,16 @@ class TwoSamplesTest ( object ) :
                    weight1     = None ,
                    weight2     = None , *  , 
                    frequencies = epps_singleton_frequencies () ) :
+
+        
+        if not valid_data_shape   ( data1   )           : raise TypeError ( "Invalid `data1`" )        
+        if not valid_data_shape   ( data2   )           : raise TypeError ( "Invalid `data2`" )
+        if 1 != num_features      ( data1   )           : raise TypeError ( "Invalid `data1` shape" )
+        if 1 != num_features      ( data2   )           : raise TypeError ( "Invalid `data1` shape" )        
+        if not valid_weight       ( weight1 )           : raise TypeError ( "Invalid `weight1`" )
+        if not valid_weight       ( weight2 )           : raise TypeError ( "Invalid `weight2`" )
+        if not compatible_weights ( data1   , weight1 ) : raise TypeError ( "Incompatible `data1/weight1`" )
+        if not compatible_weights ( data2   , weight2 ) : raise TypeError ( "Incompatible `data2/weight2`" )
         
         ## transform input data 
         ecdf1 = data2ecdf ( data1 , weight1 )
@@ -557,7 +579,10 @@ class TwoSamplesTest ( object ) :
         if  weight_trivial ( weight1 ) and weight_trivial ( weight2 ) :
             self.__estimators [ 'MW' ] = mann_whitney ( self.ecdf1 , self.ecdf2 )
             self.__estimators [ 'S'  ] = savage       ( self.ecdf1 , self.ecdf2 )
-        
+
+        ## 
+        if ( 3 , 15 ) <= python_info : self.__estimators = frozendict ( self.__estimators )
+            
     @property
     def ecdf1 ( self ) :
         """`ecdf1` : empirical CDF for the 1st dataset
@@ -577,17 +602,20 @@ class TwoSamplesTest ( object ) :
     
     @property
     def weight1  ( self  ) :
-        """`weight1`: weight for the 1st dataset"""
+        """`weight1`: weight for the 1st dataset
+        """
         return self.__weight1 
     
     @property
     def weight2  ( self  ) :
-        """`weight2`: weight for the 2nd dataset"""
+        """`weight2`: weight for the 2nd dataset
+        """
         return self.__weight2 
         
     @property
     def frequencies ( self ) :
-        """`frequencies`: frequences for Epps-Singleton method"""
+        """`frequencies`: frequences for Epps-Singleton method
+        """
         return self.__frequencies 
     
     # =========================================================================
@@ -601,22 +629,21 @@ class TwoSamplesTest ( object ) :
         """ Print the summary as Table
         """
         ##
-        header = ( 'Statistics' , )  + t_header 
+        header = ( '' , 'Statistics' , )  + t_header 
         rows   = [] 
         
         for label , value  in self.estimators.items () :
             
-            the_label = Labels.get ( label , label )
-            
-            result , expo = pretty_float ( value , width = width , precision = precision )            
-            row = the_label , result , ( '[%s]' % format_pow10 ( expo ) )  if expo else ''
+            symbol, method = Labels.get ( label , ( symbol_name ( label ) , method_name ( label ) ) )             
+            result , expo  = pretty_float ( value , width = width , precision = precision )            
+            row            = symbol , method , result , ( '[%s]' % format_pow10 ( expo ) )  if expo else ''
             
             rows.append ( row )
             
         rows  = [ header ] + sorted ( rows ) 
         rows  = T.remove_empty_columns ( rows )
         title = title if title else 'Two-Samples Test'    
-        return T.table ( rows , title = title , prefix = prefix , alignment = 'lcl' , style = style  )
+        return T.table ( rows , title = title , prefix = prefix , alignment = 'lllcc' , style = style  )
 
     ## print estimator as table 
     __repr__ = table
@@ -660,12 +687,10 @@ class TwoSamplesTest ( object ) :
 
 # =============================================================================
 ## @class TwoSamplesToys
-#  Toys for Two-Samples Test
+#  Toys for Two-Samples Test for 1D datasets 
 class TwoSamplesToys(TwoSamplesTest):
-    """ Toys for Two-sample test 
+    """ Toys for Two-sample test for 1D dataset 
     """
-    ## result of 2-samples test
-    Result = namedtuple ( 'Result' , 'statistics counter pvalue nsigma' )
     # =========================================================================
     ## Initialize TSToys object 
     def __init__ ( self            ,
@@ -682,12 +707,11 @@ class TwoSamplesToys(TwoSamplesTest):
                             weight1 = weight1 , 
                             weight2 = weight2 , **kwargs ) 
 
-        self.__counters = defaultdict(SE) 
-        self.__ecdfs    = {} 
+        self.__t_counters = defaultdict(SE) 
+        self.__t_ecdfs    = {} 
         self.__silent   = True if silent else False
         
-        self.__counter  = EffCounter() 
-        ## self.__counter += True 
+        self.__p_counter  = EffCounter() 
         
         self.__nToys  = 0 
         if 0 < nToys : self.run ( nToys , silent = silent ) 
@@ -696,30 +720,31 @@ class TwoSamplesToys(TwoSamplesTest):
     ## number of toys/permutations 
     @property
     def nToys ( self ) :
-        """`nToys` : number of toys/permutations"""
+        """`nToys` : number of toys/permutations
+        """
         return self.__nToys
     
     # =========================================================================
     ## efficienty counter for p-value
     @property
-    def counter ( self ) : 
-        """`counter`: efficinect counter for p-value
+    def p_counter ( self ) : 
+        """`p_counter`: efficiency counter for p-value
         """
-        return self.__counter
+        return self.__p_counter
      
     # =========================================================================
     ## ECDFs
     @property 
-    def ecdfs ( self ) :
+    def t_ecdfs ( self ) :
         """`ecdfs` : toys/permutations results as empirical cumulative distribution functions"""
-        return self.__ecdfs
+        return self.__t_ecdfs
     
     # =========================================================================
     ## Counters  
     @property 
-    def counters ( self ) :
+    def t_counters ( self ) :
         """`counters` : toy results as counters"""
-        return self.__counters
+        return self.__t_counters
     
     # ===============================================================================
     ## run toys 
@@ -735,7 +760,7 @@ class TwoSamplesToys(TwoSamplesTest):
         data2 , weight2 = self.ecdf2.raw_data ()
          
         results    = defaultdict(list)
-        counters   = self.counters
+        counters   = self.t_counters
         estimators = self.estimators 
         
         no_weight = weight_trivial ( weight1 ) and weight_trivial ( weight2 )
@@ -790,8 +815,7 @@ class TwoSamplesToys(TwoSamplesTest):
             vdw = van_der_waerden    ( ecdf1 , ecdf2 )
             bm  = brunner_munzel     ( ecdf1 , ecdf2 )
             es  = epps_singleton     ( ecdf1 , ecdf2 , frequencies = self.frequencies )
-            
-            
+                        
             counters [ 'KS'  ] += ks 
             counters [ 'K'   ] += k 
             counters [ 'AD'  ] += ad
@@ -858,8 +882,8 @@ class TwoSamplesToys(TwoSamplesTest):
                 results  [ 'S'   ] .append ( s  ) 
                 in_excess = in_excess or ref_mw <= mw or ref_s <= s
                 
-            self.__counter += in_excess 
-            self.__nToys   += 1 
+            self.__p_counter += in_excess 
+            self.__nToys     += 1 
             
         ## accumulate number of to
 
@@ -867,8 +891,8 @@ class TwoSamplesToys(TwoSamplesTest):
         for key in results :
             data = results [ key ]
             if not data : continue
-            if not key in self.__ecdfs : self.__ecdfs [ key ] = ECDF ( data , True ) ## complementary ECDF!
-            else                       : self.__ecdfs [ key ]  .add  ( data2vct ( data ) ) 
+            if not key in self.__t_ecdfs : self.__t_ecdfs [ key ] = ECDF ( data , True ) ## complementary ECDF!
+            else                         : self.__t_ecdfs [ key ]  .add  ( data2vct ( data ) ) 
             
         del results
 
@@ -878,38 +902,43 @@ class TwoSamplesToys(TwoSamplesTest):
         """ Helper method to get the result 
         """
         if not label in self.estimators : return None
-        if not label in self.ecdfs      : return None
-        if not label in self.counters   : return None
+        if not label in self.t_ecdfs    : return None
+        if not label in self.t_counters : return None
         ##
-        value   = self.estimators   [ label ]
-        ecdf    = self.ecdfs        [ label ] 
-        counter = self.counters     [ label ] 
+        t_value   = self.estimators   [ label ]
+        t_ecdf    = self.t_ecdfs      [ label ] 
+        t_counter = self.t_counters   [ label ] 
         ##
-        pvalue  = ecdf. estimate ( value  ) ## estimate the p-value
+        p_value   = t_ecdf. estimate ( t_value ) ## estimate the p-value
         #
-        pv      = clip_pvalue    ( pvalue , 0.5 ) 
-        nsigma  = significance   ( pv           ) ## convert  it to significace
-         
-        return self.Result ( value   ,
-                             counter ,
-                             pvalue  ,
-                             nsigma  )
+        pv        = clip_pvalue      ( p_value  ) 
+        n_sigma   = significance     ( pv       ) ## convert  it to significace
+
+        symbol, method = Labels.get ( label , ( symbol_name ( label ) , method_name ( label ) ) )             
+        
+        return TwoSamplesTestResult ( symbol    = symbol    ,
+                                      method    = method    , 
+                                      t_value   = t_value   , 
+                                      p_value   = p_value   ,
+                                      n_sigma   = n_sigma   ,
+                                      t_counter = t_counter ,
+                                      t_ecdf    = t_ecdf    )
     
     # =========================================================================
     ## format a row in the summary table
-    def row  ( self , what , result , width = 6 , precision = 4 ) :
+    def row  ( self , result , width = 6 , precision = 4 ) :
         """ Format a row in the sumamry table
         """
-        value      = result.statistics
-        counter    = result.counter
-        pvalue     = result.pvalue
-        nsigma     = result.nsigma
+        t_value    = result.t_value 
+        t_counter  = result.t_counter
+        p_value    = result.p_value 
+        n_sigma    = result.n_sigma
         
-        mean       = counter.mean   ()
-        rms        = counter.rms    () 
-        vmin, vmax = counter.minmax () 
+        mean       = t_counter.mean   ()
+        rms        = t_counter.rms    () 
+        vmin, vmax = t_counter.minmax () 
         
-        mxv = max ( abs ( value        ) ,
+        mxv = max ( abs ( t_value      ) ,
                     abs ( mean.value() ) ,
                     mean.error()         , rms ,
                     abs ( vmin )  , abs ( vmax ) ) 
@@ -924,22 +953,21 @@ class TwoSamplesToys(TwoSamplesTest):
         
         fmt2 = '%s/%s' % ( fmtv , fmtv ) 
 
-        vs  = value / scale
-        vm  = mean  / scale
-        vr  = rms   / scale
-        vmn = vmin  / scale
-        vmx = vmax  / scale
+        vs  = t_value / scale
+        vm  = mean    / scale
+        vr  = rms     / scale
+        vmn = vmin    / scale
+        vmx = vmax    / scale
         
-        pvalue = format_pvalue ( pvalue )
-        nsigma = format_nsigma ( nsigma )
+        p_value = format_pvalue ( p_value )
+        n_sigma = format_nsigma ( n_sigma )
         
-        return ( what  ,
-                 fmtv  % vs ,
+        return ( fmtv  % vs ,
                  fmt   % ( vm.value() , vm.error() ) ,
                  fmtv  % vr                          ,
                  fmtv  % vmn                         ,
                  fmtv  % vmx                         ,
-                 ( '[%s]' % format_pow10 ( expo ) )  if expo else '' , pvalue , nsigma )
+                 ( '[%s]' % format_pow10 ( expo ) )  if expo else '' , p_value , n_sigma )
     
     # =========================================================================
     ## Make a summary table
@@ -947,16 +975,16 @@ class TwoSamplesToys(TwoSamplesTest):
         """ Make a summary table
         """
         import ostap.logger.table  as     T                 
-        header = ( 'Statistics'  , ) + full_header
+        header = ( '' , 'Statistics' ) + full_header
         rows   = [] 
-        
-        for label in self.ecdfs :
+
+        pvs    = [] 
+        for label in self.t_ecdfs :
             
             result  = self.result ( label )
             if not result : continue
-
-            the_label = Labels.get ( label , label )
-            row = self.row ( the_label , result , width = width , precision = precision )
+            pvs.append ( result.p_value ) 
+            row = ( result.symbol , result.method ) + self.row ( result , width = width , precision = precision )
             rows.append ( row ) 
                     
         if   not title and self.nToys : title = 'Goodness of 1D-fit with #%d toys' % self.nToys  
@@ -964,17 +992,29 @@ class TwoSamplesToys(TwoSamplesTest):
 
         rows = [ header ] + sorted ( rows ) 
         
-        ## ## the last row 
-        ##  pvalue = self.counter.eff 
-        ##  pv     = clip_pvalue   ( pvalue ) 
-        ##  nsigma = significance  ( pv     ) 
-        ##  pvalue = format_pvalue ( pvalue )
-        ##  nsigma = format_nsigma ( nsigma ) 
-        ##  last   = 'COMBINED' , '' , '' , '' ,'' , '' , '' , pvalue  , nsigma  
-        ##  rows.append ( last )
-        
+        ## the combined row
+        p_value  = self.p_counter.eff
+        pv       = clip_pvalue   ( p_value )
+        n_sigma  = significance  ( pv      ) 
+        p_value  = format_pvalue ( p_value )
+        n_sigma  = format_nsigma ( n_sigma )
+        combined = ( symbol_COMBINE , method_COMBINE )  + ( ( '', ) * 6 ) + ( p_value , n_sigma ) 
+        rows.append ( combined  )
+
+        ## variound combinations 
+        pvs = tuple ( pvs )
+        for method in PVS.combine_methods :
+            p_value  = PVS.combine_pvalues ( pvs , method ) 
+            pv       = clip_pvalue         ( p_value ) 
+            n_sigma  = significance        ( pv      ) 
+            p_value  = format_pvalue ( p_value )
+            n_sigma  = format_nsigma ( n_sigma )
+            mname    = method_name ( method.title() ) 
+            combined = ( symbol_COMBINE , mname )  + ( ( '', ) * 6 ) + ( p_value , n_sigma ) 
+            rows.append ( combined  )
+                    
         rows = T.remove_empty_columns ( rows ) 
-        return T.table ( rows , title = title , prefix = prefix , alignment = 'lcccccccccc' , style = style )
+        return T.table ( rows , title = title , prefix = prefix , alignment = 'llccccccccc' , style = style )
 
     __repr__ = table
     __str__  = table
@@ -985,80 +1025,83 @@ class TwoSamplesToys(TwoSamplesTest):
         """ Draw ECDF for toys & statistical estgimator 
         """
         key = cidict_fun ( what ) 
-        if   key in Keys [ 'KS' ] and 'KS' in self.ecdfs :             
-            result = self.result ( 'KS' )
-            ecdf   = self.ecdfs  [ 'KS' ]
-        elif key in Keys [ 'K'  ] and 'K'  in self.ecdfs : 
+        if   key in Keys [ 'KS' ] and 'KS' in self.t_ecdfs :             
+            result = self.result  ( 'KS' )
+            ecdf   = self.t_ecdfs [ 'KS' ]
+        elif key in Keys [ 'K'  ] and 'K'  in self.t_ecdfs : 
             result = self.result ( 'K' )
-            ecdf   = self.ecdfs  [ 'K' ]
-        elif key in Keys [ 'AD' ] and 'AD' in self.ecdfs :             
-            result = self.result ( 'AD' )
-            ecdf   = self.ecdfs  [ 'AD' ]
-        elif key in Keys [ 'CM' ] and 'CM' in self.ecdfs : 
+            ecdf   = self.t_ecdfs [ 'K' ]
+        elif key in Keys [ 'AD' ] and 'AD' in self.t_ecdfs :             
+            result = self.result  ( 'AD' )
+            ecdf   = self.t_ecdfs [ 'AD' ]
+        elif key in Keys [ 'CM' ] and 'CM' in self.t_ecdfs : 
             result = self.result  ( 'CM' )
-            ecdf   = self.ecdfs   [ 'CM' ]
-        elif key in Keys [ 'BJ' ] and 'BJ' in self.ecdfs : 
+            ecdf   = self.t_ecdfs [ 'CM' ]
+        elif key in Keys [ 'BJ' ] and 'BJ' in self.t_ecdfs : 
             result = self.result  ( 'BJ' )
-            ecdf   = self.ecdfs   [ 'BJ' ]            
-        elif key in Keys [ 'ZK' ]  and 'ZK' in self.ecdfs : 
+            ecdf   = self.t_ecdfs [ 'BJ' ]            
+        elif key in Keys [ 'ZK' ]  and 'ZK' in self.t_ecdfs : 
             result = self.result  ( 'ZK' )
-            ecdf   = self.ecdfs   [ 'ZK' ]
-        elif key in Keys [ 'ZA' ]   and 'ZA' in self.ecdfs :  
+            ecdf   = self.t_ecdfs [ 'ZK' ]
+        elif key in Keys [ 'ZA' ]   and 'ZA' in self.t_ecdfs :  
             result = self.result  ( 'ZA' )
-            ecdf   = self.ecdfs   [ 'ZA' ]
-        elif key in Keys [ 'ZC' ] and 'ZC' in self.ecdfs : 
+            ecdf   = self.t_ecdfs [ 'ZA' ]
+        elif key in Keys [ 'ZC' ] and 'ZC' in self.t_ecdfs : 
             result = self.result  ( 'ZC' )
-            ecdf   = self.ecdfs   [ 'ZC' ]
-        elif key in Keys [ 'W1' ] and 'W1' in self.ecdfs : 
+            ecdf   = self.t_ecdfs [ 'ZC' ]
+        elif key in Keys [ 'W1' ] and 'W1' in self.t_ecdfs : 
             result = self.result  ( 'W1' )
-            ecdf   = self.ecdfs   [ 'W1' ]
-        elif key in Keys [ 'W2' ] and 'W2' in self.ecdfs : 
+            ecdf   = self.t_ecdfs [ 'W1' ]
+        elif key in Keys [ 'W2' ] and 'W2' in self.t_ecdfs : 
             result = self.result  ( 'W2' )
-            ecdf   = self.ecdfs   [ 'W2' ]
-        elif key in Keys [ 'R' ] and 'R' in self.ecdfs : 
+            ecdf   = self.t_ecdfs [ 'W2' ]
+        elif key in Keys [ 'R' ] and 'R' in self.t_ecdfs : 
             result = self.result  ( 'R' )
-            ecdf   = self.ecdfs   [ 'R' ]
-        elif key in Keys [ 'U2' ] and 'U2' in self.ecdfs : 
+            ecdf   = self.t_ecdfs [ 'R' ]
+        elif key in Keys [ 'U2' ] and 'U2' in self.t_ecdfs : 
             result = self.result  ( 'U2' )
-            ecdf   = self.ecdfs   [ 'U2' ]
-        elif key in Keys [ 'AB' ] and 'AB' in self.ecdfs : 
+            ecdf   = self.t_ecdfs [ 'U2' ]
+        elif key in Keys [ 'AB' ] and 'AB' in self.t_ecdfs : 
             result = self.result  ( 'AB' )
-            ecdf   = self.ecdfs   [ 'AB' ]
-        elif key in Keys [ 'ST' ] and 'ST' in self.ecdfs : 
+            ecdf   = self.t_ecdfs [ 'AB' ]
+        elif key in Keys [ 'ST' ] and 'ST' in self.t_ecdfs : 
             result = self.result  ( 'ST' )
-            ecdf   = self.ecdfs   [ 'ST' ]
-        elif key in Keys [ 'MD' ] and 'MD' in self.ecdfs : 
+            ecdf   = self.t_ecdfs [ 'ST' ]
+        elif key in Keys [ 'MD' ] and 'MD' in self.t_ecdfs : 
             result = self.result  ( 'MD' )
-            ecdf   = self.ecdfs   [ 'MD' ] 
-        elif key in Keys [ 'VDW' ] and 'VDW' in self.ecdfs : 
+            ecdf   = self.t_ecdfs [ 'MD' ] 
+        elif key in Keys [ 'VDW' ] and 'VDW' in self.t_ecdfs : 
             result = self.result  ( 'VDW' )
-            ecdf   = self.ecdfs   [ 'VDW' ]    
-        elif key in Keys [ 'BM' ] and 'BM' in self.ecdfs : 
+            ecdf   = self.t_ecdfs [ 'VDW' ]    
+        elif key in Keys [ 'BM' ] and 'BM' in self.t_ecdfs : 
              result = self.result  ( 'BM' )
-             ecdf   = self.ecdfs   [ 'BM' ] 
-        elif key in Keys [ 'ES' ] and 'ES' in self.ecdfs : 
+             ecdf   = self.t_ecdfs [ 'BM' ] 
+        elif key in Keys [ 'ES' ] and 'ES' in self.t_ecdfs : 
              result = self.result  ( 'ES' )
-             ecdf   = self.ecdfs   [ 'ES' ]    
-        elif key in Keys [ 'MW' ] and 'MW' in self.ecdfs : 
+             ecdf   = self.t_ecdfs [ 'ES' ]    
+        elif key in Keys [ 'MW' ] and 'MW' in self.t_ecdfs : 
             result = self.result  ( 'MW' )
-            ecdf   = self.ecdfs   [ 'MW' ]
-        elif key in Keys [ 'S' ] and 'S' in self.ecdfs : 
+            ecdf   = self.t_ecdfs [ 'MW' ]
+        elif key in Keys [ 'S' ] and 'S' in self.t_ecdfs : 
             result = self.result  ( 'S' )
-            ecdf   = self.ecdfs   [ 'S' ]
+            ecdf   = self.t_ecdfs [ 'S' ]
         else :
             raise KeyError (  "draw: Invalid `what`:%s" % what )
 
         xmin , xmax = ecdf.low_edge () , ecdf.high_edge ()
-        value       = result.statistics
-        xmin        = min ( xmin , value )
-        xmax        = max ( xmax , value )
-        xmin , xmax = axis_range ( xmin , xmax , delta = 0.20 )
+        
+        t_value     = result.t_value 
+        xmin        = min ( xmin , t_value )
+        xmax        = max ( xmax , t_value )
+        xmin , xmax = axis_range ( xmin , xmax , delta = 0.10 )
 
         kwargs [ 'xmin' ] = kwargs.get ( 'xmin' , xmin ) 
         kwargs [ 'xmax' ] = kwargs.get ( 'xmax' , xmax )
 
-        result    = ecdf.draw  ( option , *options , **kwargs ) 
-        line      = ROOT.TLine ( value  , 1e-3 , value , 1 - 1e-3 )
+        import ROOT 
+        result    = ecdf.draw  ( option  , *options , **kwargs )
+        eps       = 1.e-3 
+        line      = ROOT.TLine ( t_value , eps      , t_value , 1 - eps )
         ## 
         line.SetLineWidth ( 4 ) 
         line.SetLineColor ( 8 ) 

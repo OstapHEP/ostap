@@ -1204,8 +1204,8 @@ class GoF1DToys(GoF1D) :
         else :
             raise KeyError (  "draw: Invalid `what`:%s" % what )
 
-        tvalue       = result.tvalue 
-    
+        tvalue       = result.t_value 
+        
         ## draw ECDF
         result , vl , hl = draw_ecdf ( ecdf            ,
                                        tvalue          ,

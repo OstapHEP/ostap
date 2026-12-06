@@ -39,7 +39,7 @@ from   ostap.stats.utils        import ( weight_trivial       ,
                                          symbol_BOOTSTRAP     ,
                                          symbol_TOYS          ,
                                          symbol_COMBINE       ,
-                                         method_COMBINE       )                                          
+                                         method_COMBINE       )
 from   ostap.stats.counters     import EffCounter, ECDF 
 from   ostap.utils.progress_bar import progress_bar
 import ostap.logger.symbols     as     S 
@@ -912,6 +912,8 @@ class TOYS_BASE (PVALUE_BASE) :
         if parameters : self.__parameters = parameters
         else          : self.__parameters = pdf.dct_params () 
 
+        self.pdf.load_params ( self.parameters , silent = True )
+        
         super().__init__ ( data1       = None        ,
                            data2       = None        ,
                            random_seed = random_seed ,                                                       
@@ -1043,6 +1045,7 @@ class TOYS (TOYS_BASE) :
         ## SEQUENTIAL processing
         # =====================================================================
         if not parallel : 
+            ## keep consistency
             return self.run_toys ( N        =  N       ,
                                    silent   = silent   ,
                                    progress = progress )
@@ -1108,44 +1111,45 @@ class TOYS (TOYS_BASE) :
 
         import ROOT
         import ostap.fitting.dataset    
-        from   ostap.parallel.utils import random_root
+        from   ostap.parallel.utils     import random_root
         random_root ( None , self.random_seed )
-
+        
+        from   ostap.fitting.fithelpers import SETPARS
         
         ## efficiency counter (p-value) 
         p_counter = EffCounter ()
         ## observed t-value 
         t_value   = self.t_value
-
+        
         tvalues   = [] 
         for i in safe_loop ( progress_bar ( N ,
                                             description = self.description ,
                                             silent       = not progress    ) ) : 
             
-            ## for consistency
-            self.pdf.load_params ( self.parameters , silent = True )
-            
-            dset      = self.pdf.generate ( self.N_data , sample = self.sample )
-
-            tv        = self.gof ( self.pdf , dset )            
-            tv        = float ( tv )
-
+            ## keep consistency
+            with SETPARS ( self.pdf , set_pars = self.parameters ) :
+                
+                self.pdf.load_params ( self.parameters , silent = True )                
+                dset      = self.pdf.generate ( self.N_data , sample = self.sample )
+                tv        = self.gof.tvalue ( self.pdf , dset ) 
+                tv        = float ( tv )
+                
             ## accumulate the efficiency counter (p-value) 
             p_counter += bool ( self.t_value <= tv   ) 
-
+            
             ## accumulate t-values  
             tvalues.append ( tv ) 
             
             if isinstance  ( dset , ROOT.RooDataSet ) :
-                dset.clear ()
                 ROOT.SetOwnership ( dset , True )
+                dset.clear ()
                 del dset
-
+                
         ## complementary ECDF 
         t_ecdf    = ECDF  ( data2vct ( tvalues ) , True ) 
-
+        
         gc.collect() 
-
+        
         p_value   = p_counter.eff
         t_counter = t_ecdf.counter () 
         return TwoSamplesTestResult ( symbol    = self.gof.symbol ,
@@ -1155,8 +1159,7 @@ class TOYS (TOYS_BASE) :
                                       t_counter = t_counter       ,
                                       p_counter = p_counter       ,                                  
                                       t_ecdf    = t_ecdf          )
-
-
+    
 # =============================================================================
 ## @class NTOYS
 #  Helper base class to run several Goodness-of-Fit estimators 

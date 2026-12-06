@@ -167,7 +167,7 @@ class ClassicalGoF (GoFnp) :
                       weight1 = weight1 ,
                       weight2 = weight2 , where = typename ( self ) )
         
-        dimension  = num_features ( data1 )
+        dimension  = U.num_features ( data1 )
         dmin, dmax = self.dimensionality
         if dimension < dmin or ( dmax and dmax < dimension ) :
             raise ValueError ( "Invalid dimension %d for the problem!" % dimension ) 

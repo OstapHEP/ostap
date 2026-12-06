@@ -216,74 +216,107 @@ class RandomAxes(AGoFnp,Config) :
     def two_samples ( self ) :
         """`two_samples`: Can this estimator be used for comparison of two samples?
         """
-        return True 
+        return True
+    
+    # =========================================================================
+    ## dimensionality of the problem: 
+    #  - <code>dmax=None</code> or <code>dmax=0</code> : no upper limit 
+    #  @code
+    #  gof = ...
+    #  dmin , dmax = gof.dimensionality
+    #  n_features  = ...
+    #  if  1 <= dmin <= n_features and ( not dmax or n_features <= dmax ) :
+    #  ...    <it's OK>  
+    #  @endcode
+    @property 
+    def dimensionality ( self ) :
+        """`dimensionality` : dimensionality of the problem
+        
+        - `dmax=None` or `dmax=0` :  no upper limit
+        
+        >>> gof = ...
+        >>> dmin , dmax = gof.dimensionality
+        >>> n_features  = ...
+        >>> if  1 <= dmin <= n_features and ( not dmax or n_features <= dmax ) :
+        ...      <it's OK>  
+        """
+        return  ( 1 , None ) 
 
     # =========================================================================
-    ## max-dimensionality
-    @property
-    def max_dimensionality ( self ) :
-        """`max_dimensionality` : maximal dimensionality of dataset
-        """
-        return -1 
-
+    ## number of toys/permutations to get the p-value
     @property
     def nToys  ( self ) : 
         """`nToys`: number of toys/permutations to get the p-value
         """
         return self.__nToys
     
+    # =========================================================================
+    ## Number of random axes/projections to probe
     @property
     def nAxes  ( self ) : 
         """`nAxes`: number of random axes/projections to probe
         """
         return self.__nAxes
     
+    # =========================================================================
     @property
     def nComps ( self ) :
         """`nComps` : number of comparators for projected datasets
         """
         return len ( self.__comparators )
     
+    # =========================================================================
+    ## random state for random-axes and permutations 
     @property
     def random_state ( self ) :
         """`random_state` : random state for random-axes and permuttions
         """
         return self.__random_state
     
+    # =========================================================================
+    ## set of random axes/projection to probe or None  
     @property
     def axes ( self ) :
         """`axes` : set of random axes/projection to probe or None  
         """
         return self.__axes 
     
+    # =========================================================================
+    ## 1D-comparators to compate projected datasets
     @property
     def comparators ( self ) :
-        """`comparators` : comparators to compate projected datasets
+        """`comparators` : 1D-comparators to compate projected datasets
         """
         return self.__comparators 
         
+    # =========================================================================
+    ## global counter for p-value
     @property
     def counter ( self ) : 
         """`counter`: global counter for p-value
         """
         return self.__counter
     
+    # =========================================================================
+    ## show progress-bar? 
     @property
     def progress ( self ) : 
         """`progress`: show progress-bar? 
         """
         return self.__progress 
 
+    # =========================================================================
+    ## counters of t-values for each comparator
     @property
     def t_counters ( self ) : 
-        """`t_counters`: counter of t-values for each comparator
+        """`t_counters`: counters of t-values for each comparator
         """
         return self.__t_counters
 
     @property
-    def impornace_features ( self ) :
-        """`importance_features` : fictive empty dictionary fo importance features
-        - importance features are not supported for this comparator
+    def importance_features ( self ) :
+        """`importance_features` : fictive empty dictionary for importance features
+        - importance features are *NOT* supported for this comparator
         """
         return {}
 

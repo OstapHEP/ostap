@@ -3687,9 +3687,6 @@ class ShiftScalePoly ( Phases ) :
         """'pars_lst' :  polynomial parameters as RooArgList"""
         return self.phis_lst
 
-
-
-    
 # =============================================================================
 ## @class Fractions
 #  Helper MIXIN class for implementatiorn of SumXD objects
@@ -3817,19 +3814,25 @@ class SETPARS(object) :
     """
 
     ## constructor with the function and dataset 
-    def __init__ ( self , fun , dataset = None , silent = True ) :
+    def __init__ ( self , fun , dataset = None , set_pars = {} , silent = True ) :
 
-        self.__params  = {}
-        self.__fun     = fun        
-        self.__dataset = ROOT.nullptr if ( dataset is None ) else dataset 
-        self.__silent  = True if silent else False 
+        self.__params   = {}
+        self.__fun      = fun        
+        self.__dataset  = ROOT.nullptr if ( dataset is None ) else dataset 
+        self.__silent   = True if silent else False
+        self.__set_pars = set_pars 
         
     ## context manager: ENTER 
     def __enter__ ( self ) :
 
+        ## get & keep all parameters 
         params = self.__fun.parameters ( self.__dataset )
         for par in params :
             self.__params [ par ] = float ( params [ par ] )
+
+        ## set new parameters 
+        if self.set_pars :
+            self.__fun.load_params ( params = self.set_pars , dataset = self.__dataset , silent = self.__silent )
             
         return self
     
@@ -3839,9 +3842,10 @@ class SETPARS(object) :
         if self.__params :
             self.__fun.load_params ( params = self.__params , dataset = self.__dataset , silent = self.__silent )
             
-        self.__fun     = None
-        self.__params  = {}
-        self.__dataset = ROOT.nullptr 
+        self.__fun      = None
+        self.__params   = {}
+        self.__dataset  = ROOT.nullptr 
+        self.__set_pars = {}
         
     @property
     def fun ( self ) :
@@ -3855,9 +3859,14 @@ class SETPARS(object) :
 
     @property
     def params( self ) :
-        """'params': dictionary of parameters"""
+        """'params': dictionary of stored parameters"""
         return self.__params
 
+    @property
+    def set_pars ( self ) :
+        """`set_pars` : parameters that are set in the context
+        """
+        return self.__set_pars 
 
 # =============================================================================
 ## @class AsymVars
