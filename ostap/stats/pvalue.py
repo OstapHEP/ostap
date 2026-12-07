@@ -31,15 +31,15 @@ from   ostap.core.ostap_types   import sequence_types
 from   ostap.utils.core         import typename
 from   ostap.utils.basic        import safe_loop
 from   ostap.math.math_base     import data2vct 
-from   ostap.stats.utils        import ( weight_trivial       ,
-                                         check_all            ,
-                                         TwoSamplesTestResult ,
-                                         method_name          ,
-                                         symbol_PERMUTATION   ,
-                                         symbol_BOOTSTRAP     ,
-                                         symbol_TOYS          ,
-                                         symbol_COMBINE       ,
-                                         method_COMBINE       )
+from   ostap.stats.utils        import ( weight_trivial     ,
+                                         check_all          ,
+                                         ComparisonResult   ,
+                                         method_name        ,
+                                         symbol_PERMUTATION ,
+                                         symbol_BOOTSTRAP   ,
+                                         symbol_TOYS        ,
+                                         symbol_COMBINE     ,
+                                         method_COMBINE     )
 from   ostap.stats.counters     import EffCounter, ECDF 
 from   ostap.utils.progress_bar import progress_bar
 import ostap.logger.symbols     as     S 
@@ -431,13 +431,13 @@ class PVALUE (PVALUE_BASE) :
 
         p_value   = p_counter.eff
         t_counter = t_ecdf.counter ()        
-        return TwoSamplesTestResult ( symbol    = self.gof.symbol ,
-                                      method    = self.gof.method ,
-                                      t_value   = self.t_value    ,
-                                      p_value   = p_value         ,
-                                      t_counter = t_counter       ,
-                                      p_counter = p_counter       ,                                  
-                                      t_ecdf    = t_ecdf          )
+        return ComparisonResult ( symbol    = self.gof.symbol ,
+                                  method    = self.gof.method ,
+                                  t_value   = self.t_value    ,
+                                  p_value   = p_value         ,
+                                  t_counter = t_counter       ,
+                                  p_counter = p_counter       ,                                  
+                                  t_ecdf    = t_ecdf          )
     
 # =============================================================================
 ## @class RESAMPLER
@@ -536,14 +536,14 @@ class RESAMPLER(PVALUE) :
 
         p_value   = p_counter.eff
         t_counter = t_ecdf.counter () 
-        return TwoSamplesTestResult ( symbol    = self.gof.symbol ,
-                                      method    = self.gof.method ,
-                                      t_value   = t_value         ,
-                                      p_value   = p_value         ,
-                                      t_counter = t_counter       ,
-                                      p_counter = p_counter       ,                                  
-                                      t_ecdf    = t_ecdf          )
-
+        return ComparisonResult ( symbol    = self.gof.symbol ,
+                                  method    = self.gof.method ,
+                                  t_value   = t_value         ,
+                                  p_value   = p_value         ,
+                                  t_counter = t_counter       ,
+                                  p_counter = p_counter       ,                                  
+                                  t_ecdf    = t_ecdf          )
+    
 # =============================================================================
 ## @class PERMUTATOR
 #  Helper class to run permutation test in parallel with optional dataset slicing.
@@ -736,13 +736,13 @@ class PVALUES(PVALUE_BASE) :
             p_value   = p_counter.eff
             t_counter = ecdf.counter() 
             
-            results.append ( TwoSamplesTestResult ( symbol    = gof.symbol   ,
-                                                    method    = gof.method   ,
-                                                    t_value   = t_value      ,
-                                                    p_value   = p_value      ,
-                                                    t_counter = t_counter    ,
-                                                    p_counter = p_counter    ,                                  
-                                                    t_ecdf    = t_ecdf       ) )
+            results.append ( ComparisonResult ( symbol    = gof.symbol   ,
+                                                method    = gof.method   ,
+                                                t_value   = t_value      ,
+                                                p_value   = p_value      ,
+                                                t_counter = t_counter    ,
+                                                p_counter = p_counter    ,                                  
+                                                t_ecdf    = t_ecdf       ) )
             ## needed???
             gof.set ( t_value   = t_value   ,
                       p_value   = p_value   ,
@@ -753,11 +753,11 @@ class PVALUES(PVALUE_BASE) :
         results  = tuple ( results )
         
         p_value  = p_counter.eff
-        combined = TwoSamplesTestResult ( symbol    = symbol_COMBINE , 
-                                          method    = method_COMBINE ,
-                                          t_value   = t_value   ,
-                                          p_value   = p_value   ,
-                                          p_counter = p_counter ) 
+        combined = ComparisionResult ( symbol    = symbol_COMBINE , 
+                                       method    = method_COMBINE ,
+                                       t_value   = t_value   ,
+                                       p_value   = p_value   ,
+                                       p_counter = p_counter ) 
         
         del statistics        
         return resuls, combined 
@@ -835,23 +835,23 @@ class PVALUES(PVALUE_BASE) :
             p_counter = item.p_counter
             p_value   = p_counter.eff 
             
-            result.append ( TwoSamplesTestResult ( symbol    = gof.symbol ,
-                                                   method    = gof.method ,
-                                                   t_value   = t_value    ,
-                                                   p_value   = p_value    ,
-                                                   t_counter = t_counter  ,
-                                                   p_counter = p_counter  ,                                  
-                                                   t_ecdf    = t_ecdf     ) )
+            result.append ( ComparisonResult ( symbol    = gof.symbol ,
+                                               method    = gof.method ,
+                                               t_value   = t_value    ,
+                                               p_value   = p_value    ,
+                                               t_counter = t_counter  ,
+                                               p_counter = p_counter  ,                                  
+                                               t_ecdf    = t_ecdf     ) )
             
 
         results = tuple ( results )
         
         p_value  = p_counter.eff        
-        combined = TwoSamplesTestResult ( symbol    = symbol_COMBINE , 
-                                          method    = method_COMBINE , 
-                                          p_value   = p_value   ,
-                                          p_counter = p_counter ) 
-
+        combined = ComparsionResult ( symbol    = symbol_COMBINE , 
+                                      method    = method_COMBINE , 
+                                      p_value   = p_value   ,
+                                      p_counter = p_counter ) 
+    
         del statistics 
         gc.collect()
         
@@ -1087,13 +1087,13 @@ class TOYS (TOYS_BASE) :
 
         p_value   = p_counter.eff
         t_counter = t_ecdf.counter ()        
-        return TwoSamplesTestResult ( symbol    = self.gof.symbol ,
-                                      method    = self.gof.method ,
-                                      t_value   = self.t_value    ,
-                                      p_value   = p_value         ,
-                                      t_counter = t_counter       ,
-                                      p_counter = p_counter       ,                                  
-                                      t_ecdf    = t_ecdf          )
+        return ComparisonResult ( symbol    = self.gof.symbol ,
+                                  method    = self.gof.method ,
+                                  t_value   = self.t_value    ,
+                                  p_value   = p_value         ,
+                                  t_counter = t_counter       ,
+                                  p_counter = p_counter       ,                                  
+                                  t_ecdf    = t_ecdf          )
     
     # =========================================================================
     ## run N-toys
@@ -1152,13 +1152,13 @@ class TOYS (TOYS_BASE) :
         
         p_value   = p_counter.eff
         t_counter = t_ecdf.counter () 
-        return TwoSamplesTestResult ( symbol    = self.gof.symbol ,
-                                      method    = self.gof.method ,
-                                      t_value   = t_value         ,
-                                      p_value   = p_value         ,
-                                      t_counter = t_counter       ,
-                                      p_counter = p_counter       ,                                  
-                                      t_ecdf    = t_ecdf          )
+        return ComparisonResult ( symbol    = self.gof.symbol ,
+                                  method    = self.gof.method ,
+                                  t_value   = t_value         ,
+                                  p_value   = p_value         ,
+                                  t_counter = t_counter       ,
+                                  p_counter = p_counter       ,                                  
+                                  t_ecdf    = t_ecdf          )
     
 # =============================================================================
 ## @class NTOYS
@@ -1310,23 +1310,23 @@ class NTOYS (TOYS_BASE) :
             p_value   = p_counter.eff
             t_counter = t_ecdf.counter() 
             
-            results.append ( TwoSamplesTestResult ( symbol    = gof.symbol ,
-                                                    method    = gof.method ,
-                                                    t_value   = t_value    ,
-                                                    p_value   = p_value    ,
-                                                    t_counter = t_counter  ,
-                                                    p_counter = p_counter  ,                                  
-                                                    t_ecdf    = t_ecdf     ) )
+            results.append ( ComparisonResult ( symbol    = gof.symbol ,
+                                                method    = gof.method ,
+                                                t_value   = t_value    ,
+                                                p_value   = p_value    ,
+                                                t_counter = t_counter  ,
+                                                p_counter = p_counter  ,                                  
+                                                t_ecdf    = t_ecdf     ) )
             
 
         results  = tuple ( results )
-        
-        p_value  = p_counter.eff
-        combined = TwoSamplesTestResult ( symbol    = symbol_COMBINE , 
-                                          method    = method_COMBINE , 
-                                          p_value   = p_value   ,
-                                          p_counter = p_counter ) 
 
+        p_value  = p_counter.eff
+        combined = ComparsionResult ( symbol    = symbol_COMBINE , 
+                                      method    = method_COMBINE , 
+                                      p_value   = p_value   ,
+                                      p_counter = p_counter ) 
+        
         del statistics        
         return resuls, combined 
     
@@ -1408,22 +1408,22 @@ class NTOYS (TOYS_BASE) :
             p_counter = item.p_counter
             p_value   = p_counter.eff 
             
-            result.append ( TwoSamplesTestResult ( symbol    = gof.symbol ,
-                                                   method    = gof.method ,
-                                                   t_value   = t_value    ,
-                                                   p_value   = p_value    ,
-                                                   t_counter = t_counter  ,
-                                                   p_counter = p_counter  ,                                  
-                                                   t_ecdf    = t_ecdf     ) )
+            result.append ( ComparisonResult ( symbol    = gof.symbol ,
+                                               method    = gof.method ,
+                                               t_value   = t_value    ,
+                                               p_value   = p_value    ,
+                                               t_counter = t_counter  ,
+                                               p_counter = p_counter  ,                                  
+                                               t_ecdf    = t_ecdf     ) )
             
         results = tuple ( results )
 
         p_value  = p_counter.eff        
-        combined = TwoSamplesTestResult ( symbol    = symbol_COMBINE , 
-                                          method    = method_COMBINE , 
-                                          p_value   = p_value        ,
-                                          p_counter = p_counter      ) 
-
+        combined = ComparisonResult ( symbol    = symbol_COMBINE , 
+                                      method    = method_COMBINE , 
+                                      p_value   = p_value        ,
+                                      p_counter = p_counter      ) 
+        
         del statistics 
         gc.collect()
         

@@ -28,7 +28,6 @@ __all__     = (
     ## 
     'structured2unstructured' , ## convert structured numpy-array to unstructured one
     ##
-    'TwoSamplesTestResult'    , ## Result of Two-Samples-Test 
     'TwoDataSets'             , ## helper keeper of two dataset with optional weights
     'ComparisonResult'        , ## helper keeper of Comparison results for two datasets 
     'HistoComparisonResult'   , ## helper keeper of Comparison results for two histograms                                       
@@ -968,33 +967,6 @@ def data2ecdf ( data , weight = None ) :
     weight = numpy.ascontiguousarray ( weight )
     
     return WECDF ( data2vct ( data ) , data2vct ( weight ) ) 
-
-# =============================================================================
-## Two-Samples-Test result  
-TwoSamplesTestResult     = namedtuple ( 'TwoSamplesTestResult'  ,
-                                        ( 'symbol'    ,   ## comparator symbol
-                                          'method'    ,   ## method name 
-                                          ## 
-                                          't_value'   ,   ## observed t-value
-                                          'p_value'   ,   ## p-value
-                                          'n_sigma'   ,   ## significance
-                                          ##
-                                          't_counter' ,   ## t-values statistics 
-                                          'p_counter' ,   ## p-value  (efficiency counter)
-                                          't_ecdf'    ) , ## empirical CDF for t-values 
-                                        defaults = ( '?' , '<UNSPECIFIED>' ,
-                                                     None , None , None , None , None , None ) )
-
-# =============================================================================
-## comparison 1D-result  
-## Comparison1DResult   = namedtuple ( 'Comparison1DResult'  ,
-##                                    ( 't_value'   ,   ## observed t-value 
-##                                      'p_value'   ,   ## p-value 
-##                                      'n_sigma'   ,   ## significance
-##                                      ##
-##                                      't_counter' ,   ## t-values statistics 
-##                                      't_ecdf'    ) , ## empirical CDF for t-values 
-##                                    defaults = ( None , None , None , None , None ) )
 
 # =============================================================================
 ## comparison result  

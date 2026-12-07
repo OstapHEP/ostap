@@ -548,7 +548,7 @@ def format_row ( tvalue    = None , ## observed t-value
     
     has_tvalue   = not tvalue   is None and isinstance ( tvalue   , num_types            ) 
     has_tecdf    = not tecdf    is None and isinstance ( tecdf    , ECDF                 ) and not    tecdf.empty () 
-    has_pvalue   = not pvalue   is None and isinstance ( pvalue   , pvalue_types         ) 
+    has_pvalue   = not pvalue   is None and isinstance ( pvalue   , pvalue_types         ) and 0 <= float ( pvalue ) <= 1 
     has_pcounter = not pcounter is None and isinstance ( pcounter , ( EE , EffCounter )  ) and not pcounter.empty () 
     has_tcounter = not tcounter is None and isinstance ( tcounter , ( SE , WSE        )  ) and not tcounter.empty () 
     has_nsigma   = not nsigma   is None and isinstance ( nsigma   , pvalue_types         ) and 0 <= float ( nsigma ) 
@@ -565,13 +565,16 @@ def format_row ( tvalue    = None , ## observed t-value
         has_tcounter = True 
 
     if not has_nsigma and has_pvalue :
+        
         pv         = clip_pvalue  ( pvalue ) 
         nsigma     = significance ( pv     ) ## convert  it to significance
         has_nsigma = True 
-        
+    
+    header     = full_header
+
+    ## full row 
     if has_tvalue and has_pvalue and has_tcounter :
         
-        header     = full_header
 
         mean       = tcounter.mean   ()
         rms        = tcounter.rms    () 
@@ -583,8 +586,8 @@ def format_row ( tvalue    = None , ## observed t-value
         
         pv         = clip_pvalue  ( pvalue ) 
         nsigma     = significance ( pv     ) ## convert  it to significance
-        ## 
-       
+        ##
+        
         pvalue     = format_pvalue ( pvalue )
         nsigma     = format_nsigma ( nsigma )
 
@@ -594,8 +597,6 @@ def format_row ( tvalue    = None , ## observed t-value
 
     elif has_tvalue and has_pvalue :
         
-        header     = short_header 
-
         items      = tvalue, 
         row, unit  = pretty_row  ( *items , width = width , precision = precision )
         unit       = '[%s]' % unit if unit else unit
@@ -606,12 +607,10 @@ def format_row ( tvalue    = None , ## observed t-value
         pvalue     = format_pvalue ( pvalue )
         nsigma     = format_nsigma ( nsigma )
          
-        row     = row + ( unit , pvalue , nsigma )
+        row     = row + ( '' , '' , '' , '' , unit , pvalue , nsigma )
         return header , row 
 
     elif has_pvalue :
-
-        header     = p_header 
 
         pv         = clip_pvalue  ( pvalue ) 
         nsigma     = significance ( pv     ) ## convert  it to significance
@@ -620,45 +619,42 @@ def format_row ( tvalue    = None , ## observed t-value
         pvalue     = format_pvalue ( pvalue )
         nsigma     = format_nsigma ( nsigma )
 
-        row        = pvalue , nsigma  
+        row        = '' , '' , '' , '', '' , '' , pvalue , nsigma  
         
         return header , row
 
     elif has_tcounter :
         
-        header     = full_header
-
         mean       = tcounter.mean   ()
         rms        = tcounter.rms    () 
         vmin, vmax = tcounter.minmax () 
 
-        items      = '' , mean, rms , vmin , vmax
+        items      = mean, rms , vmin , vmax
         row, unit  = pretty_row  ( *items , width = width , precision = precision )
         unit       = '[%s]' % unit if unit else unit
         
-        row = row + ( unit , )
+        row = ( '', ) + row + ( unit , '' , '' )
         
         return header , row
     
     elif has_tvalue :
         
-        header     = full_header [ :-2 ]
         items      = tvalue, 
         row, unit  = pretty_row  ( *items , width = width , precision = precision )
         unit       = '[%s]' % unit if unit else unit
-        row        = row + ( unit , ) 
+        row        = row + ( '' , '' , '' , '' , unit , '' , '' ) 
+        
         return header, row
 
     elif has_nsigma :
         
-        header     = full_header [ :-1 ]
         nsigma     = format_nsigma ( nsigma )
-        row        = nsigma ,
+        row        = '' , '' , '' , '' , '' , '' , '' , nsigma 
         
         return header, row
     
     ## no data for table 
-    return () , ()
+    return header , ()
 
 # ==========================================================================
 ## Get results in form of the table 

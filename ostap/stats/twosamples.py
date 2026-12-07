@@ -40,8 +40,8 @@ __all__     = (
     'mann_whitney'       , ## Mann-Whitney           2-samples test (NO WEIGHTS!)
     'savage'             , ## (symmetrized) Savage   2-samples test (NO WEIGHTS!)
     ## 
-    "TwoSamplesTest"     , ## Two-Samples Test
-    "TwoSamplesToys"     , ## Toys/Permutations for Two-Samples Test 
+    "TwoSamples1DTest"   , ## Two-Samples Test
+    "TwoSamples1DToys"   , ## Toys/Permutations for Two-Samples Test 
     ## 
 )
 # =============================================================================
@@ -56,20 +56,20 @@ from   ostap.stats.utils       import full_header, t_header
 from   ostap.math.math_ve      import significance
 from   ostap.math.ve           import fmt_pretty_ve
 from   ostap.stats.counters    import SE, EffCounter, ECDF
-from   ostap.stats.utils       import ( data2ecdf            ,
-                                        weight_trivial       ,
-                                        valid_data_shape     ,
-                                        valid_weight         ,
-                                        compatible_weights   ,
-                                        num_features         ,  
-                                        clip_pvalue          ,
-                                        method_name          ,
-                                        symbol_name          ,   
-                                        format_pvalue        ,
-                                        format_nsigma        ,
-                                        symbol_COMBINE       ,
-                                        method_COMBINE       ,
-                                        TwoSamplesTestResult )
+from   ostap.stats.utils       import ( data2ecdf          ,
+                                        weight_trivial     ,
+                                        valid_data_shape   ,
+                                        valid_weight       ,
+                                        compatible_weights ,
+                                        num_features       ,  
+                                        clip_pvalue        ,
+                                        method_name        ,
+                                        symbol_name        ,   
+                                        format_pvalue      ,
+                                        format_nsigma      ,
+                                        symbol_COMBINE     ,
+                                        method_COMBINE     ,
+                                        ComparisonResult   )
 from   ostap.stats.pvalue      import make_permutations
 from   ostap.utils.ranges      import lrange 
 import ostap.stats.pvalues     as     PVS       
@@ -522,9 +522,9 @@ def epps_singleton ( data1       ,
     return Ostap.Math.epps_singleton ( ecdf1 , ecdf2 , frequencies )
 
 # =============================================================================
-## @class TwoSamplesTest
+## @class TwoSamples1DTest
 #  Two-Samples Test for 1D-datasets  
-class TwoSamplesTest ( object ) :
+class TwoSamples1DTest ( object ) :
     """ Two-sample test for 1D-datasets 
     """
     def __init__ ( self        ,
@@ -686,13 +686,13 @@ class TwoSamplesTest ( object ) :
         return r, r1, r2
 
 # =============================================================================
-## @class TwoSamplesToys
+## @class TwoSamples1DToys
 #  Toys for Two-Samples Test for 1D datasets 
-class TwoSamplesToys(TwoSamplesTest):
-    """ Toys for Two-sample test for 1D dataset 
+class TwoSamples1DToys(TwoSamples1DTest):
+    """ Toys for Two-sample test for 1D datasets 
     """
     # =========================================================================
-    ## Initialize TSToys object 
+    ## Initialize the object 
     def __init__ ( self            ,
                    data1           ,
                    data2           ,
@@ -709,7 +709,7 @@ class TwoSamplesToys(TwoSamplesTest):
 
         self.__t_counters = defaultdict(SE) 
         self.__t_ecdfs    = {} 
-        self.__silent   = True if silent else False
+        self.__silent     = True if silent else False
         
         self.__p_counter  = EffCounter() 
         
@@ -916,58 +916,27 @@ class TwoSamplesToys(TwoSamplesTest):
 
         symbol, method = Labels.get ( label , ( symbol_name ( label ) , method_name ( label ) ) )             
         
-        return TwoSamplesTestResult ( symbol    = symbol    ,
-                                      method    = method    , 
-                                      t_value   = t_value   , 
-                                      p_value   = p_value   ,
-                                      n_sigma   = n_sigma   ,
-                                      t_counter = t_counter ,
-                                      t_ecdf    = t_ecdf    )
+        return ComparsionResult ( symbol    = symbol    ,
+                                  method    = method    , 
+                                  t_value   = t_value   , 
+                                  p_value   = p_value   ,
+                                  n_sigma   = n_sigma   ,
+                                  t_counter = t_counter ,
+                                  t_ecdf    = t_ecdf    )
     
     # =========================================================================
     ## format a row in the summary table
     def row  ( self , result , width = 6 , precision = 4 ) :
         """ Format a row in the sumamry table
         """
-        t_value    = result.t_value 
-        t_counter  = result.t_counter
-        p_value    = result.p_value 
-        n_sigma    = result.n_sigma
-        
-        mean       = t_counter.mean   ()
-        rms        = t_counter.rms    () 
-        vmin, vmax = t_counter.minmax () 
-        
-        mxv = max ( abs ( t_value      ) ,
-                    abs ( mean.value() ) ,
-                    mean.error()         , rms ,
-                    abs ( vmin )  , abs ( vmax ) ) 
-        
-        fmt, fmtv , fmte , expo = fmt_pretty_ve ( VE ( mxv ,  mean.cov2() ) ,
-                                                  width       = width       ,
-                                                  precision   = precision   , 
-                                                  parentheses = False       )
-        
-        if expo : scale = 10**expo
-        else    : scale = 1
-        
-        fmt2 = '%s/%s' % ( fmtv , fmtv ) 
-
-        vs  = t_value / scale
-        vm  = mean    / scale
-        vr  = rms     / scale
-        vmn = vmin    / scale
-        vmx = vmax    / scale
-        
-        p_value = format_pvalue ( p_value )
-        n_sigma = format_nsigma ( n_sigma )
-        
-        return ( fmtv  % vs ,
-                 fmt   % ( vm.value() , vm.error() ) ,
-                 fmtv  % vr                          ,
-                 fmtv  % vmn                         ,
-                 fmtv  % vmx                         ,
-                 ( '[%s]' % format_pow10 ( expo ) )  if expo else '' , p_value , n_sigma )
+        ## format single row 
+        header , row   = format_row ( tvalue   = result.t_value   ,
+                                      pvalue   = result.p_value   ,
+                                      tecdf    = result.t_ecdf    ,
+                                      pcounter = result.p_counter ,
+                                      tcounter = result.t_counter ,
+                                      nsigms   = result.n_sigma   ) 
+        return row
     
     # =========================================================================
     ## Make a summary table
@@ -994,23 +963,19 @@ class TwoSamplesToys(TwoSamplesTest):
         
         ## the combined row
         p_value  = self.p_counter.eff
-        pv       = clip_pvalue   ( p_value )
-        n_sigma  = significance  ( pv      ) 
-        p_value  = format_pvalue ( p_value )
-        n_sigma  = format_nsigma ( n_sigma )
-        combined = ( symbol_COMBINE , method_COMBINE )  + ( ( '', ) * 6 ) + ( p_value , n_sigma ) 
+        combined = ComparisonResult ( p_value = p_value )
+        combined = ( symbol_COMBINE , method_COMBINE ) + self.row ( result , width = width , precision = precision )
         rows.append ( combined  )
 
-        ## variound combinations 
+        ## various combinations 
         pvs = tuple ( pvs )
         for method in PVS.combine_methods :
-            p_value  = PVS.combine_pvalues ( pvs , method ) 
-            pv       = clip_pvalue         ( p_value ) 
-            n_sigma  = significance        ( pv      ) 
-            p_value  = format_pvalue ( p_value )
-            n_sigma  = format_nsigma ( n_sigma )
-            mname    = method_name ( method.title() ) 
-            combined = ( symbol_COMBINE , mname )  + ( ( '', ) * 6 ) + ( p_value , n_sigma ) 
+            p_value     = PVS.combine_pvalues ( pvs , method )
+            method_name = method_name ( method.title () ) 
+            combined    = ComparisonResult ( symbol  = symbol_COMBINE ,
+                                             method  = method_name    ,
+                                             p_value = p_value        )
+            combined = ( symbol_COMBINE , method_name ) + self.row ( result , width = width , precision = precision )
             rows.append ( combined  )
                     
         rows = T.remove_empty_columns ( rows ) 

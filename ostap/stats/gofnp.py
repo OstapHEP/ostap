@@ -12,7 +12,9 @@ __version__ = "$Revision$"
 __author__  = "Vanya BELYAEV Ivan.Belyaev@cern.ch"
 __date__    = "2024-09-29"
 __all__     = (
-    'GoFnp' , ## A base class for numpy-related family of methods to probe goodness-of-fit
+    'GoFnp'           , ## A base class for numpy-related family of methods to probe goodness-of-fit
+    'TwoSamplesTest1' , ## Run several Two-Sample-Test estimators  
+    'TwoSamplesTest2' , ## Run several Two-Sample-Test estimators 
 )
 # =============================================================================
 from   ostap.core.ostap_types   import num_types 
@@ -25,7 +27,7 @@ from   ostap.stats.utils        import ( weight_trivial          ,
                                          num_features            ,
                                          normalize_pooled        ,
                                          structured2unstructured ,
-                                         TwoSamplesTestResult    ,
+                                         ComparisonResult        ,
                                          method_name             ,
                                          symbol_COMBINE          ,
                                          method_COMBINE          ) 
@@ -33,7 +35,8 @@ from   ostap.stats.counters     import EffCounter, ECDF, EE, SE, WSE
 from   ostap.stats.gof_utils    import draw_ecdf, format_row 
 from   ostap.utils.memory       import memory_enough
 import ostap.stats.pvalues      as PVS
-import ostap.math.math_base    
+import ostap.math.math_base
+import abc 
 # =============================================================================
 # logging 
 # =============================================================================
@@ -279,13 +282,13 @@ class GoFnp (AGoFnp,Config) :
     def result ( self ) :
         """ Results of Two-Sample-Test
         """
-        return TwoSampleTestResult ( symbol    = self.symbol    ,
-                                     method    = self.method    ,
-                                     t_value   = self.t_value   , 
-                                     p_value   = self.p_value   , 
-                                     t_counter = self.t_counter , 
-                                     p_counter = self.p_counter , 
-                                     t_ecdf    = self.t_ecdf    )
+        return ComparisonResult ( symbol    = self.symbol    ,
+                                  method    = self.method    ,
+                                  t_value   = self.t_value   , 
+                                  p_value   = self.p_value   , 
+                                  t_counter = self.t_counter , 
+                                  p_counter = self.p_counter , 
+                                  t_ecdf    = self.t_ecdf    )
     # =========================================================================
     ## (re)set all statistics at once
     def set ( self ,
@@ -454,20 +457,13 @@ class GoFnp (AGoFnp,Config) :
                                   weight2 = weight2 )
 
 # =============================================================================
-## @class TwoSamplesBase
-#  BAse class to two-samples test 
-# =============================================================================
-## @class NGoF 
-#  Helper class to run several Goodness-of-Fit/Two-Samples-Test estimators
-#  It can be (much?) more efficient than running all estimators one-by-one 
-class NGoFnp ( Config ) :
-    """ Helper class to use several Goodness-of-Fit/Two-Samples-Test estimators
-    - It can be (much?) more efficient than running all estimators one-by-one 
+## @class TwoSamplesTestBase  
+#  Helper base class to run several Two-Samples-Test estimators
+class TwoSamplesTestBase (abc.ABC,Config) :
+    """ Helper class to use several Two-Samples-Test estimators
     """
-    
     def __init__  ( self                ,
                     gofs                , ## estimators
-                    nToys       = None  ,
                     silent      = False ,
                     progress    = True  ,
                     parallel    = False , 
@@ -479,83 +475,120 @@ class NGoFnp ( Config ) :
         
         if not gofs or any ( not isinstance ( gof , AGoFnp ) or not gof.two_samples for gof in gofs ) :
             raise TypeError ( "Invalid `gofs' type: [%s]" %  ( ', '.join ( typename ( g ) for g in gofs ) ) ) 
-        
+
         self.__gofs        = gofs
         self.__N           = len ( self.gofs ) 
-        self.__nToys       = nToys if isinstance ( nToys , integer_types ) and 1 < nToys  else min ( gof.nToys for gof in self.gofs )
         
         self.__silent      = True if silent   else False
         self.__progress    = True if progress else False
-        self.__parallel    = True if parallel else False
+        self.__parallel    = all ( gof.parallel for gof in self.gofs ) if parallel else False
+        
         self.__random_seed = random_seed
+
+        ## weight supported ? 
+        self.__weights_supported = all ( gof.weights_supported for gof in self.gofs )
         
         self.__results     = ()
         self.__combined    = ()
 
-        ## initiaize the base 
-        super().__init__ ( nToys       = self.nToys    ,
-                           silent      = self.silent   ,
+        ## initialize the base 
+        super().__init__ ( silent      = self.silent   ,
                            progress    = self.progress ,
                            parallel    = self.parallel ,                        
                            gofs        = self.gofs     , 
                            N           = self.N        ,
                            random_seed = random_seed   ) 
-                           
-    @property
-    def nToys ( self  ) :
-        """`nToys`:  number of toys/permutatinos
-        """
-        return self.__nToys
-
+        
+    # =========================================================================
+    ## show progress bar?
     @property
     def progress ( self  ) :
         """`progress`: show progress bar?
         """
         return self.__progress 
 
+    # =========================================================================
+    ## use parallel processing?
     @property
     def parallel  ( self  ) :
         """`parallel`: use parallel processing?
         """
         return self.__parallel 
 
+    # =========================================================================
+    ## use this random seed
     @property
     def random_seed ( self  ) :
         """`random_seed`: use this random seed
         """
         return self.__random_seed
 
+    # =========================================================================
+    ## Are weights supported by this GoF estimator?
+    @property 
+    def weights_supported ( self ) :
+        """`weghts_supported`: Are weights supported by this estimator?
+        """
+        return self.__weight_supported
 
     # =========================================================================
-    ## List of Goodness-of-Fit/Two-Samples-Test estimators
+    ## List of Two-Samples-Test estimators
     @property
     def gofs  ( self ) :
-        """`gofs` : List of Goodness-of-Fit/Two-Samples-Test estimators 
+        """`gofs` : List of Two-Samples-Test estimators 
         """
         return self.__gofs
     
     # =========================================================================
-    ## number of Goodness-of-Fit/Two-Samples-Test estimators
+    ## number Two-Samples-Test estimators
     @property
     def N ( self ) :
         """`N` : number of of Goodness-of-Fit/Two-Samples-Test estimators 
         """
         return self.__N 
-        
+    
+    # =========================================================================
+    ## Get ALL results for ALL Two-Samples-Test estimators"""
     @property
-    def all_results  ( self ) :
-        """`all_results` : get all available results for all Goodness-of-Fit/Two-Samples-Test estimators"""
+    def results  ( self ) :
+        """`results` : get ALL results for ALL Two-Samples-Test estimators"""
         return self.__results
-
+    @results.setter
+    def results  ( self , value ) :
+        self.__results = value 
+        
+    # =========================================================================
+    ## Get ALL COMBINED results for ALL Two-Samples-Test estimators"""
     @property
     def combined ( self ) :
-        """`combined` : get all COMBINED results for all Goodness-of-Fit/Two-Samples-Test estimators"""
-        return self.__combined 
+        """`combined` : get all COMBINED results for ALL Two-Samples-Test estimators"""
+    @combined.setter
+    def combined ( self , value ) :
+        self.__combined  = value 
         
+    # =========================================================================
+    ## Get the results for *ALL* estimators and *ALL* combined results
+    #  @code
+    #  gof               = 
+    #  results, combined = gof.run ( data1 = ... , data2 = ... ) 
+    #  @endcode 
+    @abc.abstractmethod
+    def run ( self           ,
+              data1          ,
+              data2          , * ,
+              tvalues = None , 
+              weight1 = None ,
+              weight2 = None ) :
+        """ Get the results for all estimators and all combined results
+        >>> gof               = 
+        >>> results, combined = gof.run ( data1 = ... , data2 = ... ) 
+        """
+        return NotImplemented 
+
     # =========================================================================
     ## Get a vector of t-values  for all estimators
     #  @code
-    #  gof = NGOF ( ... )
+    #  gof      = ...
     #  t_values = gof.tvalues ( data1 = ... , data2 = ... ) 
     #  @endcode 
     def tvalues ( self               ,
@@ -569,29 +602,214 @@ class NGoFnp ( Config ) :
         >>> gof = GOF ( ... )
         >>> t_values = gof.tvalues ( data1 = ... , data2 = ... ) 
         """
+        
         return tuple ( gof.tvalue ( data1      = data1      ,
                                     data2      = data2      ,
                                     weight1    = weight1    , 
                                     weight2    = weight2    ,
                                     normalize  = normalize  ,
                                     importance = importance ) for gof in self.gofs )
+
+    # =========================================================================
+    ## Prepare the summary table  
+    def make_table ( self          ,
+                     title  = ''   ,
+                     prefix = ''   ,
+                     style  = None ) :
+        """ Prepare the summary table
+        """
+        header = ( '' , 'Method' ) +  U.full_header        
+        rows   = [ header ]
+        
+        for r in self.results + self.combined : 
+            
+            ## format single row 
+            hdr , row = format_row ( tvalue   = r.t_value   ,
+                                     pvalue   = r.p_value   ,
+                                     tecdf    = r.t_ecdf    ,
+                                     pcounter = r.p_counter ,
+                                     tcounter = r.t_counter )
+            
+            row = ( r.symbol , r.method ) + row
+            rows.append ( row )
+            
+        import ostap.logger.table as T 
+        rows  = T.remove_empty_columns ( rows )
+
+        title = title if title else 'Two-Samples-Tests report' 
+        table = T.table  ( rows , title = title , prefix = prefix , style = style  ) 
+
+        return table
+
+    # =========================================================================
+    ## Prepare the summary table  
+    def report ( self          ,
+                 title  = ''   ,
+                 prefix = '# ' ,
+                 style  = None ) :
+        """ Prepare the summary table
+        """        
+        title = title if title else 'Two-Samples-Tests report' 
+        table = self.make_table ( title  = title  ,
+                                  prefix = prefix ,
+                                  style  = style  )
+        logger.info ( '%s:\n%s' % ( title , table ) ) 
+
     
+# =============================================================================
+## @class TwoSamplesTest1
+#  Helper base class to run several Two-Samples-Test estimators
+class TwoSamplesTest1 (TwoSamplesTestBase) :
+    """ Helper class to use several Two-Samples-Test estimators
+    """
     # =========================================================================
     ## Get the results for *ALL* estimators and *ALL* combined results
     #  @code
-    #  gof  = NGOF ( ... )
-    #  results, combined = gof.results ( data1 = ... , data2 = ... ) 
+    #  gof               = 
+    #  results, combined = gof.run ( data1 = ... , data2 = ... ) 
     #  @endcode 
-    def results ( self           ,
-                  data1          ,
-                  data2          , * ,
-                  tvalues = None , 
-                  weight1 = None ,
-                  weight2 = None ) :
+    def run ( self           ,
+              data1          ,
+              data2          , * ,
+              tvalues = None , 
+              weight1 = None ,
+              weight2 = None ) :
         """ Get the results for all estimators and all combined results
-        >>> gof  = NGOF ( ... )
-        >>> results, combined = gof.results ( data1 = ... , data2 = ... ) 
+        >>> gof               = 
+        >>> results, combined = gof.run ( data1 = ... , data2 = ... ) 
         """
+
+        self.results  = () 
+        self.combined = () 
+        
+        if not self.weights_supported : 
+            if not weight_trivial ( weight1 ) : raise ValueError ( "weight1 must be *trivial*" ) 
+            if not weight_trivial ( weight2 ) : raise ValueError ( "weight2 must be *trivial*" )
+
+        ## unpack data, if needed 
+        uds1 = structured2unstructured ( data1 , copy = False ) 
+        uds2 = structured2unstructured ( data2 , copy = False ) 
+        
+        ## transform ?
+        uds1 , uds2 = self.unpack ( data1 , data2 ) 
+        
+        ## check validity and consitency of input parameters 
+        check_all ( uds1 , uds2 , weight1 , weight2 , typename ( self ) ) 
+
+        normalize = True
+        
+        if all ( gof.normalize for gof in self.gofs ) :
+            uds1 , uds2 = normalize_pooled ( data1   = uds1    ,
+                                             data2   = uds2    ,
+                                             weight1 = weight1 ,
+                                             weight2 = weight2 )
+            normalize = False 
+            
+        # =====================================================================
+        # check vector of t-values 
+        # =====================================================================
+        if tvalues is None or \
+           not tvalues     or \
+           not isinstance ( tvalue , sequence_types ) or \
+           not len ( tvalues ) == self.N              or \
+           not all ( isinstance ( t , num_types ) for t in tvalues ) : 
+            
+            tvalues = self.tvalues ( data1      = uds1      ,
+                                     data2      = uds2      ,
+                                     weight1    = weigth1   ,
+                                     weight2    = weigth2   ,
+                                     normalize  = normalize ,
+                                     importance = True      )
+
+
+        results = [] 
+        # =====================================================================
+        ## run ALL estimators sequentially one-by-one
+        # =====================================================================
+        for gof , tvalue in zip ( self.gofs , tvalues ) :
+            tv , pv = gof.pvalue  ( data1   = uds1    ,
+                                    data2   = uds2    ,
+                                    weight1 = weight1 , 
+                                    weight2 = weight2 ,
+                                    tvalue  = ivalue  )
+            result = ComparionResult ( symbol    = god.symbol ,
+                                       methos    = gof.method ,
+                                       t_value   = tv         ,
+                                       p_value   = pv         ,
+                                       t_encdf   = gof.t_ecdf    if hasattr ( gof , 't_ecdf'    ) else None ,
+                                       t_counter = gof.t_counter if hasattr ( gof , 't_counter' ) else None ,
+                                       p_counter = gof.p_counter if hasattr ( gof , 'p_counter' ) else None )
+            
+            self.results = tuple ( results )
+
+        
+        # =====================================================================
+        ## collect all p-values from all individual 
+        pvs = tuple ( [ r.p_value for r in self.results ] )
+
+        combined = [] 
+        for method in PVS.combine_methods :
+            
+            pv = PVS.combine_pvalues ( pvs , method )
+            rr = ComparisonResult    ( symbol  = symbol_COMBINE                   , 
+                                       method  = method_name ( method.title () )  , 
+                                       p_value = pv )
+            combined.append ( rr )
+
+        self.results  = tuple ( results  )
+        self.combined = tuple ( combined )
+            
+
+        if not self.silent : self.report ( prefix = '# ' ) 
+        return self.results, self.combined 
+        
+# =============================================================================
+## @class TwoSamplesTest2
+#  Helper class to run several Two-Samples-Test estimators
+#  It can be (much?) more efficient than running all estimators one-by-one 
+class TwoSamplesTest2 (TwoSamplesTestBase) :
+    """ Helper class to use several Two-Samples-Test estimators
+    - It can be (much?) more efficient than running all estimators one-by-one 
+    """
+    
+    def __init__  ( self         ,
+                    gofs         , ## estimators
+                    nToys = None , **kwargs ) :
+        
+        ## initialize the base 
+        super().__init__  ( gofs , **kwargs )
+        
+        # ====================================================================
+        ## number of toys/permutations
+        if     isinstance ( nToys , inetegr_types ) and 1 < nToys : self.__nToys = nToys
+        else : self.__nToys  = min ( ( g.nToys for g in self.gofs if hasattr ( g , 'nToys' ) and 1 < g.nToys ) , default = 100 )
+        
+    # =========================================================================
+    @property 
+    def nToys ( self ) :
+        """`nToys` : number of toys/permutations used for p-value"""
+        return self.__nToys
+
+    # =========================================================================
+    ## Get the results for *ALL* estimators and *ALL* combined results
+    #  @code
+    #  gof               = 
+    #  results, combined = gof.run ( data1 = ... , data2 = ... ) 
+    #  @endcode 
+    def run ( self           ,
+              data1          ,
+              data2          , * ,
+              tvalues = None , 
+              weight1 = None ,
+              weight2 = None ) :
+        """ Get the results for all estimators and all combined results
+        >>> gof               = 
+        >>> results, combined = gof.run ( data1 = ... , data2 = ... ) 
+        """
+                    
+        self.results  = ()
+        self.combined = ()
+                    
         if any ( not gof.weight_supported for gof in self.gofs ) : 
             if not weight_trivial ( weight1 ) : raise ValueError ( "weight1 must be *trivial*" ) 
             if not weight_trivial ( weight2 ) : raise ValueError ( "weight2 must be *trivial*" )
@@ -650,79 +868,30 @@ class NGoFnp ( Config ) :
                                             progress = self.progress )
 
         # =====================================================================
-        ## Use more algorithms  to combine p-values  
+        ## Use more algorithms to combine p-values  
         # =====================================================================
         
         combined = [ combined ]
         
-        ## collect all p-values from all individual 
+        ## collect all p-values from all individual results 
         pvs = tuple ( [ r.p_value for r in results ] )
         
-        for method in PVS.combine_methods :
-            
-            pv = PVS.combine_pvalues  ( pvs , method )
-            rr = TwoSamplesTestResult ( symbol  = symbol_COMBINE                   , 
-                                        method  = method_name ( method.title () )  , 
-                                        p_value = pv )
+        for method in PVS.combine_methods :            
+            pv = PVS.combine_pvalues ( pvs , method )
+            rr = ComparisonResult    ( symbol  = symbol_COMBINE                   , 
+                                       method  = method_name ( method.title () )  , 
+                                       p_value = pv )
             combined.append ( rr )
             
         # =====================================================================
         ## store all local results 
         # =====================================================================
-        self.__results  = tuple ( results  ) 
-        self.__combined = tuple ( combined ) 
+        self.results  = tuple ( results  ) 
+        self.combined = tuple ( combined ) 
                                        
-        if self.silent : self.report ( prefix = '# ' ) 
-
-        return self.all_results, self.combined 
-        
-    # =========================================================================
-    ## Prepare the summary table  
-    def make_table ( self          ,
-                     title  = ''   ,
-                     prefix = ''   ,
-                     style  = None ) :
-        """ Prepare the summary table
-        """
-                
-        data = self.all_results + self.combined
-
-        header = ( '' , 'Method' ) +  U.full_header        
-        rows   = [ header ]
-        
-        for r in data :
-            
-            ## format single row 
-            hdr , row = format_row ( tvalue   = r.t_value   ,
-                                     pvalue   = r.p_vaue    ,
-                                     tecdf    = r.t_ecdf    ,
-                                     pcounter = r.p_counter ,
-                                     tcounter = r.t_counter )
-            
-            row = ( r.symbol , r.method ) + row
-            rows.append ( row )
-            
-        import ostap.logger.table as T 
-        rows  = T.remove_empty_columns ( rows )
-
-        title = title if title else 'Goodness-Of-Fit/Two-Samples-Test report' 
-        table = T.table  ( rows , title = title , prefix = prefix , style = style  ) 
-
-        return table
-
-    # =========================================================================
-    ## Prepare the summary table  
-    def report ( self          ,
-                 title  = ''   ,
-                 prefix = '# ' ,
-                 style  = None ) :
-        """ Prepare the summary table
-        """        
-        table  = self.make_table ( title  = title  ,
-                                   prefix = prefix ,
-                                   style  = style  )
-        logger.info ( '%s:\n%s' % ( title , table ) ) 
-                    
+        if not self.silent : self.report ( prefix = '# ' ) 
+        return self.results, self.combined 
+                            
 # =============================================================================
 
 if '__main__' == __name__ :
