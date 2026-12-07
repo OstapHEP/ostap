@@ -47,14 +47,13 @@ __all__     = (
 # =============================================================================
 from   collections             import defaultdict
 from   ostap.core.meta_info    import python_info 
-from   ostap.core.core         import VE, Ostap
+from   ostap.core.core         import Ostap
 from   ostap.math.math_base    import axis_range, data2vct, pos_infinity
 from   ostap.utils.cidict      import cidict_fun
 from   ostap.logger.pretty     import pretty_float, format_pow10 
 from   ostap.stats.gof_utils   import Labels, Keys, clip_pvalue 
 from   ostap.stats.utils       import full_header, t_header  
 from   ostap.math.math_ve      import significance
-from   ostap.math.ve           import fmt_pretty_ve
 from   ostap.stats.counters    import SE, EffCounter, ECDF
 from   ostap.stats.utils       import ( data2ecdf          ,
                                         weight_trivial     ,
@@ -65,11 +64,10 @@ from   ostap.stats.utils       import ( data2ecdf          ,
                                         clip_pvalue        ,
                                         method_name        ,
                                         symbol_name        ,   
-                                        format_pvalue      ,
-                                        format_nsigma      ,
                                         symbol_COMBINE     ,
                                         method_COMBINE     ,
                                         ComparisonResult   )
+from   ostap.stats.gof_utils   import format_row 
 from   ostap.stats.pvalue      import make_permutations
 from   ostap.utils.ranges      import lrange 
 import ostap.stats.pvalues     as     PVS       
@@ -916,7 +914,7 @@ class TwoSamples1DToys(TwoSamples1DTest):
 
         symbol, method = Labels.get ( label , ( symbol_name ( label ) , method_name ( label ) ) )             
         
-        return ComparsionResult ( symbol    = symbol    ,
+        return ComparisonResult ( symbol    = symbol    ,
                                   method    = method    , 
                                   t_value   = t_value   , 
                                   p_value   = p_value   ,
@@ -935,7 +933,7 @@ class TwoSamples1DToys(TwoSamples1DTest):
                                       tecdf    = result.t_ecdf    ,
                                       pcounter = result.p_counter ,
                                       tcounter = result.t_counter ,
-                                      nsigms   = result.n_sigma   ) 
+                                      nsigma   = result.n_sigma   ) 
         return row
     
     # =========================================================================
@@ -971,11 +969,11 @@ class TwoSamples1DToys(TwoSamples1DTest):
         pvs = tuple ( pvs )
         for method in PVS.combine_methods :
             p_value     = PVS.combine_pvalues ( pvs , method )
-            method_name = method_name ( method.title () ) 
+            mname       = method_name ( method.title () ) 
             combined    = ComparisonResult ( symbol  = symbol_COMBINE ,
-                                             method  = method_name    ,
+                                             method  = mname          ,
                                              p_value = p_value        )
-            combined = ( symbol_COMBINE , method_name ) + self.row ( result , width = width , precision = precision )
+            combined = ( symbol_COMBINE , mname ) + self.row ( result , width = width , precision = precision )
             rows.append ( combined  )
                     
         rows = T.remove_empty_columns ( rows ) 
