@@ -17,7 +17,7 @@ __all__     = (
     'TwoSamplesTest2' , ## Run several Two-Sample-Test estimators 
 )
 # =============================================================================
-from   ostap.core.ostap_types   import num_types 
+from   ostap.core.ostap_types   import num_types, integer_types, sequence_types  
 from   ostap.core.core          import VE  
 from   ostap.utils.core         import typename 
 from   ostap.utils.config       import Config
@@ -34,7 +34,7 @@ from   ostap.stats.utils        import ( weight_trivial          ,
 from   ostap.stats.counters     import EffCounter, ECDF, EE, SE, WSE 
 from   ostap.stats.gof_utils    import draw_ecdf, format_row 
 from   ostap.utils.memory       import memory_enough
-import ostap.stats.pvalues      as PVS
+import ostap.stats.pvalues      as     PVS
 import ostap.math.math_base
 import abc 
 # =============================================================================
@@ -487,6 +487,14 @@ class TwoSamplesTestBase (abc.ABC,Config) :
 
         ## weight supported ? 
         self.__weights_supported = all ( gof.weights_supported for gof in self.gofs )
+
+        ## get correct dimensuonality 
+        dimmnmx = [ gof.dimensionality for gof in self.gofs ]
+        dmin    = max ( ( dmn for dmn, dmx in dimmnmx                    )                  )
+        dmax    = min ( ( dmx for dmn, dmx in dimmnmx if not dmx is None ) , default = None )        
+        if dmin < 1 or ( dmax and dmax < dmin ) : raise TypeError ( "Invalid `dimensionality` [%s,%s]" % ( dmin , dmax ) )
+        self.__dimensionality  = dmin , dmax 
+
         
         self.__results     = ()
         self.__combined    = ()
@@ -546,7 +554,31 @@ class TwoSamplesTestBase (abc.ABC,Config) :
         """`N` : number of of Goodness-of-Fit/Two-Samples-Test estimators 
         """
         return self.__N 
-    
+
+    # =========================================================================
+    ## dimensionality of the problem: 
+    #  - <code>dmax=None</code> or <code>dmax=0</code> : no upper limit 
+    #  @code
+    #  gof = ...
+    #  dmin , dmax = gof.dimensionality
+    #  n_features  = ...
+    #  if  1 <= dmin <= n_features and ( not dmax or n_features <= dmax ) :
+    #  ...    <it's OK>  
+    #  @endcode
+    @property 
+    def dimensionality ( self ) :
+        """`dimensionality` : dimensionality of the problem
+        
+        - `dmax=None` or `dmax=0` :  no upper limit
+        
+        >>> gof = ...
+        >>> dmin , dmax = gof.dimensionality
+        >>> n_features  = ...
+        >>> if  1 <= dmin <= n_features and ( not dmax or n_features <= dmax ) :
+        ...      <it's OK>  
+        """
+        return self.__dimensionality 
+
     # =========================================================================
     ## Get ALL results for ALL Two-Samples-Test estimators"""
     @property
@@ -601,8 +633,7 @@ class TwoSamplesTestBase (abc.ABC,Config) :
         """ Get the vector of t-values for all estimators
         >>> gof = GOF ( ... )
         >>> t_values = gof.tvalues ( data1 = ... , data2 = ... ) 
-        """
-        
+        """        
         return tuple ( gof.tvalue ( data1      = data1      ,
                                     data2      = data2      ,
                                     weight1    = weight1    , 
@@ -696,8 +727,7 @@ class TwoSamplesTest1 (TwoSamplesTestBase) :
         ## check validity and consitency of input parameters 
         check_all ( uds1 , uds2 , weight1 , weight2 , typename ( self ) ) 
 
-        normalize = True
-        
+        normalize = True        
         if all ( gof.normalize for gof in self.gofs ) :
             uds1 , uds2 = normalize_pooled ( data1   = uds1    ,
                                              data2   = uds2    ,
@@ -740,6 +770,7 @@ class TwoSamplesTest1 (TwoSamplesTestBase) :
                                        t_counter = gof.t_counter if hasattr ( gof , 't_counter' ) else None ,
                                        p_counter = gof.p_counter if hasattr ( gof , 'p_counter' ) else None )
             
+            results.append ( result ) 
             self.results = tuple ( results )
 
         
@@ -781,7 +812,7 @@ class TwoSamplesTest2 (TwoSamplesTestBase) :
         
         # ====================================================================
         ## number of toys/permutations
-        if     isinstance ( nToys , inetegr_types ) and 1 < nToys : self.__nToys = nToys
+        if     isinstance ( nToys , integer_types ) and 1 < nToys : self.__nToys = nToys
         else : self.__nToys  = min ( ( g.nToys for g in self.gofs if hasattr ( g , 'nToys' ) and 1 < g.nToys ) , default = 100 )
         
     # =========================================================================

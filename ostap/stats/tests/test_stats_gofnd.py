@@ -14,24 +14,25 @@ os.environ [ "OMP_NUM_THREADS"      ]  = "1"
 os.environ [ "MKL_NUM_THREADS"      ]  = "1"
 os.environ [ "OPENBLAS_NUM_THREADS" ]  = "1"
 # ==============================================================================
-from   packaging.version      import Version
-from   ostap.plotting.canvas  import use_canvas
-from   ostap.utils.timing     import timing
-from   ostap.logger.pretty    import pretty_float
-from   ostap.plotting.canvas  import use_canvas
-from   ostap.math.math_ve     import significance
-from   ostap.utils.root_utils import batch_env
-from   ostap.utils.core       import typename 
-from   ostap.utils.basic      import numcpu
-from   ostap.logger.symbols   import plus_minus , greek_lower_sigma , likelihood 
-from   ostap.stats.gof_utils  import clip_pvalue
-from   ostap.stats.uniformity import algo_names as uniformity_algos 
-from   ostap.stats.tools      import ( hasLightGBM , hasXGBoost ,
-                                       hasCatBoost , hasSkLearn , 
-                                       hasPyTorch  )
-import ostap.fitting.models   as     M 
-import ostap.stats.gofnd      as     GnD
-import ostap.logger.table     as     T 
+from   packaging.version        import Version
+from   ostap.plotting.canvas    import use_canvas
+from   ostap.utils.timing       import timing
+from   ostap.logger.pretty      import pretty_float
+from   ostap.plotting.canvas    import use_canvas
+from   ostap.math.math_ve       import significance
+from   ostap.utils.root_utils   import batch_env
+from   ostap.utils.core         import typename 
+from   ostap.utils.basic        import numcpu
+from   ostap.logger.symbols     import plus_minus , greek_lower_sigma , likelihood 
+from   ostap.stats.gof_utils    import clip_pvalue
+from   ostap.stats.uniformity   import algo_names as uniformity_algos 
+from   ostap.stats.tools        import ( hasLightGBM , hasXGBoost ,
+                                         hasCatBoost , hasSkLearn , 
+                                         hasPyTorch  )
+from   ostap.fitting.fithelpers import SETPARS
+import ostap.stats.gofnd        as     GnD 
+import ostap.fitting.models     as     M 
+import ostap.logger.table       as     T 
 import ROOT, random   
 # ==============================================================================
 from   ostap.logger.logger import getLogger 
@@ -312,10 +313,14 @@ def test_GOF () :
     # ===========================================================================
     ## Bayesial IC 
     # ===========================================================================
-    bic_good = GnD.BayesianIC ( nToys = nToys , fitresult = rgood , data = data_good , parallel = True )
-    bic_bad  = GnD.BayesianIC ( nToys = nToys , fitresult = rbad  , data = data_bad  , parallel = True )
+    bic_good = GnD.BayesianIC ( nToys = nToys , fitresult = rgood , parallel = True )
+    bic_bad  = GnD.BayesianIC ( nToys = nToys , fitresult = rbad  , parallel = True )
     entry    = bic_good , bic_bad , 'Bayesian IC'
     to_test.append ( entry )
+    
+
+    
+    to_test   = random.choices ( to_test , k = 5 ) 
     
     # ===========================================================================
     ## Run the test and build the table
@@ -337,6 +342,26 @@ def test_GOF () :
         table = T.remove_empty_columns ( rows )     
         table = T.table ( table , title = title , prefix = '# ' , alignment = 'llcccccccccccccccc' )
         logger.info ( '%s:\n%s' % ( title , table ) )
+
+
+    # ===========================================================================
+    ## Run several tests at once 
+    # ===========================================================================
+    
+    gofs_good = tuple ( g [ 0 ] for g in to_test ) 
+    gofs_bad  = tuple ( g [ 1 ] for g in to_test ) 
+
+    
+    test_good1  = GnD.GoodnessOfFitTest1 ( gofs_good )
+    with timing ( "Goodness-Of-FitTest1" , logger = logger ) : 
+        with SETPARS ( pdf , dataset = data_good , set_pars = rgood ) : 
+            test_good1.run   ( pdf , data_good )
+
+        
+    test_good2  = GnD.GoodnessOfFitTest2 ( gofs_good )    
+    with timing ( "Goodness-Of-FitTest2" , logger = logger ) : 
+        with SETPARS ( pdf , dataset = data_good , set_pars = rgood ) : 
+            test_good2.run   ( pdf , data_good )
         
 # ===============================================================================
 if '__main__' == __name__ :

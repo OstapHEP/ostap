@@ -1112,6 +1112,7 @@ class TOYS (TOYS_BASE) :
         import ROOT
         import ostap.fitting.dataset    
         from   ostap.parallel.utils     import random_root
+        ## 
         random_root ( None , self.random_seed )
         
         from   ostap.fitting.fithelpers import SETPARS
@@ -1128,10 +1129,9 @@ class TOYS (TOYS_BASE) :
             
             ## keep consistency
             with SETPARS ( self.pdf , set_pars = self.parameters ) :
-                
-                self.pdf.load_params ( self.parameters , silent = True )                
+
                 dset      = self.pdf.generate ( self.N_data , sample = self.sample )
-                tv        = self.gof.tvalue ( self.pdf , dset ) 
+                tv        = self.gof.tvalue   ( self.pdf    , dset ) 
                 tv        = float ( tv )
                 
             ## accumulate the efficiency counter (p-value) 
@@ -1187,8 +1187,8 @@ class NTOYS (TOYS_BASE) :
         if not gofs or any ( not isinstance ( gof , AGoF ) for gof in gofs ) :
             raise TypeError ( "Invalid `gofs' type: [%s]" %  ( ', '.join ( typename ( g ) for g in gofs ) ) ) 
         
-        self.__gofs = tuple ( gofs ) 
-        self.__N    = len ( self.gof )
+        self.__gofs = tuple ( gofs      ) 
+        self.__N    = len   ( self.gofs )
 
         if not isinstance ( t_values , sequence_types ) :
             raise TypeError ( "Invalid `t_values' type: %s" % typename ( t_values ) )
@@ -1198,9 +1198,7 @@ class NTOYS (TOYS_BASE) :
 
         self.__t_values = tuple ( t_values  ) 
         
-        
-        super().__init__ ( t_value     = t_value     ,
-                           pdf         = pdf         ,
+        super().__init__ ( pdf         = pdf         ,
                            N_data      = N_data      ,
                            sample      = sample      , 
                            parameters  = parameters  ,
@@ -1221,8 +1219,8 @@ class NTOYS (TOYS_BASE) :
 
     @property
     def t_values ( self ) :
-        """`t_values` : vector of observed t-values"""
-        return self.__t_value
+        """`t_values` : tuple of observed t-values"""
+        return self.__t_values
     
     # =========================================================================
     ## serialize the object 
@@ -1351,13 +1349,10 @@ class NTOYS (TOYS_BASE) :
         
         ## global efficiency counter (p-value) 
         p_counter = EffCounter ()
-        ## observed t-value 
-        t_value   = self.t_value
         
         ## collector of statistics from toys
         statistics = [ StatItem1 ( EffCounter() , list() ) for _  in range ( self.N ) ]
         
-
         for i in safe_loop ( progress_bar ( N ,
                                             description = self.description ,
                                             silent       = not progress    ) ) : 
@@ -1370,25 +1365,22 @@ class NTOYS (TOYS_BASE) :
             at_least_one = False 
             for gof , item, t_value  in zip ( self.gofs , statistics , self.t_values ) :
                            
-                tv        = self.gof ( self.pdf , dset )            
-                tv        = float ( tv )
-
+                tv        = float ( gof.tvalue ( self.pdf , dset ) )
+                
                 ok        = t_value <= tv
 
-                ## accumulate efficiency counter                
-                item.p_counter += ok
+                ## accumulate efficiency counter
+                pc  = item.p_counter 
+                pc += ok
                 
-                ## accumulate efficiency t-values                  
-                item.t_values  .apepnd ( tv )
+                ## accumulate t-values                  
+                item.t_values  .append ( tv )
                 
                 if ok : at_least_one = True 
                           
             ## accumulate the efficiency counter (p-value) 
             p_counter += at_least_one 
 
-            ## accumulate t-values  
-            tvalues.append ( tv ) 
-            
             if isinstance  ( dset , ROOT.RooDataSet ) :
                 dset.clear ()
                 ROOT.SetOwnership ( dset , True )
@@ -1408,14 +1400,13 @@ class NTOYS (TOYS_BASE) :
             p_counter = item.p_counter
             p_value   = p_counter.eff 
             
-            result.append ( ComparisonResult ( symbol    = gof.symbol ,
-                                               method    = gof.method ,
-                                               t_value   = t_value    ,
-                                               p_value   = p_value    ,
-                                               t_counter = t_counter  ,
-                                               p_counter = p_counter  ,                                  
-                                               t_ecdf    = t_ecdf     ) )
-            
+            results.append ( ComparisonResult ( symbol    = gof.symbol ,
+                                                method    = gof.method ,
+                                                t_value   = t_value    ,
+                                                p_value   = p_value    ,
+                                                t_counter = t_counter  ,
+                                                p_counter = p_counter  ,                                  
+                                                t_ecdf    = t_ecdf     ) )
         results = tuple ( results )
 
         p_value  = p_counter.eff        

@@ -64,9 +64,14 @@ __all__     = (
     ##
     'Chi2'               , ## Use binned chi2 as an estimator (1,2&3D)
     # =========================================================================
+    ## useful wrappers to run several Goodness-Of-Fit estimators 
+    # =========================================================================
+    'GoodnessOfFitTest1' , ## useful wrapper to run several Goodness-Of-Fit estimators 
+    'GoodnessOfFitTest2' , ## useful wrapper to run several Goodness-Of-Fit estimators 
+    # =========================================================================    
 ) # ===========================================================================
 # =============================================================================
-from   ostap.core.ostap_types   import num_types, integer_types, sized_types
+from   ostap.core.ostap_types   import num_types, integer_types, sized_types, sequence_types 
 from   ostap.core.cpu_info      import HAS_AVX2 
 from   ostap.utils.core         import typename  
 from   ostap.utils.basic        import classprop
@@ -81,9 +86,15 @@ from   ostap.utils.config       import Config
 from   ostap.stats.ustat        import USTAT
 from   ostap.plotting.color     import Navy, DarkGreen
 from   ostap.stats.gof_utils    import format_row, draw_ecdf  
-from   ostap.stats.utils        import weight_trivial
+from   ostap.stats.utils        import ( weight_trivial   ,
+                                         TwoDataSets      ,
+                                         ComparisonResult ,
+                                         method_name      , 
+                                         symbol_COMBINE   ,
+                                         method_COMBINE   )
 from   ostap.fitting.pdfbasic   import APDF1, PDF1
 from   ostap.fitting.fithelpers import SETPARS 
+import ostap.stats.pvalues      as     PVS
 import ostap.stats.utils        as     U 
 import ostap.stats.gof_np       as     GNP
 import ostap.logger.table       as     T 
@@ -101,12 +112,13 @@ logger.debug ( 'Simple utilities for goodness-of-fit studies for multidimensiona
 class GoF(AGoF,Config) :
     """ A base class for family of methods to probe Goodness-of-Fit
     """
-    def __init__ ( self             ,
-                   estimator        , ## actual GoF-evaluator
-                   mcFactor         ,
-                   sample   = False ,
-                   nGorups  = None  , 
-                   genconf  = {}    ) : 
+    def __init__ ( self               ,
+                   estimator          , ## actual GoF-evaluator
+                   mcFactor           ,
+                   sample     = False ,
+                   nGorups    = None  ,
+                   parameters = {}    , ## PDF parameters 
+                   genconf    = {}    ) : 
         ##
         if not isinstance ( estimator  , AGoFnp ) : raise TypeError  ( "Invalid type  for `estimator` : %s" % typename ( estimator ) )
         if not isinstance ( mcFactor   , int    ) : raise TypeError  ( "Invalid type  for `mcFactor`  : %s" % typename ( mcFactor  ) )
@@ -116,6 +128,7 @@ class GoF(AGoF,Config) :
         self.__mcFactor   = mcFactor 
         self.__sample     = True if sample else False
         self.__genconf    = genconf
+        self.__parameters = {}     ## PDF parameters 
 
         silent = estimator.silent if hasattr ( estimator , 'silent' ) else True  
         Config.__init__ ( self , silent = silent )
@@ -159,9 +172,14 @@ class GoF(AGoF,Config) :
 
     @property
     def genconf ( self ) :
-        """`genconf` : additinnal papameter for `pdf.generate`"""
+        """`genconf` : additinnal parameters for `pdf.generate`"""
         return self.__genconf     
-    
+
+    @property
+    def parameters ( self ) :
+        """`parameters`: addtitional PDF parameters to be set"""
+        return self.__parameters 
+      
     @property
     def progress ( self ) :
         """`progress` : show progress bar?"""
@@ -260,8 +278,36 @@ class GoF(AGoF,Config) :
         return self.weights_supported 
     
     # =========================================================================
+    ## Check PDF & DATA
+    #  @code
+    #  pdf  = ...
+    #  data = ...
+    #  gof  = ....
+    #  gof.check ( pdf ,data ) 
+    #  @endcode 
+    def check ( self , pdf , data ) :
+        """ Check PDF & DATA
+        >>> pdf  = ...
+        >>> data = ...
+        >>> gof  = ....
+        >>> gof.check ( pdf ,data ) 
+        """
+        if not isinstance ( pdf  , APDF1           ) : raise TypeError ( "Invalid type of `pdf`: %s"  % typename ( pdf  ) )
+        if not isinstance ( data , ROOT.RooAbsData ) : raise TypeError ( "Invalid type of `data`: %s" % typename ( data ) )
+        ##
+        if not self.weights_supported and not data.weight_trivial :
+            raise TypeError ( "data has weights but weights are not supported %s/%s" % ( typename ( self ) , typename ( self.gof ) ) )
+        ##
+        dmin , dmax = self.dimensionality
+        dim  = len ( pdf.vars ) 
+        if dim < dmin or ( dmax and 0 < dmax < dim ) :
+            raise TypeError ( "invalid problem dimension: %s<=%s<=%s" % ( dmin , dim , dmax ) )
+        ## 
+        return True
+    
+    # =========================================================================
     ## Calculate t-value for Goodness-of-Fit 
-    #  - convert to numpy arrays and call GoF 
+    #  - convert to numpy arrays and call corresponding Two-Sample-Test estimator 
     #  @code
     #  ppd    = ...
     #  pdf    = ...  
@@ -269,20 +315,24 @@ class GoF(AGoF,Config) :
     #  tvalue = ppd ( pdf , data ) 
     #  @endcode
     def tvalue ( self , pdf , data ) :
-        """ Calculate T-value for Goodness-of-Fit
+        """ Calculate t-value for Goodness-of-Fit
+        - convert to numpy arrays and call corresponding Two-Sample-Test estimator 
         >>> gof    = ...
         >>> pdf    = ... 
         >>> data   = ... 
         >>> tvalue = gof.tvalue ( pdf , data ) 
         """
-        with SETPARS ( pdf , dataset = data ) :
-            data1 , data2 , weight1 , weight2 = self.transform ( pdf , data )        
-            return self.gof.tvalue ( data1     = data1   ,
-                                     data2     = data2   ,
-                                     weight1   = weight1 ,
-                                     weight2   = weight2 ,
-                                     normalize = True    )
-        
+        ## 
+        self.check ( pdf , data ) 
+        ## 
+        with SETPARS ( pdf , dataset = data , set_pars = self.parameters ) :
+            datasets = self.transform ( pdf , data )
+        return self.gof.tvalue ( data1     = datasets.data1   ,
+                                 data2     = datasets.data2   ,
+                                 weight1   = datasets.weight1 ,
+                                 weight2   = datasets.weight2 ,
+                                 normalize = True    )
+    
     # =========================================================================
     ## Calculate the t & p-values
     #  - convert to numpy arrays and call GoF 
@@ -299,16 +349,17 @@ class GoF(AGoF,Config) :
         >>> data  = ... 
         >>> t , p = gof.pvalue ( pdf , data ) 
         """
-        if not self.two_samples :
-            raise TypeError ( "Invaild PVALUE-method for this estimator" % typename ( self ) )
-        
-        with SETPARS ( pdf , dataset = data ) :
-            data1 , data2 , weight1 , weight2 = self.transform ( pdf , data )        
-            return self.gof.pvalue ( data1   = data1 ,
-                                     data2   = data2 ,
-                                     weight1 = weight1 ,
-                                     weight2 = weight2 ,
-                                     tvalue  = tvalue  )
+        if not self.two_samples : raise TypeError ( "Invalid PVALUE-method for this estimator" % typename ( self ) )
+        ## 
+        self.check ( pdf , data )
+        ## 
+        with SETPARS ( pdf , dataset = data , set_pars = self.parameters ) :
+            datasets = self.transform ( pdf , data )            
+        return self.gof.pvalue ( data1   = datasets.data1   ,
+                                 data2   = datasets.data2   ,
+                                 weight1 = datasets.weight1 ,
+                                 weight2 = datasets.weight2 ,
+                                 tvalue  = tvalue           )
         
     # =========================================================================
     ## Calculate t-value for Goodness-of-Fit test
@@ -325,6 +376,9 @@ class GoF(AGoF,Config) :
         >>> data  = ... 
         >>> t_value = gof ( pdf , data ) 
         """
+        ## 
+        self.check ( pdf , data )
+        ## 
         with SETPARS ( pdf , dataset = data ) :
             return self.tvalue ( pdf , data ) 
 
@@ -333,68 +387,65 @@ class GoF(AGoF,Config) :
     def generate ( self , pdf , data ) :
         """ Generate MC dataset from PDF according to data 
         """
-        if not isinstance ( pdf  , APDF1           ) : raise TypeError ( "Invalid type of `pdf`: %s"  % typename ( pdf  ) )
+        if not isinstance ( pdf  , APDF1 ) : raise TypeError ( "Invalid type of `pdf`: %s"  % typename ( pdf  ) )
         
-        with SETPARS ( pdf , dataset = data ) :            
+        with SETPARS ( pdf , dataset = data , set_pars = self.parameters ) :            
                     
             ## nEvents = len ( data ) * self.mcFactor
             ## use the effective number of entries here! 
             nEvents = data.nEff () * self.mcFactor
             if not self.sample : nEvents = math.ceil ( nEvents )
-            
+            ## 
             dset    = pdf.generate ( nEvents = nEvents     ,
                                      varset  = data        ,
-                                     sample  = self.sample , **self.genconf )        
-            assert dset or self.sample , "generate: failure to produce non-empty dataset!"
-            while not dset :
+                                     sample  = self.sample , **self.genconf )
+            ## 
+            while self.sample and not dset :
                 dset = pdf.generate ( nEvents = nEvents     ,
                                       varset  = data        ,
                                       sample  = self.sample , **self.genconf )        
             return dset 
 
-    
     # ==========================================================================
     ## Transform a (pdf,data) pair into (data_np, mc_np, w_data,w_mc) fourplet 
     #  @code
-    #  gof  = ...
-    #  pdf  = ...
-    #  data = ... ## as ROOT.RooAbsData 
-    #  ds1 , ds2 , weight1 , weight1 = gof.transform ( pdf , data ) 
+    #  gof      = ...
+    #  pdf      = ...
+    #  data     = ... ## as ROOT.RooAbsData 
+    #  datasets = gof.transform ( pdf , data ) 
     #  @endcode
     def transform  ( self , pdf , data ) :
         """ Transform a (pdf,data) pair into (data_np, mc_np, w_data, w_mc) fourplet 
-        >>> gof  = ...
-        >>> pdf  = ...
-        >>> data = ... ## as ROOT.RooAbsData
-        >>> ds1, ds2 , weight1 , weigh2 = gof.transform ( pdf , data ) 
+        >>> gof      = ...
+        >>> pdf      = ...
+        >>> data     = ... ## as ROOT.RooAbsData
+        >>> datasets = gof.transform ( pdf , data ) 
         """
-        if not isinstance ( pdf  , APDF1           ) : raise TypeError ( "Invalid type of `pdf`: %s"  % typename ( pdf  ) )
-        if not isinstance ( data , ROOT.RooAbsData ) : raise TypeError ( "Invalid type of `data`: %s" % typename ( data ) )
+        self.check ( pdf , data ) 
 
         trivial_weight = data.weight_trivial
-        if not trivial_weight and not self.weights_supported :
-            raise TypeError ( "data has weights but weights are not supported %s/%s" % ( typename ( self ) , typename ( self.gof ) ) )
         
-        data1 = data
-        data2 = self.generate ( pdf , data )
+        with SETPARS ( pdf , dataset = data , set_pars = self.parameters ) :            
+            
+            data1    = data
+            data2    = self.generate ( pdf , data )
         
-        vars1 = data1.get () 
-        vars2 = data2.get ()
+        vars1    = data1.get () 
+        vars2    = data2.get ()
         
-        wname = data1.wname
+        wname    = data1.wname
         
         var_lst  = tuple ( sorted ( v.name for v in vars1 if v in vars2 and v.name != wname ) )  
         
         ds1 , w1 = data1.slice ( var_lst , progress = False , structured = True )
         ds2 , _  = data2.slice ( var_lst , progress = False , structured = True )
         
-        if trivial_weight or weight_trivial ( w1 ) :
-            return ds1 , ds2 , None , None 
-        
-        w2 = None
-        
-        return ds1 , ds2 , w1 , w2
-    
+        if trivial_weight or weight_trivial ( w1 ) : return TwoDataSets ( data1   = ds1 ,
+                                                                          data2   = ds2 ) 
+        return TwoDataSets ( data1   = ds1  ,
+                             data2   = ds2  ,
+                             weight1 = w1   ,
+                             weigth2 = None ) 
     
     # =========================================================================
     ## Draw the empirical CDF from permutations or toys  
@@ -697,25 +748,23 @@ class DNN(GoF) :
         >>> data   = ... 
         >>> tvalue = gof.tvalue ( pdf , data ) 
         """
-        if not self.check_weights ( data ) :
-            raise TypeError ( "Weights are not supported %s/%s" % ( typename ( self     ) ,
-                                                                    typename ( self.gof ) ) )    
-        ds1 , ds2 = self.transform ( pdf , data )         
-        return self.gof ( ds1       ,
-                          ds2       ,
-                          normalize = True    )
-
+        ##
+        self.check ( pdf, data )
+        ##
+        with SETPARS ( pdf , dataset = data , set_pars = self.parameters ) :
+            datasets = self.transform ( pdf , data )
+        return self.gof ( datasets.data1   ,
+                          datasets.data2   , 
+                          normalize = True )
+    
     # =========================================================================
     ## (internal method) Transform pdf&data
     def transform ( self , pdf , data ) :
         """ (internal method) Transform pdf&data
         """
-        if not isinstance ( pdf  , APDF1           ) : raise TypeError ( "Invalid type of `pdf`: %s"  % typename ( pdf  ) )
-        if not isinstance ( data , ROOT.RooAbsData ) : raise TypeError ( "Invalid type of `data`: %s" % typename ( data ) )
+        self.check ( pdf , data ) 
         
         trivial_weight = data.weight_trivial 
-        if not trivial_weight and not self.weights_supported :
-            raise TypeError ( "data has weights but weights are not supported %s/%s" % ( typename ( self ) , typename ( self.gof ) ) )
   
         vs1  = pdf .vars
         vs2  = data.get()
@@ -727,18 +776,19 @@ class DNN(GoF) :
         pdf_name = random_name ( prefix = 'pdf_' , suffix = '_value' )
         while pdf_name in data : pdf_name = random_name ( prefix = 'pdf_' , suffix = '_value' )            
 
-        ## convert the input data into structured array with the additional column with PDF-values 
-        ds1  = ds2numpy ( data , vlst , more_vars = { pdf_name : pdf } )
-        
+        with SETPARS ( pdf , dataset = data , set_pars = self.parameters ) :
+            ## convert the input data into structured array with the additional column with PDF-values 
+            ds1  = ds2numpy ( data , vlst , more_vars = { pdf_name : pdf } )
+            
         ## split structured array into "normal" array of PDF-values & (structured) array of data 
         vpdf = ds1 [ pdf_name      ]         
         ds1  = ds1 [ list ( vlst ) ]
-
-        return ds1 , vpdf 
+        
+        return TwoDataSets ( data1 = ds1 , data2 = vpdf )
         
     # =========================================================================
     ## Calculate the t & p-values
-    #  - p-value is estiamted usnig toys 
+    #  - p-value is estimated using toys 
     #  @code
     #  dnn  = ...
     #  pdf  = ...
@@ -753,12 +803,11 @@ class DNN(GoF) :
         >>> data = ... 
         >>> t , p = dnn.pvalue ( pdf , data ) 
         """
+        self.check ( pdf , data ) 
 
-        ds1 , vpdf = self.transform ( pdf , data ) 
-
-        ## call underlying method 
-        t_value = self.gof.tvalue ( ds1 , vpdf ) if tvalue is None else tvalue
-
+        ## call underlying method
+        t_value = self.tvalue ( pdf , data  ) if tvalue is None else tvalue 
+        
         ## prepare toys
         from ostap.stats.pvalue import TOYS 
         toys = TOYS ( self                   ,
@@ -766,21 +815,20 @@ class DNN(GoF) :
                       pdf     = pdf          ,
                       N_data  = len ( data ) ,
                       sample  = self.sample  )
-
+        
         result = toys.run ( self.nToys               ,
                             parallel = self.parallel , 
                             progress = self.progress ,
                             silent   = self.silent   )
-
-        
+                        
         self.gof.t_value   = result.t_value 
         self.gof.p_value   = result.p_value 
         self.gof.t_ecdf    = result.t_ecdf
         self.gof.t_counter = result.t_counter 
         self.gof.p_counter = result.p_counter
-    
+        
         p_value = result.p_value
-
+        
         return t_value, p_value
     
 # =============================================================================
@@ -795,33 +843,38 @@ class NLL(AGoF,Config) :
     """
     def __init__ ( self             ,
                    fitresult        , * , 
-                   fitconf  = { 'silent' : True  , 'draw' : False } ,
-                   nToys    = 100   , 
-                   sample   = False ,
-                   parallel = False ,
-                   silent   = True  ,
-                   progress = True  ) :
-        
-        assert fitresult and isinstance ( fitresult , ROOT.RooFitResult ) , \
-            "Invalid fit-result %s" % typename ( fitresult ) 
+                   fitconf    = { 'silent' : True  , 'draw' : False } ,
+                   nToys      = 100   , 
+                   sample     = False ,
+                   parallel   = False ,
+                   silent     = True  ,
+                   progress   = True  ,
+                   parameters = {}    ) :
+
+        if not fitresult or  not isinstance ( fitresult , ROOT.RooFitResult ) :
+            raise TypeError ( "Invalid fit-result %s" % typename ( fitresult ) )
 
         assert isinstance ( nToys , integer_types ) and 1 <= nToys , \
             "Invalid nToys %s" % typename ( nToys )
 
-        self.__sample    = True if sample   else False 
-        self.__parallel  = True if parallel else False 
-        self.__progress  = True if progress else False 
-        self.__fitconf   = fitconf
-        self.__nToys     = nToys 
-        self.__fitresult = fitresult
+        self.__sample     = True if sample   else False 
+        self.__parallel   = True if parallel else False 
+        self.__progress   = True if progress else False 
+        self.__fitconf    = fitconf
+        self.__nToys      = nToys
+        ## 
+        self.__fitresult  = fitresult
+        self.__parameters = parameters
         ## 
         self.__t_value    = None
-        self.__p_value    = None
-        self.__p_counter  = None
         self.__t_counter  = None
         self.__t_ecdf     = None
-
-        Config.__init__ ( self , silent = silent ) 
+        self.__p_value    = None
+        self.__p_counter  = None
+        ### 
+        self.__n_data     = 0
+        ## 
+        Config.__init__ ( self , silent     = silent  )
         
     # =========================================================================
     ## Symbol/tag associated with this estimator 
@@ -880,15 +933,18 @@ class NLL(AGoF,Config) :
     ## get all configration parameters
     @property 
     def config ( self ) :
+        
         conf = {}
         conf.update ( super().config )
-        conf [ 'fitresult' ] = self.fitresult 
-        conf [ 'fitconf'   ] = self.fitconf   
-        conf [ 'nToys'     ] = self.nToys      
-        conf [ 'sample'    ] = self.sample   
-        conf [ 'parallel'  ] = self.parallel 
-        conf [ 'progress'  ] = self.progress
-        conf [ 'weights_supported'         ] = self.weights_supported
+        conf [ 'fitresult'         ] = self.fitresult 
+        conf [ 'fitconf'           ] = self.fitconf   
+        conf [ 'nToys'             ] = self.nToys      
+        conf [ 'sample'            ] = self.sample   
+        conf [ 'parallel'          ] = self.parallel 
+        conf [ 'progress'          ] = self.progress
+        conf [ 'weights_supported' ] = self.weights_supported
+        conf [ 'parameters'        ] = self.parameters
+
         return conf
     
     # =======================================================================
@@ -905,28 +961,32 @@ class NLL(AGoF,Config) :
                  'nToys'      : self.nToys       ,
                  't_ecdf'     : self.__t_ecdf    ,
                  't_value'    : self.__t_value   , 
+                 't_counter'  : self.__t_counter ,
                  'p_value'    : self.__p_value   ,
                  'p_counter'  : self.__p_counter , 
-                 't_counter'  : self.__t_counter }
-                     
+                 'n_data'     : self.__n_data    , 
+                 'parameters' : self.parameters  } 
+    
     # =======================================================================
     ## De-serialize the object 
     def __setstate__ ( self , state ) :
         """ De-serialize the object
         """
-        self.  silent    = state.pop ( 'silent'     )        
-        self.__sample    = state.pop ( 'sample'     )
-        self.__parallel  = state.pop ( 'parallel'   )
-        self.__progress  = state.pop ( 'progress'   )        
-        self.__fitconf   = state.pop ( 'fitconf'    )
-        self.__fitresult = state.pop ( 'fitresult'  )        
-        self.__nToys     = state.pop ( 'nToys'      )
-        self.__t_ecdf    = state.pop ( 't_ecdf'     )
-        self.__t_value   = state.pop ( 't_value'    )
-        self.__p_value   = state.pop ( 'p_value'    )
-        self.__p_counter = state.pop ( 'p_counter'  )
-        self.__t_counter = state.pop ( 't_counter'  )
-    
+        self.  silent     = state.pop ( 'silent'     )        
+        self.__sample     = state.pop ( 'sample'     )
+        self.__parallel   = state.pop ( 'parallel'   )
+        self.__progress   = state.pop ( 'progress'   )        
+        self.__fitconf    = state.pop ( 'fitconf'    )
+        self.__fitresult  = state.pop ( 'fitresult'  )        
+        self.__nToys      = state.pop ( 'nToys'      )
+        self.__t_ecdf     = state.pop ( 't_ecdf'     )
+        self.__t_value    = state.pop ( 't_value'    )
+        self.__t_counter  = state.pop ( 't_counter'  )
+        self.__p_value    = state.pop ( 'p_value'    )
+        self.__p_counter  = state.pop ( 'p_counter'  )
+        self.__n_data     = state.pop ( 'n_data'     )
+        self.__parameters = state.pop ( 'parameters' )
+
     # =========================================================================
     @property
     def sample    ( self ) :
@@ -952,16 +1012,54 @@ class NLL(AGoF,Config) :
     def fitresult ( self ) :
         """`fitresult` : initially specified fit result"""
         return self.__fitresult
-        
+    
+    @property
+    def parameters ( self ) :
+        """`parameters` : more PDF parameters"""
+        return self.__parameters
+    
     @property
     def nToys     ( self ) :
         """`nToys: number of pseudoexperiments for p-value"""
         return self.__nToys  
 
     @property
+    def n_data ( self ) :
+        """`n_data: size of dataset"""
+        return self.__n_data
+    
+    @property
     def t_ecdf ( self ) :
         """`t_ecdf: empirical CDF for t-values"""
         return self.__t_ecdf 
+
+    # =========================================================================
+    ## Check PDF & DATA
+    #  @code
+    #  pdf  = ...
+    #  data = ...
+    #  gof  = ....
+    #  gof.check ( pdf ,data ) 
+    #  @endcode 
+    def check ( self , pdf , data ) :
+        """ Check PDF & DATA
+        >>> pdf  = ...
+        >>> data = ...
+        >>> gof  = ....
+        >>> gof.check ( pdf ,data ) 
+        """
+        if not isinstance ( pdf  , APDF1           ) : raise TypeError ( "Invalid type of `pdf`: %s"  % typename ( pdf  ) )
+        if not isinstance ( data , ROOT.RooAbsData ) : raise TypeError ( "Invalid type of `data`: %s" % typename ( data ) )
+        ##
+        if not self.weights_supported and not data.weight_trivial :
+            raise TypeError ( "data has weights but weights are not supported %s" % typename ( self  ) ) 
+        ##
+        dmin , dmax = self.dimensionality
+        dim  = len ( pdf.vars ) 
+        if dim < dmin or ( dmax and 0 < dmax < dim ) :
+            raise TypeError ( "invalid problem dimension: %s<=%s<=%s" % ( dmin , dim , dmax ) )
+        ## 
+        return True
 
     # =========================================================================
     ## Calculate t-value for Goodness-of-Fit test
@@ -982,9 +1080,9 @@ class NLL(AGoF,Config) :
     
     # =========================================================================
     ## Get the actual t-value from the fit-result 
-    def the_tvalue   ( self , fitresult ) :
+    def the_tvalue   ( self , fitresult , n_data  ) :
         """ Get the actual t-value from the fit-result
-        """
+        """        
         return fitresult.minNll () 
         
     # ===========================================================================
@@ -992,24 +1090,21 @@ class NLL(AGoF,Config) :
     def tvalue ( self, pdf , data ) :
         """ Get t-value: -log L here 
         """
-        ## 
-        assert not data.isWeighted() or self.weights_supported , \
-            "Data is weighted but weights are not supported %s/%s" % ( typename ( self  ) ) 
-        ##        
-        with SETPARS ( pdf , dataset = data , silent = True ) : 
+        ##
+        self.check ( pdf , data ) 
+        ##
+        with SETPARS ( pdf , dataset = data , set_pars = self.parameters , silent = True  ) : 
             
-            ## to ensure the consistency:
-            pdf.load_params ( self.fitresult , silent = True )
-            
+            pdf.load_params ( self.fitresult , silent = True )            
             r , _ = pdf.fitTo ( data , **self.fitconf )
             
-            tv = self.the_tvalue ( r ) 
-            del r
-            
-            self.__t_value = tv         
-            return tv
+        self.__n_data = len ( data ) 
+        tv = self.the_tvalue ( r , self.n_data ) 
+        del r
         
-        
+        self.__t_value = tv         
+        return tv
+    
     # =========================================================================
     ## Calculate the t & p-values
     #  @code
@@ -1025,10 +1120,13 @@ class NLL(AGoF,Config) :
         >>> data = ... 
         >>> t_value , p_value = gof.pvalue ( pdf , data ) 
         """
-        
-        with SETPARS ( pdf , dataset = data ) :
+        self.check ( pdf , data )
+        ##
+        with SETPARS ( pdf , dataset = data , silent = True , set_pars = self.parameters  ) :
             
-            t_value   = self.the_tvalue ( self.fitresult ) if tvalue is None else tvalue 
+            pdf.load_params ( self.fitresult , silent = True )
+            
+            t_value   = self.the_tvalue ( self.fitresult , len ( data ) ) if tvalue is None else tvalue 
             
             ## prepare toys
             from ostap.stats.pvalue import TOYS 
@@ -1039,24 +1137,23 @@ class NLL(AGoF,Config) :
                           sample     = self.sample    ,
                           parameters = self.fitresult )
             
-            
             result = toys.run ( self.nToys , 
                                 parallel = self.parallel , 
                                 progress = self.progress , 
                                 silent   = self.silent   ) 
+                        
+        ## get ECDF from toys
+        
+        self.__t_ecdf    = result.t_ecdf        
+        self.__p_counter = result.p_counter
+        self.__t_counter = result.t_counter
+        self.__t_value   = result.t_value
+        self.__p_value   = result.p_value
+        
+        p_value          = result.p_value
+        self.__n_data    = len ( data ) 
             
-            
-            ## get ECDF from toys
-            
-            self.__t_ecdf    = result.t_ecdf        
-            self.__p_counter = result.p_counter
-            self.__t_counter = result.t_counter
-            self.__t_value   = result.t_value
-            self.__p_value   = result.p_value
-            
-            p_value          = result.p_value
-            
-            return t_value, p_value
+        return t_value, p_value
         
     # =========================================================================
     ## Draw the empirical CDF from toys  
@@ -1067,7 +1164,7 @@ class NLL(AGoF,Config) :
         ecdf = self.t_ecdf 
         if not ecdf : return ecdf 
         ##
-        t_value = self.the_tvalue ( self.fitresult ) if tvalue is None else tvalue
+        t_value = self.the_tvalue ( self.fitresult , self.n_data ) if tvalue is None else tvalue
         ## 
         result, vline, hline = draw_ecdf (  ecdf , tvalue = t_value , option = option , **kwargs )
         ## 
@@ -1136,7 +1233,7 @@ class AkaikeIC(NLL) :
     """
     # =========================================================================
     ## get the actual t-value from the fit-result 
-    def the_tvalue   ( self , fitresult ) : return fitresult.aic () 
+    def the_tvalue   ( self , fitresult , n_data ) : return fitresult.aic () 
 
     # =========================================================================
     ## Symbol/tag associated with this estimator 
@@ -1160,33 +1257,10 @@ class BayesianIC(NLL) :
     - attention: the absolute value of -log L is not a true GoF-estimator
     - toys are needed!
     """
+    
     # =========================================================================
-    def __init__ ( self             ,
-                   fitresult        ,
-                   data             , * , 
-                   fitconf  = { 'silent' : True  , 'draw' : False } ,
-                   nToys    = 100   , 
-                   sample   = False ,
-                   parallel = False ,
-                   silent   = True  ,
-                   progress = True  ) :
-
-        if   isinstance ( data , ROOT.RooDataSet ) : data = len ( data )
-        elif isinstance ( data , sized_types     ) : data = len ( data )
-        
-        assert data and isinstance ( data , integer_types ) and 1 <= data , \
-            "Invalid data %s" % typename ( data )
-        
-        self.__ndata = data 
-
-        NLL.__init__ ( self      ,
-                       fitresult = fitresult , 
-                       fitconf   = fitconf   ,
-                       nToys     = nToys     ,  
-                       sample    = sample    , 
-                       parallel  = parallel  , 
-                       silent    = silent    ,
-                       progress  = progress  ) 
+    ## get the actual t-value from the fit-result 
+    def the_tvalue   ( self , fitresult , n_data ) : return fitresult.bic ( n_data ) 
 
     # =========================================================================
     ## Symbol/tag associated with this estimator 
@@ -1202,52 +1276,6 @@ class BayesianIC(NLL) :
         """
         return U.method_BIC
 
-    # =======================================================================
-    ## get all configration parameters
-    @property 
-    def config ( self ) :
-        conf = {}
-        conf.update ( super().config )
-        conf [ '#data' ] = self.__ndata 
-        return conf 
-        
-    ## get the actual t-value from the fit-result 
-    def the_tvalue   ( self , fitresult ) : return fitresult.bic ( self.__ndata ) 
-
-    # ===========================================================================
-    ## get the t-value 
-    def tvalue ( self, pdf , data ) :
-        """ Get t-value: -log L here 
-        """
-        ## 
-        assert not data.isWeighted() or self.weights_supported , \
-            "Data is weighted but weights are not supported %s/%s" % ( typename ( self  ) ) 
-        ## 
-        ## to ensure consistency:
-        pdf.load_params ( self.fitresult , silent = True )
-
-        r , _ = pdf.fitTo ( data , **self.fitconf )
-        
-        tv = r.bic ( data ) 
-        del r
-        
-        return tv
-
-    ## serialize the object 
-    def __getstate__ ( self ) :
-        """ Serialize the object
-        """
-        state = NLL.__getstate__ ( self )
-        state [ '#data' ] = self.__ndata
-        return state
-    
-    ## De-serialize the object 
-    def __setstate__ ( self , state ) :
-        """ De-serialize the object
-        """
-        self.__ndata = state.pop ( '#data' ) 
-        NLL.__setstate__ ( self , state )
-    
 # =============================================================================
 ## @class ADVAL_LightGBM
 #  Use "adversatial validation" method to estimate the Goodness-of-Fit
@@ -1330,13 +1358,15 @@ class ADVAL_LightGBM(GoF) :
         >>> data   = ... 
         >>> tvalue = ppd.tvalue ( pdf , data ) 
         """
-        ds1 , ds2 , weight1 , weight2 = self.transform ( pdf , data )         
+        self.check ( pdf , data )
+        ## 
+        with SETPARS ( pdf , dataset = data , silent = True , set_pars = self.parameters ) :
+            datasets = self.transform ( pdf , data )         
         ## estimate the t-value 
-        return self.gof ( ds1                 ,
-                          ds2                 ,
-                          weight1   = weight1 ,
-                          weight2   = weight2 ,
-                          normalize = True    )
+        return self.gof ( data1   = datasets.data1   ,    
+                          data2   = datasets.data2   , 
+                          weight1 = datasets.weight1 , 
+                          weight2 = datasets.weight2 ) 
     
     # =========================================================================
     ## Calculate the t & p-values
@@ -1353,13 +1383,17 @@ class ADVAL_LightGBM(GoF) :
         >>> data = ... 
         >>> t , p = ppd.pvalue ( pdf , data ) 
         """
-        ds1 , ds2 , weight1 , weight2 = self.transform ( pdf , data )         
+        ##
+        self.check ( pdf , data )
+        ## 
+        with SETPARS ( pdf , dataset = data , silent = True , set_pars = self.parameters ) :
+            datasets = self.transform ( pdf , data )         
         ## estimate t&p-values 
-        return self.gof.pvalue ( ds1               ,
-                                 ds2               ,
-                                 weight1 = weight1 , 
-                                 weight2 = weight2 ,
-                                 tvalue  = tvalue  )        
+        return self.gof.pvalue ( data1   = datasets.data1   ,    
+                                 data2   = datasets.data2   , 
+                                 weight1 = datasets.weight1 , 
+                                 weight2 = datasets.weight2 ,
+                                 tvalue  = tvalue           )        
 
     
 # =============================================================================
@@ -1647,7 +1681,7 @@ class ADVAL_PyTorch_Adam(ADVAL_LightGBM) :
         - nToys    : (int) number of permutations/toys 
         """
         from ostap.stats.adval import ADVAL_TORCH_ADAM as ADVAL_TYPE 
-        ADVAL_LightGBM.__init__ ( self ,
+        ADVAL_LightGBM.__init__ ( self       ,
                                   mcFactor   = mcFactor ,
                                   nToys      = nToys    ,
                                   parallel   = parallel ,
@@ -1771,17 +1805,15 @@ class KolmogorovSmirnov(GoF) :
         >>> data   = ... 
         >>> tvalue = ppd.tvalue ( pdf , data ) 
         """
-        ## check that it is 1D PDF
-        if not isinstance ( pdf , PDF1 ) or 1 != len ( pdf.vars ) :
-            raise TypeError ( "PDF is not 1D-pdf %s" % typename ( pdf ) )
-        
-        ds1 , ds2 , weight1 , weight2 = self.transform ( pdf , data )         
+        self.check ( pdf , data )
+        ##
+        with SETPARS ( pdf , dataset = data , silent = True , set_pars = self.parameters ) :
+            datasets = self.transform ( pdf , data )         
         ## estimate the t-value 
-        return self.gof ( ds1                 ,
-                          ds2                 ,
-                          weight1   = weight1 ,
-                          weight2   = weight2 ,
-                          normalize = True    )
+        return self.gof ( data1   = datasets.data1   ,    
+                          data2   = datasets.data2   , 
+                          weight1 = datasets.weight1 , 
+                          weight2 = datasets.weight2 ) 
     
     # =========================================================================
     ## Calculate the t & p-values
@@ -1798,17 +1830,16 @@ class KolmogorovSmirnov(GoF) :
         >>> data = ... 
         >>> t , p = ppd.pvalue ( pdf , data ) 
         """
-        ## check that it is 1D PDF
-        if not isinstance ( pdf , PDF1 ) or 1 != len ( pdf.vars ) :
-            raise TypeError ( "PDF is not 1D-pdf %s" % typename ( pdf ) )
-        
-        ds1 , ds2 , weight1 , weight2 = self.transform ( pdf , data )         
+        self.check ( pdf , data )
+        ## 
+        with SETPARS ( pdf , dataset = data , silent = True , set_pars = self.parameters ) :
+            datasets = self.transform ( pdf , data )         
         ## estimate t&p-values 
-        return self.gof.pvalue ( ds1               ,
-                                 ds2               ,
-                                 weight1 = weight1 , 
-                                 weight2 = weight2 ,
-                                 tvalue  = tvalue  )        
+        return self.gof.pvalue ( data1   = datasets.data1   ,    
+                                 data2   = datasets.data2   , 
+                                 weight1 = datasets.weight1 , 
+                                 weight2 = datasets.weight2 ,
+                                 tvalue  = tvalue           )        
 
 # =============================================================================
 ## @class Kuiper
@@ -2548,7 +2579,8 @@ class GoodnessOfFitTestBase (abc.ABC,Config) :
                     gofs                , ## estimators
                     silent      = False ,
                     progress    = True  ,
-                    parallel    = False , 
+                    parallel    = False ,
+                    parameters  = {}    , 
                     random_seed = None  ) : 
 
         if     isinstance ( gofs , AGoF           ) : gofs = gofs ,        
@@ -2556,7 +2588,7 @@ class GoodnessOfFitTestBase (abc.ABC,Config) :
             raise TypeError ( "Invalid `gofs' type: %s" % typename ( gofs ) )
 
         
-        if not gofs or any ( not isinstance ( gof , AGoF ) or not gof.two_samples for gof in gofs ) :
+        if not gofs or any ( not isinstance ( gof , AGoF ) for gof in gofs ) :
             raise TypeError ( "Invalid `gofs' type: [%s]" %  ( ', '.join ( typename ( g ) for g in gofs ) ) ) 
 
         self.__gofs        = gofs
@@ -2571,18 +2603,38 @@ class GoodnessOfFitTestBase (abc.ABC,Config) :
         ## weight supported ? 
         self.__weights_supported = all ( gof.weights_supported for gof in self.gofs )
         self.__two_samples       = all ( gof.two_samples       for gof in self.gofs )
-        
+
+        ## get correct dimensionality  
+        dimmnmx = [ gof.dimensionality for gof in self.gofs ]
+        dmin    = max ( ( dmn for dmn, dmx in dimmnmx                    )                  )
+        dmax    = min ( ( dmx for dmn, dmx in dimmnmx if not dmx is None ) , default = None )        
+        if dmin < 1 or ( dmax and dmax < dmin ) : raise TypeError ( "Invalid `dimensionality` [%s,%s]" % ( dmin , dmax ) )
+        self.__dimensionality  = dmin , dmax 
+
+        self.__parameters  = {}
+
         self.__results     = ()
         self.__combined    = ()
-
-        ## initialize the base 
-        super().__init__ ( silent      = self.silent   ,
-                           progress    = self.progress ,
-                           parallel    = self.parallel ,                        
-                           gofs        = self.gofs     , 
-                           N           = self.N        ,
-                           random_seed = random_seed   ) 
         
+        ## initialize the base 
+        super().__init__ ( silent      = True if silent else False ,
+                           progress    = self.progress   ,
+                           parallel    = self.parallel   ,
+                           parameters  = self.parameters , 
+                           N           = self.N          ,
+                           random_seed = random_seed     )
+
+    # =======================================================================
+    ## get all configration parameters
+    @property 
+    def config ( self ) :
+        conf = {}
+        conf.update ( super().config )
+        conf [ 'two_samples'       ] = self.two_samples
+        conf [ 'weights_supported' ] = self.weights_supported 
+        conf [ 'dimensionality'    ] = self.dimensionality
+        return conf 
+
     # =========================================================================
     ## show progress bar?
     @property
@@ -2613,16 +2665,40 @@ class GoodnessOfFitTestBase (abc.ABC,Config) :
     def weights_supported ( self ) :
         """`weghts_supported`: Are weights supported by this estimator?
         """
-        return self.__weight_supported
+        return self.__weights_supported
 
     # =========================================================================
     ## All methods are based on two-samples comparison ? 
     @property 
     def two_samples ( self ) :
-        """`two_sampels` : All methods are based on two-samples comparison ? 
+        """`two_samples` : All methods are based on two-samples comparison ? 
         """
         return self.__two_samples 
     
+    # =========================================================================
+    ## dimensionality of the problem: 
+    #  - <code>dmax=None</code> or <code>dmax=0</code> : no upper limit 
+    #  @code
+    #  gof = ...
+    #  dmin , dmax = gof.dimensionality
+    #  n_features  = ...
+    #  if  1 <= dmin <= n_features and ( not dmax or n_features <= dmax ) :
+    #  ...    <it's OK>  
+    #  @endcode
+    @property 
+    def dimensionality ( self ) :
+        """`dimensionality` : dimensionality of the problem
+        
+        - `dmax=None` or `dmax=0` :  no upper limit
+        
+        >>> gof = ...
+        >>> dmin , dmax = gof.dimensionality
+        >>> n_features  = ...
+        >>> if  1 <= dmin <= n_features and ( not dmax or n_features <= dmax ) :
+        ...      <it's OK>  
+        """
+        return self.__dimensionality 
+
     # =========================================================================
     ## List of Two-Samples-Test estimators
     @property
@@ -2638,7 +2714,15 @@ class GoodnessOfFitTestBase (abc.ABC,Config) :
         """`N` : number of of Goodness-of-Fit/Two-Samples-Test estimators 
         """
         return self.__N 
-    
+
+    # =========================================================================
+    ## dictionary of fit parameters or RoofitResult 
+    @property
+    def parameters ( self ) :
+        """`parameters` : dictionary of fit parameters or RoofitResult 
+        """
+        return self.__parameters 
+        
     # =========================================================================
     ## Get ALL results for ALL Goodness-of-Fit estimators"""
     @property
@@ -2654,6 +2738,7 @@ class GoodnessOfFitTestBase (abc.ABC,Config) :
     @property
     def combined ( self ) :
         """`combined` : get all COMBINED results for ALL Goodness-of-Fit estimators"""
+        return self.__combined 
     @combined.setter
     def combined ( self , value ) :
         self.__combined  = value 
@@ -2665,9 +2750,10 @@ class GoodnessOfFitTestBase (abc.ABC,Config) :
     #  results, combined = gof.run ( pdf = ... , data = ... ) 
     #  @endcode 
     @abc.abstractmethod
-    def run ( self  ,
-              pdf   , 
-              data  ) :
+    def run ( self    ,
+              pdf     , 
+              data    ,
+              tvalues = None ) :
         """ Get the results for all estimators and all combined results
         >>> gof               = 
         >>> results, combined = gof.run ( pdf = ... , data = ... ) 
@@ -2675,7 +2761,41 @@ class GoodnessOfFitTestBase (abc.ABC,Config) :
         return NotImplemented 
 
     # =========================================================================
-    ## Get a vector of t-values  for all estimators
+    ## Check PDF & DATA
+    #  @code
+    #  pdf  = ...
+    #  data = ...
+    #  gof  = ....
+    #  gof.check ( pdf ,data ) 
+    #  @endcode 
+    def check ( self , pdf , data ) :
+        """ Check PDF & DATA
+        >>> pdf  = ...
+        >>> data = ...
+        >>> gof  = ....
+        >>> gof.check ( pdf ,data ) 
+        """
+        if not isinstance ( pdf  , APDF1           ) : raise TypeError ( "Invalid type of `pdf`: %s"  % typename ( pdf  ) )
+        if not isinstance ( data , ROOT.RooAbsData ) : raise TypeError ( "Invalid type of `data`: %s" % typename ( data ) )
+        # 
+        # =====================================================================
+        ## check weights 
+        # =====================================================================
+        if not self.weights_supported and not data.weight_trivial :
+            raise TypeError ( "data has weights but weights are not supported %s/%s" % ( typename ( self ) , typename ( self.gof ) ) )
+        ##
+        # =====================================================================
+        ## check dimension 
+        # =====================================================================
+        dmin , dmax = self.dimensionality
+        dim  = len ( pdf.vars ) 
+        if dim < dmin or ( dmax and 0 < dmax < dim ) :
+            raise TypeError ( "invalid problem dimension: %s<=%s<=%s" % ( dmin , dim , dmax ) )
+        ## 
+        return True    
+    
+    # =========================================================================
+    ## Get a vector of t-values for ALL estimators
     #  @code
     #  gof      = ...
     #  t_values = gof.tvalues ( pdf = ... , data = ... ) 
@@ -2683,18 +2803,14 @@ class GoodnessOfFitTestBase (abc.ABC,Config) :
     def tvalues ( self    ,
                   pdf     ,
                   data    ) :  
-        """ Get the vector of t-values for all estimators
+        """ Get the vector of t-values for ALL estimators
         >>> gof = GOF ( ... )
         >>> t_values = gof.tvalues ( data1 = ... , data2 = ... ) 
         """
-        if not isinstance ( pdf  , APDF1           ) : raise TypeError ( "Invalid type of `pdf`: %s"  % typename ( pdf  ) )
-        if not isinstance ( data , ROOT.RooAbsData ) : raise TypeError ( "Invalid type of `data`: %s" % typename ( data ) )
-        ## 
-        if not self.weight_supported and not data.weight_trivial :
-            raise TypeError ( "data has weights but weights are not supported %s/%s" % ( typename ( self ) , typename ( self.gof ) ) )
-        ##         
-        return tuple ( gof.tvalue ( pdf  = pdf , data = data ) for gof in self.gofs )
-    
+        self.check ( pdf , data )
+        with SETPARS ( pdf , dataset = data , set_pars = self.parameters ) : 
+            return tuple ( gof.tvalue ( pdf  = pdf , data = data ) for gof in self.gofs )
+        
     # =========================================================================
     ## Prepare the summary table  
     def make_table ( self          ,
@@ -2705,8 +2821,8 @@ class GoodnessOfFitTestBase (abc.ABC,Config) :
         """
         header = ( '' , 'Method' ) +  U.full_header        
         rows   = [ header ]
-        
-        for r in self.results + self.combined : 
+
+        for r in ( self.results + self.combined ) : 
             
             ## format single row 
             hdr , row = format_row ( tvalue   = r.t_value   ,
@@ -2753,9 +2869,10 @@ class GoodnessOfFitTest1 (GoodnessOfFitTestBase) :
     #  gof               = 
     #  results, combined = gof.run ( pdf = ... , data = ... ) 
     #  @endcode 
-    def run ( self ,
-              pdf  ,
-              data ) :
+    def run ( self    ,
+              pdf     ,
+              data    ,
+              tvalues = None ) :
         """ Get the results for ALL estimators and ALL combined results
         >>> gof               = 
         >>> results, combined = gof.run ( pdf = ... , data = ... ) 
@@ -2764,12 +2881,8 @@ class GoodnessOfFitTest1 (GoodnessOfFitTestBase) :
         self.results  = () 
         self.combined = () 
         ##
-        if not isinstance ( pdf  , APDF1           ) : raise TypeError ( "Invalid type of `pdf`: %s"  % typename ( pdf  ) )
-        if not isinstance ( data , ROOT.RooAbsData ) : raise TypeError ( "Invalid type of `data`: %s" % typename ( data ) )
-        ## 
-        if not self.weight_supported and not data.weight_trivial :
-            raise TypeError ( "data has weights but weights are not supported %s/%s" % ( typename ( self ) , typename ( self.gof ) ) )
-
+        self.check ( pdf , data )
+        # 
         # =====================================================================
         # check vector of t-values 
         # =====================================================================
@@ -2789,25 +2902,27 @@ class GoodnessOfFitTest1 (GoodnessOfFitTestBase) :
         # =====================================================================
         for gof , tvalue in zip ( self.gofs , tvalues ) :
             
-            tv , pv = gof.pvalue  ( pdf     = pdf    ,
-                                    data2   = data   ,
-                                    tvalue  = tvalue )
-        
-            result = ComparisonResult ( symbol    = god.symbol ,
-                                        methos    = gof.method ,
+            with SETPARS ( pdf , dataset = data , set_pars = self.parameters ) : 
+                tv , pv = gof.pvalue  ( pdf     = pdf    ,
+                                        data    = data   ,
+                                        tvalue  = tvalue )
+                
+            result = ComparisonResult ( symbol    = gof.symbol ,
+                                        method    = gof.method ,
                                         t_value   = tv         ,
                                         p_value   = pv         ,
                                         t_ecdf    = gof.t_ecdf    if hasattr ( gof , 't_ecdf'    ) else None ,
                                         t_counter = gof.t_counter if hasattr ( gof , 't_counter' ) else None ,
                                         p_counter = gof.p_counter if hasattr ( gof , 'p_counter' ) else None )
-            
-            self.results = tuple ( results )
 
+            results.append ( result ) 
+            self.results = tuple ( results )
         
         # =====================================================================
         ## collect all p-values from all individual 
         pvs = tuple ( [ r.p_value for r in self.results ] )
 
+        
         combined = [] 
         for method in PVS.combine_methods :
             
@@ -2820,7 +2935,136 @@ class GoodnessOfFitTest1 (GoodnessOfFitTestBase) :
         self.results  = tuple ( results  )
         self.combined = tuple ( combined )
             
-        if not self.silent : self.report ( prefix = '# ' ) 
+        if not self.silent : self.report ( prefix = '# ' )
+
+        return self.results, self.combined 
+                
+        
+# =============================================================================
+## @class GoodnessOfFitTestTest2
+#  Helper base class to run several Goodness-of-Fit estimators
+class GoodnessOfFitTest2 (GoodnessOfFitTest1) :
+    """ Helper class to use several Two-Samples-Test estimators
+    """
+    def __init__  ( self                ,
+                    gofs                , ## estimators
+                    nToys       = None  ,
+                    silent      = False ,
+                    progress    = True  ,
+                    parallel    = False , 
+                    random_seed = None  ) :
+
+        self.__nToys  = None
+        self.__sample = False  
+        
+        ## initiailze the base 
+        super() .__init__ (  gofs                , ## estimators
+                             silent      = False ,
+                             progress    = True  ,
+                             parallel    = False , 
+                             random_seed = None  )
+
+        if     isinstance ( nToys , integer_types ) and 1 < nToys : self.__nToys = nToys
+        else : self.__nToys  = min ( ( g.nToys for g in self.gofs if hasattr ( g , 'nToys' ) and 1 < g.nToys ) , default = 100 )
+
+        samples = [ gof.sample for gof in self.gofs if hasattr ( gof , 'sample' ) ]   
+        if samples : self.__sample = any ( samples )
+        
+        
+    # =========================================================================
+    @property 
+    def nToys ( self ) :
+        """`nToys` : number of toys/permutations used for p-value"""
+        return self.__nToys
+
+    
+    # =========================================================================
+    @property
+    def sample ( self ) :
+        """`sample` : sample dataset size for toys?
+        """
+        return self.__sample
+
+    # =======================================================================
+    ## get all configration parameters
+    @property 
+    def config ( self ) :
+        conf = {}
+        conf.update ( super().config )
+        conf [ 'ntoys'  ] = self.nToys
+        conf [ 'sample' ] = self.sample   
+        return conf 
+
+    
+    # =========================================================================
+    ## Get the results for *ALL* estimators and *ALL* combined results
+    #  @code
+    #  gof               = 
+    #  results, combined = gof.run ( pdf = ... , data = ... ) 
+    #  @endcode 
+    def run ( self    ,
+              pdf     ,
+              data    ,
+              tvalues = None ) :
+        """ Get the results for ALL estimators and ALL combined results
+        >>> gof               = 
+        >>> results, combined = gof.run ( pdf = ... , data = ... ) 
+        """
+        ## 
+        self.results  = () 
+        self.combined = () 
+        ##
+        self.check ( pdf , data )
+        # 
+        # =====================================================================
+        # check vector of t-values 
+        # =====================================================================
+        if tvalues is None or \
+           not tvalues     or \
+           not isinstance ( tvalue , sequence_types ) or \
+           not len ( tvalues ) == self.N              or \
+           not all ( isinstance ( t , num_types ) for t in tvalues ) : 
+            
+            tvalues = self.tvalues ( pdf        = pdf  ,
+                                     data       = data )
+            
+        ## use permutations to get the p-values 
+        from ostap.stats.pvalue import NTOYS as RESAMPLER
+        
+        resampler         = RESAMPLER     ( gofs        = self.gofs        ,
+                                            t_values    = tvalues          ,
+                                            pdf         = pdf              ,
+                                            N_data      = len ( data )     ,
+                                            sample      = self.sample      ,
+                                            parameters  = self.parameters  , 
+                                            random_seed = self.random_seed )
+        
+        results, combined = resampler.run ( self.nToys               ,
+                                            parallel = self.parallel ,
+                                            silent   = self.silent   ,
+                                            progress = self.progress )
+
+        self.results = results 
+        
+        
+        # =====================================================================
+        ## collect all p-values from all individual 
+        pvs = tuple ( [ r.p_value for r in self.results ] )
+
+        combined = [ combined ] 
+        for method in PVS.combine_methods :
+            
+            pv = PVS.combine_pvalues ( pvs , method )
+            rr = ComparisonResult    ( symbol  = symbol_COMBINE                   , 
+                                       method  = method_name ( method.title () )  , 
+                                       p_value = pv )
+            combined.append ( rr )
+
+        self.results  = tuple ( results  )
+        self.combined = tuple ( combined )
+            
+        if not self.silent : self.report ( prefix = '# ' )
+
         return self.results, self.combined 
                 
 # =============================================================================
