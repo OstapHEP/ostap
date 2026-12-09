@@ -614,14 +614,12 @@ class PVALUES(PVALUE_BASE) :
         
 
         ## initialize the base class 
-        super().__init__ ( t_value     = t_value     ,
-                           data1       = data1       ,
+        super().__init__ ( data1       = data1       ,
                            data2       = data2       , 
                            weight1     = weight1     ,
                            weight2     = weight2     ,
                            random_seed = random_seed ,
                            description = description )
-        
         
     @property
     def gofs ( self ) :
@@ -638,7 +636,7 @@ class PVALUES(PVALUE_BASE) :
     @property
     def t_values ( self ) :
         """`t_values` : vector of observed t-values"""
-        return self.__t_value
+        return self.__t_values
 
     # =========================================================================
     ## Serialize the object for multiprocessing
@@ -774,9 +772,6 @@ class PVALUES(PVALUE_BASE) :
         >>> results , combined = toys.run_toys ( 1000 )         
         """
         
-        ## observed t-value 
-        t_value    = self.t_value
-
         ## global p-value
         p_counter  = EffCounter ()
         
@@ -800,21 +795,22 @@ class PVALUES(PVALUE_BASE) :
             for gof, item, t_value in zip ( self.gofs , statistics , self.t_values ) :
                 
                 ## Note: normalize = False is *REQUIRED* here (normalized earlier) 
-                tv       = self.gof.tvalue ( data1     ,
-                                             data2     ,
-                                             weight1   = weight1 ,
-                                             weight2   = weight2 ,
-                                             normalize = False   )                                                                
+                tv         = gof.tvalue ( data1     ,
+                                          data2     ,
+                                          weight1   = weight1 ,
+                                          weight2   = weight2 ,
+                                          normalize = False   )                                                                
                 tv         = float ( tv )
 
                 ## success ? 
                 ok         = t_value <= tv 
 
-                ## accumulate efficiency counter                
-                item.p_counter += ok
+                ## accumulate efficiency counter
+                pc  = item.p_counter 
+                pc += ok
                 
                 ## accumulate efficiency t-values                  
-                item.t_values  .apepnd ( tv )
+                item.t_values  .append ( tv )
 
                 if ok : at_least_one = True 
                   
@@ -835,19 +831,18 @@ class PVALUES(PVALUE_BASE) :
             p_counter = item.p_counter
             p_value   = p_counter.eff 
             
-            result.append ( ComparisonResult ( symbol    = gof.symbol ,
-                                               method    = gof.method ,
-                                               t_value   = t_value    ,
-                                               p_value   = p_value    ,
-                                               t_counter = t_counter  ,
-                                               p_counter = p_counter  ,                                  
-                                               t_ecdf    = t_ecdf     ) )
+            results.append ( ComparisonResult ( symbol    = gof.symbol ,
+                                                method    = gof.method ,
+                                                t_value   = t_value    ,
+                                                p_value   = p_value    ,
+                                                t_counter = t_counter  ,
+                                                p_counter = p_counter  ,                                  
+                                                t_ecdf    = t_ecdf     ) )
             
-
         results = tuple ( results )
         
         p_value  = p_counter.eff        
-        combined = ComparsionResult ( symbol    = symbol_COMBINE , 
+        combined = ComparisonResult ( symbol    = symbol_COMBINE , 
                                       method    = method_COMBINE , 
                                       p_value   = p_value   ,
                                       p_counter = p_counter ) 
@@ -1320,7 +1315,7 @@ class NTOYS (TOYS_BASE) :
         results  = tuple ( results )
 
         p_value  = p_counter.eff
-        combined = ComparsionResult ( symbol    = symbol_COMBINE , 
+        combined = ComparisonResult ( symbol    = symbol_COMBINE , 
                                       method    = method_COMBINE , 
                                       p_value   = p_value   ,
                                       p_counter = p_counter ) 

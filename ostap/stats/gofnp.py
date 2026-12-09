@@ -28,6 +28,7 @@ from   ostap.stats.utils        import ( weight_trivial          ,
                                          normalize_pooled        ,
                                          structured2unstructured ,
                                          ComparisonResult        ,
+                                         full_header             , 
                                          method_name             ,
                                          symbol_COMBINE          ,
                                          method_COMBINE          ) 
@@ -118,32 +119,13 @@ class GoFnp (AGoFnp,Config) :
     def parallel ( self ) :
         """`parallel` : parallel processing where/when/if possible?"""
         return self.__parallel
+    
     # ========================================================================
     @property
     def progress ( self ) :
         """`progress` : show progress bar?"""
         return self.__progress
     
-    # =======================================================================
-    ##  Unpack data ( convert from structured to unstructured arrays)
-    #   @code
-    #   gof   = 
-    #   ds1   , ds2  = ...
-    #   data1 , dat2 = gof.unpack ( ds1 , ds2 ) 
-    #   @endcode 
-    def unpack ( self , ds1 , ds2 ) :
-        """ Unpack data ( convert from structured to unstructured arrays)
-        >>> gof   = 
-        >>> ds1   , ds2   = ...
-        >>> data1 , data2 = gof.unpack ( ds1 , ds2 ) 
-        """
-        ## 
-        ## convert to unstructured datasets
-        data1 = structured2unstructured ( ds1 , copy = False ) 
-        data2 = structured2unstructured ( ds2 , copy = False ) 
-        ## 
-        return data1 , data2 
-                       
     # =======================================================================
     ## Calculate T-value for two (structured) datasets 
     #  @code
@@ -175,7 +157,7 @@ class GoFnp (AGoFnp,Config) :
             weight2 = None
 
         ## transform ?  
-        uds1 , uds2 = self.unpack ( data1 , data2 ) 
+        uds1 , uds2 = GoFnp.unpack ( data1 , data2 ) 
         
         ## check validity and consitency of input parameters 
         check_all ( uds1 , uds2 , weight1 , weight2 , typename ( self ) )
@@ -187,10 +169,10 @@ class GoFnp (AGoFnp,Config) :
             
         ## normalize
         if normalize and self.normalize :
-            uds1 , uds2 = self.normalize_pooled ( data1   = uds1    ,
-                                                  data2   = uds2    ,
-                                                  weight1 = weight1 ,
-                                                  weight2 = weight2 ) 
+            uds1 , uds2 = GoFnp.normalize_pooled ( data1   = uds1    ,
+                                                   data2   = uds2    ,
+                                                   weight1 = weight1 ,
+                                                   weight2 = weight2 ) 
         
         return self.tvalue ( uds1      ,
                              uds2      ,
@@ -225,17 +207,17 @@ class GoFnp (AGoFnp,Config) :
             weight2 = None
 
         ## transform ?
-        uds1 , uds2 = self.unpack ( data1 , data2 ) 
+        uds1 , uds2 = GoFnp.unpack ( data1 , data2 ) 
     
         ## check vaildity and consitency of input parameters 
         check_all ( uds1 , uds2 , weight1 , weight2 , typename ( self ) ) 
 
         ## normalize ? 
         if self.normalize :
-            uds1 , uds2 = self.normalize_pooled ( data1   = uds1    ,
-                                                  data2   = uds2    ,
-                                                  weight1 = weight1 ,
-                                                  weight2 = weight2 )
+            uds1 , uds2 = GoFnp.normalize_pooled ( data1   = uds1    ,
+                                                   data2   = uds2    ,
+                                                   weight1 = weight1 ,
+                                                   weight2 = weight2 )
 
         ## calculate t-value if not specified 
         t_value    = tvalue if not tvalue is None else self.tvalue ( uds1       ,
@@ -431,6 +413,27 @@ class GoFnp (AGoFnp,Config) :
         ##
         return result, vline, hline   
 
+    # =======================================================================
+    ##  Unpack data ( convert from structured to unstructured arrays)
+    #   @code
+    #   gof   = 
+    #   ds1   , ds2  = ...
+    #   data1 , dat2 = gof.unpack ( ds1 , ds2 ) 
+    #   @endcode
+    @staticmethod 
+    def unpack ( ds1 , ds2 ) :
+        """ Unpack data ( convert from structured to unstructured arrays)
+        >>> gof   = 
+        >>> ds1   , ds2   = ...
+        >>> data1 , data2 = gof.unpack ( ds1 , ds2 ) 
+        """
+        ## 
+        ## convert to unstructured datasets
+        data1 = structured2unstructured ( ds1 , copy = False ) 
+        data2 = structured2unstructured ( ds2 , copy = False ) 
+        ## 
+        return data1 , data2 
+                       
     # ========================================================================
     ## Normalize/"standartize" two numpy arrays such that mean and rms for the pooled sample
     #  are equal to 0 and 1 correspondinly
@@ -439,8 +442,8 @@ class GoFnp (AGoFnp,Config) :
     #  ds2 = ...
     #  ds1 , ds2 = gof.normalize_pooled  ( ds1 , ds2 ) 
     #  @endcode 
-    def normalize_pooled ( self    ,
-                           data1   ,
+    @staticmethod 
+    def normalize_pooled ( data1   ,
                            data2   ,
                            weight1 = None ,
                            weight2 = None ) :
@@ -450,7 +453,7 @@ class GoFnp (AGoFnp,Config) :
         >>> ds1 = ...
         >>> ds2 = ...
         >>> ds1 , ds2 = gof.normalize_pooled  ( ds1 , ds2 )        
-        """
+        """        
         return normalize_pooled ( data1   = data1   ,
                                   data2   = data2   ,
                                   weight1 = weight1 ,
@@ -479,7 +482,6 @@ class TwoSamplesTestBase (abc.ABC,Config) :
         self.__gofs        = gofs
         self.__N           = len ( self.gofs ) 
         
-        self.__silent      = True if silent   else False
         self.__progress    = True if progress else False
         self.__parallel    = all ( gof.parallel for gof in self.gofs ) if parallel else False
         
@@ -494,16 +496,15 @@ class TwoSamplesTestBase (abc.ABC,Config) :
         dmax    = min ( ( dmx for dmn, dmx in dimmnmx if not dmx is None ) , default = None )        
         if dmin < 1 or ( dmax and dmax < dmin ) : raise TypeError ( "Invalid `dimensionality` [%s,%s]" % ( dmin , dmax ) )
         self.__dimensionality  = dmin , dmax 
-
         
         self.__results     = ()
         self.__combined    = ()
 
         ## initialize the base 
-        super().__init__ ( silent      = self.silent   ,
+        super().__init__ ( silent      = True if silent else False ,
                            progress    = self.progress ,
-                           parallel    = self.parallel ,                        
-                           gofs        = self.gofs     , 
+                           parallel    = self.parallel ,
+                           ## gofs     = self.gofs     , 
                            N           = self.N        ,
                            random_seed = random_seed   ) 
         
@@ -594,6 +595,7 @@ class TwoSamplesTestBase (abc.ABC,Config) :
     @property
     def combined ( self ) :
         """`combined` : get all COMBINED results for ALL Two-Samples-Test estimators"""
+        return self.__combined 
     @combined.setter
     def combined ( self , value ) :
         self.__combined  = value 
@@ -649,10 +651,10 @@ class TwoSamplesTestBase (abc.ABC,Config) :
                      style  = None ) :
         """ Prepare the summary table
         """
-        header = ( '' , 'Method' ) +  U.full_header        
+        header = ( '' , 'Method' ) + full_header        
         rows   = [ header ]
-        
-        for r in self.results + self.combined : 
+
+        for r in ( self.results + self.combined ) : 
             
             ## format single row 
             hdr , row = format_row ( tvalue   = r.t_value   ,
@@ -668,7 +670,7 @@ class TwoSamplesTestBase (abc.ABC,Config) :
         rows  = T.remove_empty_columns ( rows )
 
         title = title if title else 'Two-Samples-Tests report' 
-        table = T.table  ( rows , title = title , prefix = prefix , style = style  ) 
+        table = T.table  ( rows , title = title , prefix = prefix , style = style , alignment = 'llcccccccccc' ) 
 
         return table
 
@@ -717,22 +719,18 @@ class TwoSamplesTest1 (TwoSamplesTestBase) :
             if not weight_trivial ( weight1 ) : raise ValueError ( "weight1 must be *trivial*" ) 
             if not weight_trivial ( weight2 ) : raise ValueError ( "weight2 must be *trivial*" )
 
-        ## unpack data, if needed 
-        uds1 = structured2unstructured ( data1 , copy = False ) 
-        uds2 = structured2unstructured ( data2 , copy = False ) 
-        
         ## transform ?
-        uds1 , uds2 = self.unpack ( data1 , data2 ) 
+        uds1 , uds2 = GoFnp.unpack ( data1 , data2 ) 
         
         ## check validity and consitency of input parameters 
         check_all ( uds1 , uds2 , weight1 , weight2 , typename ( self ) ) 
 
         normalize = True        
         if all ( gof.normalize for gof in self.gofs ) :
-            uds1 , uds2 = normalize_pooled ( data1   = uds1    ,
-                                             data2   = uds2    ,
-                                             weight1 = weight1 ,
-                                             weight2 = weight2 )
+            uds1 , uds2 = GoFnp.normalize_pooled ( data1   = uds1    ,
+                                                   data2   = uds2    ,
+                                                   weight1 = weight1 ,
+                                                   weight2 = weight2 )
             normalize = False 
             
         # =====================================================================
@@ -746,8 +744,8 @@ class TwoSamplesTest1 (TwoSamplesTestBase) :
             
             tvalues = self.tvalues ( data1      = uds1      ,
                                      data2      = uds2      ,
-                                     weight1    = weigth1   ,
-                                     weight2    = weigth2   ,
+                                     weight1    = weight1   ,
+                                     weight2    = weight2   ,
                                      normalize  = normalize ,
                                      importance = True      )
 
@@ -772,7 +770,6 @@ class TwoSamplesTest1 (TwoSamplesTestBase) :
             
             results.append ( result ) 
             self.results = tuple ( results )
-
         
         # =====================================================================
         ## collect all p-values from all individual 
@@ -789,7 +786,6 @@ class TwoSamplesTest1 (TwoSamplesTestBase) :
 
         self.results  = tuple ( results  )
         self.combined = tuple ( combined )
-            
 
         if not self.silent : self.report ( prefix = '# ' ) 
         return self.results, self.combined 
@@ -841,18 +837,14 @@ class TwoSamplesTest2 (TwoSamplesTestBase) :
         self.results  = ()
         self.combined = ()
                     
-        if any ( not gof.weight_supported for gof in self.gofs ) : 
+        if any ( not gof.weights_supported for gof in self.gofs ) : 
             if not weight_trivial ( weight1 ) : raise ValueError ( "weight1 must be *trivial*" ) 
             if not weight_trivial ( weight2 ) : raise ValueError ( "weight2 must be *trivial*" )
             weight1 = None
             weight2 = None
 
-        ## unpack data, if needed 
-        uds1 = structured2unstructured ( data1 , copy = False ) 
-        uds2 = structured2unstructured ( data2 , copy = False ) 
-        
         ## transform ?
-        uds1 , uds2 = self.unpack ( data1 , data2 ) 
+        uds1 , uds2 = GoFnp.unpack ( data1 , data2 ) 
         
         ## check validity and consitency of input parameters 
         check_all ( uds1 , uds2 , weight1 , weight2 , typename ( self ) ) 
@@ -860,10 +852,10 @@ class TwoSamplesTest2 (TwoSamplesTestBase) :
         normalize = True
         
         if all ( gof.normalize for gof in self.gofs ) :
-            uds1 , uds2 = normalize_pooled ( data1   = uds1    ,
-                                             data2   = uds2    ,
-                                             weight1 = weight1 ,
-                                             weight2 = weight2 )
+            uds1 , uds2 = GoFnp.normalize_pooled ( data1   = uds1    ,
+                                                   data2   = uds2    ,
+                                                   weight1 = weight1 ,
+                                                   weight2 = weight2 )
             normalize = False 
             
         # =====================================================================
@@ -871,8 +863,8 @@ class TwoSamplesTest2 (TwoSamplesTestBase) :
         # =====================================================================
         if tvalues is None or \
            not tvalues     or \
-           not isinstance ( tvalue , sequence_types ) or \
-           not len ( tvalues ) == self.N              or \
+           not isinstance ( tvalues , sequence_types ) or \
+           not len ( tvalues ) == self.N               or \
            not all ( isinstance ( t , num_types ) for t in tvalues ) : 
             
             tvalues = self.tvalues ( data1      = uds1      ,
@@ -918,8 +910,8 @@ class TwoSamplesTest2 (TwoSamplesTestBase) :
         ## store all local results 
         # =====================================================================
         self.results  = tuple ( results  ) 
-        self.combined = tuple ( combined ) 
-                                       
+        self.combined = tuple ( combined )
+        
         if not self.silent : self.report ( prefix = '# ' ) 
         return self.results, self.combined 
                             

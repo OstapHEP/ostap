@@ -190,6 +190,7 @@
 #include "Ostap/Types.h"
 #include "Ostap/TwoSamples.h"
 #include "Ostap/Uniformity.h"
+#include "Ostap/Uniform.h"
 #include "Ostap/UStat.h"
 #include "Ostap/Utils.h"
 #include "Ostap/Valid.h"

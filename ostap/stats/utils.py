@@ -138,7 +138,12 @@ __all__     = (
     'method_VDW'              , ##              Van der Waerden method
     'method_BM'               , ##               Brunner-Munzel method
     'method_ES'               , ##               Epps-Singleton method
-    'method_RA'               , ##      Random Axes/Cramer-Wold method 
+    'method_RA'               , ##      Random Axes/Cramer-Wold method
+    ## 
+    'method_MS'               , ##                Moran-spacing method 
+    'method_MXS'              , ##              Maximum-spacing method 
+    'method_GW'               , ##                    Greenwood method
+    'method_LT'               , ##             Logarithmic-tail method    
     ##
     'method_NLL'              , ## Negative log-likelihood
     'method_AIC'              , ## Akaike IC
@@ -276,6 +281,14 @@ method_VDW     = method_name ( 'Van der Waerden'               )
 method_BM      = method_name ( 'Brunner-Munzel'                )
 method_ES      = method_name ( 'Epps-Singleton'                )
 method_RA      = method_name ( 'Cramer-Wold'                   )
+
+## Unformity methods 
+method_MS      = method_name ( "Moran-spacing" )
+method_MXS     = method_name ( "Max-spacing"   )
+method_GW      = method_name ( "Greenwood"     )
+method_LT      = method_name ( "Log-tail"      )
+
+   
 
 method_NLL     = method_name ( f'-{S.delta_symbol}log{S.script_L}' if S.show else 'Negative Delta Likelihood' ) 
 method_AIC     = method_name ( 'Akaike IC'   )

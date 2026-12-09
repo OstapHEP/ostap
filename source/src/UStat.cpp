@@ -37,6 +37,7 @@
 // Ostap
 // ============================================================================
 #include "Ostap/Math.h"
+#include "Ostap/Uniform.h"
 #include "Ostap/Uniformity.h"
 #include "Ostap/Power.h"
 #include "Ostap/UStat.h"
@@ -94,12 +95,12 @@ namespace
  */
 // ============================================================================
 Ostap::StatusCode Ostap::UStat::calculate
-( const RooAbsPdf&               pdf   , 
-  const RooDataSet&              data  ,  
-  double&                        tStat ,
-  TH1*                           hist  ,
-  const RooArgSet*               args  , 
-  const Ostap::UStat::Uniformity algo  )  
+( const RooAbsPdf&              pdf   , 
+  const RooDataSet&             data  ,  
+  double&                       tStat ,
+  TH1*                          hist  ,
+  const RooArgSet*              args  , 
+  const Ostap::Math::Uniformity algo  )  
 {
   /// make a fake progress bar 
   Ostap::Utils::ProgressConf progress { 0 } ;
@@ -127,13 +128,13 @@ Ostap::StatusCode Ostap::UStat::calculate
   double&                           tStat    ,
   TH1*                              hist     ,
   const RooArgSet*                  args     , 
-  const Ostap::UStat::Uniformity    algo     )  
+  const Ostap::Math::Uniformity     algo  )  
 {
   //
   if ( nullptr == args ) { args = pdf.getObservables ( data ) ; }
   if ( nullptr == args ) { return INVALID_OBSERVABLES ; }
   //
-  Ostap::Assert ( Uniformity::First <= algo && algo <= Uniformity::Last ,
+  Ostap::Assert ( Ostap::Math::Uniformity::First <= algo && algo <= Ostap::Math::Uniformity::Last ,
                   "Unvalid algorithm to test uniformity"    ,
                   "Ostap::UStat::calculate"                 ,
                   INVALID_PARAMETER   , __FILE__ , __LINE__ ) ; 
@@ -228,34 +229,34 @@ Ostap::StatusCode Ostap::UStat::calculate
   if ( hist ) { hist -> FillN ( uvalues.size() , uvalues.data() , nullptr ) ; }
   //
   switch ( algo )
-    {
-  case Uniformity::KolmogorovSmirnov :
+  {
+  case Ostap::Math::Uniformity::KolmogorovSmirnov :
     tStat = Ostap::Math::Uniform::kolmogorov_smirnov ( uvalues ) ; break ;
-  case Uniformity::Kuiper            :
+  case Ostap::Math::Uniformity::Kuiper            :
     tStat = Ostap::Math::Uniform::kuiper             ( uvalues ) ; break ;
-  case Uniformity::AndersonDarling   :
+  case Ostap::Math::Uniformity::AndersonDarling   :
     tStat = Ostap::Math::Uniform::anderson_darling   ( uvalues ) ; break ;
-  case Uniformity::CramerVonMises    :
+  case Ostap::Math::Uniformity::CramerVonMises    :
     tStat = Ostap::Math::Uniform::cramer_von_mises   ( uvalues ) ; break ;
-  case Uniformity::WatsonU2          :
+  case Ostap::Math::Uniformity::WatsonU2          :
     tStat = Ostap::Math::Uniform::watson_u2          ( uvalues ) ; break ;
-  case Uniformity::Rosenblatt        :
+  case Ostap::Math::Uniformity::Rosenblatt        :
     tStat = Ostap::Math::Uniform::rosenblatt         ( uvalues ) ; break ;
-  case Uniformity::ZA                :
+  case Ostap::Math::Uniformity::ZA                :
     tStat = Ostap::Math::Uniform::ZA                 ( uvalues ) ; break ;
-  case Uniformity::ZC                :
+  case Ostap::Math::Uniformity::ZC                :
     tStat = Ostap::Math::Uniform::ZC                 ( uvalues ) ; break ;
-  case Uniformity::ZK                :
+  case Ostap::Math::Uniformity::ZK                :
     tStat = Ostap::Math::Uniform::ZK                 ( uvalues ) ; break ;
-  case Uniformity::BerkJones         :
+  case Ostap::Math::Uniformity::BerkJones         :
     tStat = Ostap::Math::Uniform::berk_jones         ( uvalues ) ; break ;
-  case Uniformity::MoranSpacing      :
+  case Ostap::Math::Uniformity::MoranSpacing      :
     tStat = Ostap::Math::Uniform::moran_spacing      ( uvalues ) ; break ;
-  case Uniformity::MaximumSpacing    :
+  case Ostap::Math::Uniformity::MaximumSpacing    :
     tStat = Ostap::Math::Uniform::maximum_spacing    ( uvalues ) ; break ;
-  case Uniformity::Greenwood       :
+  case Ostap::Math::Uniformity::Greenwood       :
     tStat = Ostap::Math::Uniform::greenwood          ( uvalues ) ; break ;
-  case Uniformity::LogarithmicTail :
+  case Ostap::Math::Uniformity::LogarithmicTail :
     tStat = Ostap::Math::Uniform::logarithmic_tail   ( uvalues ) ; break ; 
   default :
     tStat = Ostap::Math::Uniform::greenwood          ( uvalues ) ; break ;

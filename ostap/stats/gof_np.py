@@ -57,6 +57,7 @@ from   ostap.stats.gof_utils    import ( pairwise_distances ,
                                          nearest_neighbors  , 
                                          nearest_distances  , 
                                          draw_ecdf          )
+from   ostap.logger.symbols    import greek_lower_sigma 
 import ostap.stats.utils       as      U 
 import ostap.math.math_base           
 import ROOT, numpy
@@ -64,8 +65,7 @@ import ROOT, numpy
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.stats.gof_np' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.stats.gof_np' )
 # =============================================================================
 logger.debug ( 'Simple utilities for goodness-of-fit studies for multidimensional fits' )
 # =============================================================================
@@ -307,7 +307,7 @@ class PPDnp(GoFnp) :
     def __init__ ( self                   ,
                    mc2mc     = False      ,
                    nToys     = 1000       ,
-                   psi       = 'gaussian' ,
+                   psi       = 'Gaussian' ,
                    sigma     = 0.10       ,
                    parallel  = True       , 
                    maxsize   = 10000000   , **params ) :
@@ -329,8 +329,12 @@ class PPDnp(GoFnp) :
         
         ## check validity of `psi`
         scale = -0.5 / ( self.sigma ** 2 ) 
-        self.__distance_type , _ , _ = psi_conf ( psi , scale )
+        self.__distance_type , _ , _ = psi_conf ( psi.lower () , scale )
 
+        self.__method = U.method_PPD + U.method_name ( '/' ) + U.method_name ( psi.title () )
+        if psi.lower() in ( 'gauss' , 'gaussian' ) :
+            self.__method += U.method_name ( "/%s=%.3f" % ( greek_lower_sigma , sigma ) )
+        
         params [ 'normalize' ] = True 
         GoFnp.__init__ ( self                 ,
                          nToys     = nToys    ,
@@ -350,7 +354,7 @@ class PPDnp(GoFnp) :
     def method ( self ) :
         """`method`: Actual method implemented by the estimator
         """
-        return U.method_PPD 
+        return self.__method 
     
     # =========================================================================
     ## dimensionality of the problem: 
@@ -588,12 +592,13 @@ class DNNnp(GoFnp) :
         elif isinstance ( histo , int      ) and 1 < histo :
             self.__histo = ROOT.TH1D ( hID () , 'U-values' , histo , -0.05 , 1.05 ) 
 
-        from ostap.stats.uniformity import algorithms as uniformity_algs
-        algo  = uniformity_algs.get ( algorithm , None )
-        if algo  is None : raise TypeError ( "Unknown `unifomity' algorith: %s" % algo )
+        import ostap.stats.uniformity as UU 
+        algo  = UU.algorithms.get ( algorithm , None )
+        if algo  is None : raise TypeError ( "Unknown `uniformity' algorithm: %s" % algo )
         
-        self.__alg       = algo 
-        self.__algorithm = algorithm
+        self.__alg       = algo.func  
+        self.__algorithm = algo.method 
+        self.__method    = U.method_DNN + U.method_name ( '/' ) + algo.method
         
         GoFnp.__init__ ( self                    ,
                          nToys       = nToys     ,
@@ -623,7 +628,7 @@ class DNNnp(GoFnp) :
     def method ( self ) :
         """`method`: Actual method implemented by the estimator
         """
-        return '%s/%s' % ( U.method_DNN , U.method_name ( self.__algorithm ) ) 
+        return self.__method 
     
     # =========================================================================
     ## Are weights supported by this estimator?

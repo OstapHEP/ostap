@@ -40,6 +40,7 @@ __all__     = (
     'logarithmic_tail_uniform'   , ## Logarithmic tail uniformity test
 )
 # =============================================================================
+from collections        import namedtuple 
 from ostap.utils.cidict import cidict, cidict_fun 
 from ostap.core.core    import Ostap
 import numpy
@@ -452,25 +453,27 @@ def logarithmic_tail_uniform ( uvalues , delta = 1.e-8 ) :
     """
     return U.logarithmic_tail ( _as_vector ( uvalues ) , float ( delta ) ) 
 
-
-
 # =============================================================================
-algorithms = {
-    'Kolmogorov-Smirnov' : kolmogorov_smirnov_uniform ,
-    'Kuiper'             : kuiper_uniform             ,
-    'Anderson-Darling'   : anderson_darling_uniform   ,
-    'Cramer-von-Mises'   : cramer_von_mises_uniform   ,
-    'Watson U2'          : watson_u2_uniform          ,
-    'Rosenblatt'         : rosenblatt_uniform         ,
-    'ZA'                 : ZA_uniform                 ,
-    'ZK'                 : ZA_uniform                 ,
-    'ZC'                 : ZA_uniform                 ,
-    'Berk-Jones'         : berk_jones_uniform         ,
-    'Moran-Spacing'      : moran_spacing_uniform      ,
-    'Maximum-Spacing'    : maximum_spacing_uniform    ,
-    'Greenwood'          : greenwood_uniform          ,
-    'Logarithmic-Tail'   : logarithmic_tail_uniform   ,    
-}
+Uniformity = namedtuple ( 'Uniformity' , ( "enum" , "func" , "method" ) )
+# =============================================================================
+import ostap.stats.utils as US 
+algorithms = { # ==============================================================
+    # =========================================================================
+    'Kolmogorov-Smirnov' : Uniformity ( Ostap.Math.Uniformity.KolmogorovSmirnov  , kolmogorov_smirnov_uniform , US.method_KS  ) , 
+    'Kuiper'             : Uniformity ( Ostap.Math.Uniformity.Kuiper             , kuiper_uniform             , US.method_K   ) , 
+    'Anderson-Darling'   : Uniformity ( Ostap.Math.Uniformity.AndersonDarling    , anderson_darling_uniform   , US.method_AD  ) , 
+    'Cramer-von-Mises'   : Uniformity ( Ostap.Math.Uniformity.CramerVonMises     , cramer_von_mises_uniform   , US.method_CVM ) , 
+    'Watson-U2'          : Uniformity ( Ostap.Math.Uniformity.WatsonU2           , watson_u2_uniform          , US.method_U2  ) , 
+    'Rosenblatt'         : Uniformity ( Ostap.Math.Uniformity.Rosenblatt         , rosenblatt_uniform         , US.method_R   ) , 
+    'ZA'                 : Uniformity ( Ostap.Math.Uniformity.ZA                 , ZA_uniform                 , US.method_ZA  ) ,
+    'ZC'                 : Uniformity ( Ostap.Math.Uniformity.ZC                 , ZC_uniform                 , US.method_ZC  ) ,
+    'ZK'                 : Uniformity ( Ostap.Math.Uniformity.ZK                 , ZK_uniform                 , US.method_ZK  ) ,    
+    'Berk-Jones'         : Uniformity ( Ostap.Math.Uniformity.BerkJones          , berk_jones_uniform         , US.method_BJ  ) , 
+    'Moran-Spacing'      : Uniformity ( Ostap.Math.Uniformity.MoranSpacing       , moran_spacing_uniform      , US.method_MS  ) ,
+    'Maximum-Spacing'    : Uniformity ( Ostap.Math.Uniformity.MaximumSpacing     , maximum_spacing_uniform    , US.method_MXS ) ,
+    'Greenwood'          : Uniformity ( Ostap.Math.Uniformity.Greenwood          , greenwood_uniform          , US.method_GW  ) , 
+    'Logarithmic Tail'   : Uniformity ( Ostap.Math.Uniformity.LogarithmicTail    , logarithmic_tail_uniform   , US.method_LT  ) ,
+} # ===========================================================================
 # =============================================================================
 ## known algorithms 
 algo_names  = tuple  ( k for k in algorithms ) 

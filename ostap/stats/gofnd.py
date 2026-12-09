@@ -68,6 +68,7 @@ __all__     = (
     # =========================================================================
     'GoodnessOfFitTest1' , ## useful wrapper to run several Goodness-Of-Fit estimators 
     'GoodnessOfFitTest2' , ## useful wrapper to run several Goodness-Of-Fit estimators 
+    'GoodnessOfFitTest3' , ## useful wrapper to run several Goodness-Of-Fit estimators 
     # =========================================================================    
 ) # ===========================================================================
 # =============================================================================
@@ -93,7 +94,8 @@ from   ostap.stats.utils        import ( weight_trivial   ,
                                          symbol_COMBINE   ,
                                          method_COMBINE   )
 from   ostap.fitting.pdfbasic   import APDF1, PDF1
-from   ostap.fitting.fithelpers import SETPARS 
+from   ostap.fitting.fithelpers import SETPARS
+from   ostap.stats.gofnp        import TwoSamplesTest2 
 import ostap.stats.pvalues      as     PVS
 import ostap.stats.utils        as     U 
 import ostap.stats.gof_np       as     GNP
@@ -116,7 +118,6 @@ class GoF(AGoF,Config) :
                    estimator          , ## actual GoF-evaluator
                    mcFactor           ,
                    sample     = False ,
-                   nGorups    = None  ,
                    parameters = {}    , ## PDF parameters 
                    genconf    = {}    ) : 
         ##
@@ -139,10 +140,11 @@ class GoF(AGoF,Config) :
     def config ( self ) :
         conf = {}
         conf.update ( super().config )
-        conf [ 'estimator' ] = self.estimator
-        conf [ 'mcFactor'  ] = self.mcFactor 
-        conf [ 'sample'    ] = self.sample   
-        conf [ 'genconf'   ] = self.genconf  
+        conf [ 'estimator'  ] = self.estimator
+        conf [ 'mcFactor'   ] = self.mcFactor 
+        conf [ 'sample'     ] = self.sample   
+        conf [ 'genconf'    ] = self.genconf  
+        conf [ 'parameetrs' ] = self.parameters 
         return conf 
 
     @property
@@ -251,32 +253,23 @@ class GoF(AGoF,Config) :
     def __getstate__ ( self ) :
         """ Serialize it (for parallelization)
         """
-        return { 'estimator': self.gof      ,
-                 'mcFactor' : self.mcFactor ,
-                 'sample'   : self.sample   , 
-                 'genconf'  : self.genconf  } 
+        return { 'estimator'  : self.gof      ,
+                 'mcFactor'   : self.mcFactor ,
+                 'sample'     : self.sample   , 
+                 'genconf'    : self.genconf  ,
+                 'parameters' : self.parameters }
     
     # =========================================================================
     # De-serialize it (for parallelization) 
     def __setstate__ ( self , state ) :
         """ (De)Serialize it (for parallelization)
         """
-        self.__estimator  = state.pop ( 'estimator'        )
-        self.__mcFactor   = state.pop ( 'mcFactor' , 20    )
-        self.__sample     = state.pop ( 'sample'   , False )
-        self.__genconf    = state.pop ( 'genconf'  , {}    )
+        self.__estimator  = state.pop ( 'estimator'          )
+        self.__mcFactor   = state.pop ( 'mcFactor'   , 20    )
+        self.__sample     = state.pop ( 'sample'     , False )
+        self.__genconf    = state.pop ( 'genconf'    , {}    )
+        self.__parameters = state.pop ( 'parameters' , {}    )
 
-    # =========================================================================
-    ## Check the weight
-    #  Weigted datatsets are accepted only if weighet are supported!
-    def check_weights ( self , data ) :
-        """ Check the weight
-        """
-        if   not data.isWeighted ()   : return True
-        elif      data.trivial_weight : return True
-        ## 
-        return self.weights_supported 
-    
     # =========================================================================
     ## Check PDF & DATA
     #  @code
@@ -296,7 +289,7 @@ class GoF(AGoF,Config) :
         if not isinstance ( data , ROOT.RooAbsData ) : raise TypeError ( "Invalid type of `data`: %s" % typename ( data ) )
         ##
         if not self.weights_supported and not data.weight_trivial :
-            raise TypeError ( "data has weights but weights are not supported %s/%s" % ( typename ( self ) , typename ( self.gof ) ) )
+            raise TypeError ( "data has weights but weights are not supported %s" % typename ( self ) ) 
         ##
         dmin , dmax = self.dimensionality
         dim  = len ( pdf.vars ) 
@@ -2594,7 +2587,6 @@ class GoodnessOfFitTestBase (abc.ABC,Config) :
         self.__gofs        = gofs
         self.__N           = len ( self.gofs ) 
         
-        self.__silent      = True if silent   else False
         self.__progress    = True if progress else False
         self.__parallel    = all ( gof.parallel for gof in self.gofs ) if parallel else False
         
@@ -2800,9 +2792,9 @@ class GoodnessOfFitTestBase (abc.ABC,Config) :
     #  gof      = ...
     #  t_values = gof.tvalues ( pdf = ... , data = ... ) 
     #  @endcode 
-    def tvalues ( self    ,
-                  pdf     ,
-                  data    ) :  
+    def tvalues ( self ,
+                  pdf  ,
+                  data ) :  
         """ Get the vector of t-values for ALL estimators
         >>> gof = GOF ( ... )
         >>> t_values = gof.tvalues ( data1 = ... , data2 = ... ) 
@@ -2838,7 +2830,7 @@ class GoodnessOfFitTestBase (abc.ABC,Config) :
         rows  = T.remove_empty_columns ( rows )
 
         title = title if title else 'Goodness-of-Fit-Tests report' 
-        table = T.table  ( rows , title = title , prefix = prefix , style = style  ) 
+        table = T.table  ( rows , title = title , prefix = prefix , style = style , alignment = 'llcccccccccccc' ) 
 
         return table
 
@@ -2969,8 +2961,7 @@ class GoodnessOfFitTest2 (GoodnessOfFitTest1) :
 
         samples = [ gof.sample for gof in self.gofs if hasattr ( gof , 'sample' ) ]   
         if samples : self.__sample = any ( samples )
-        
-        
+                
     # =========================================================================
     @property 
     def nToys ( self ) :
@@ -2994,7 +2985,6 @@ class GoodnessOfFitTest2 (GoodnessOfFitTest1) :
         conf [ 'ntoys'  ] = self.nToys
         conf [ 'sample' ] = self.sample   
         return conf 
-
     
     # =========================================================================
     ## Get the results for *ALL* estimators and *ALL* combined results
@@ -3046,7 +3036,6 @@ class GoodnessOfFitTest2 (GoodnessOfFitTest1) :
 
         self.results = results 
         
-        
         # =====================================================================
         ## collect all p-values from all individual 
         pvs = tuple ( [ r.p_value for r in self.results ] )
@@ -3064,9 +3053,128 @@ class GoodnessOfFitTest2 (GoodnessOfFitTest1) :
         self.combined = tuple ( combined )
             
         if not self.silent : self.report ( prefix = '# ' )
-
         return self.results, self.combined 
-                
+
+
+# =============================================================================
+## @class GoodnessOfFitTestTest3
+#  Helper base class to run several Goodness-of-Fit estimators
+class GoodnessOfFitTest3 (GoodnessOfFitTest2) :
+    """ Helper class to use several Two-Samples-Test estimators
+    """
+    def __init__  ( self                ,
+                    gofs                , ## estimators
+                    nToys       = None  ,
+                    silent      = False ,
+                    progress    = True  ,
+                    parallel    = False , 
+                    random_seed = None  ) :
+
+        ## initiailze the base 
+        super() .__init__ (  gofs                , ## estimators
+                             nToys       = nToys ,
+                             silent      = False ,
+                             progress    = True  ,
+                             parallel    = False , 
+                             random_seed = None  )
+
+        
+        ok             = lambda gof : gof.two_samples and hasattr ( gof , 'transform' ) and hasattr ( gof , 'gof' )
+        self.__my_gofs = tuple ( gof for gof in self.gofs if ok ( gof ) )        
+        self.__tstest  = TwoSamplesTest2 ( tuple ( gof.gof for gof in self.__my_gofs )  , 
+                                           nToys       = self.nToys       ,
+                                           silent      = self.silent      ,
+                                           progress    = self.progress    ,
+                                           parallel    = self.parallel    ,
+                                           random_seed = self.random_seed )
+
+    @property
+    def tstest   ( self ) : return self.__tstest
+    @property 
+    def results  ( self ) : return self.tstest.results
+    @property 
+    def combined ( self ) : return self.tstest.combined
+    
+    # =========================================================================
+    ## Get a vector of t-values  for all estimators
+    #  @code
+    #  gof      = ...
+    #  t_values = gof.tvalues ( data1 = ... , data2 = ... ) 
+    #  @endcode 
+    def tvalues ( self               ,
+                  data1              ,
+                  data2              , 
+                  weight1    = None  ,
+                  weight2    = None  ,
+                  normalize  = True  ,
+                  importance = False ) :
+        """ Get the vector of t-values for all estimators
+        >>> gof = GOF ( ... )
+        >>> t_values = gof.tvalues ( data1 = ... , data2 = ... ) 
+        """
+        return self.tstest.tvalues ( data1      = data1      ,
+                                     data2      = data2      ,
+                                     weight1    = weight1    , 
+                                     weight2    = weight2    ,
+                                     normalize  = normalize  ,
+                                     importance = importance ) 
+    
+    # =========================================================================
+    ## Get the results for *ALL* estimators and *ALL* combined results
+    #  @code
+    #  gof               = 
+    #  results, combined = gof.run ( pdf = ... , data = ... ) 
+    #  @endcode 
+    def run ( self    ,
+              pdf     ,
+              data    ,
+              tvalues = None ) :
+        """ Get the results for ALL estimators and ALL combined results
+        >>> gof               = 
+        >>> results, combined = gof.run ( pdf = ... , data = ... ) 
+        """
+        ## 
+        self.check ( pdf , data )
+        ##
+        first_my_gof = self.__my_gofs [ 0 ] 
+        
+        datasets  = first_my_gof.transform ( pdf , data )
+
+        # =====================================================================
+        # check vector of t-values 
+        # =====================================================================
+        if tvalues is None or \
+           not tvalues     or \
+           not isinstance ( tvalue , sequence_types ) or \
+           not len ( tvalues ) == self.N              or \
+           not all ( isinstance ( t , num_types ) for t in tvalues ) : 
+            
+            tvalues = self.tvalues ( data1     = datasets.data1   ,
+                                     data2     = datasets.data2   ,
+                                     weight1   = datasets.weight1 ,
+                                     weight2   = datasets.weight2 )
+
+        ## run permutations 
+        return self.tstest.run    ( data1   = datasets.data1   ,
+                                    data2   = datasets.data2   ,
+                                    tvalues = tvalues          , 
+                                    weight1 = datasets.weight1 ,
+                                    weight2 = datasets.weight2 )
+        
+
+    # =========================================================================
+    ## Prepare the summary table  
+    def make_table ( self          ,
+                     title  = ''   ,
+                     prefix = ''   ,
+                     style  = None ) :
+        """ Prepare the summary table
+        """
+        title = title if title else 'Goodness-of-Fit-Tests report'
+        return self.tstest.make_table ( title  = title  ,
+                                        prefix = prefix ,
+                                        style  = style  )
+
 # =============================================================================
 # 
 # =============================================================================

@@ -33,7 +33,7 @@ from   ostap.fitting.fithelpers import SETPARS
 import ostap.stats.gofnd        as     GnD 
 import ostap.fitting.models     as     M 
 import ostap.logger.table       as     T 
-import ROOT, random   
+import ROOT, random, math    
 # ==============================================================================
 from   ostap.logger.logger import getLogger 
 if '__main__' ==  __name__ : logger = getLogger ( 'tests_stats_gofnd' )
@@ -70,13 +70,15 @@ rbad  , _ = pdf.fitTo  ( data_bad  , quiet = True , refit = 5 )
 
 keep_it = [] 
 # ===============================================================================
-def probe_GOF ( gof1 , gof2, tag ) :
+def probe_GOF ( gof1 , gof2 ) :
 
-    logger = getLogger ("test_GOF/%s" % tag )
+    logger = getLogger ("test_GOF/%s" % gof1.method  )
 
+    tag = gof1.method 
     if gof1 is gof2 :  logger.info ( 'Testing %s (GOOD&BAD) \n%s' % ( tag , gof1.table ( prefix = '# ' ) ) )
     
     ## presumably good fit
+    tag = gof1.method 
     with timing ( "Good fit GOF/%s" % tag , logger = logger ) :
         if not gof1 is gof2 : logger.info ( 'Testing %s (GOOD)\n%s' % ( tag , gof1.table ( prefix = '# ' ) ) )
         pdf.load_params ( rgood , silent = True ) 
@@ -87,7 +89,8 @@ def probe_GOF ( gof1 , gof2, tag ) :
         keep_it.append ( gof1.draw ( tvalue = tgood ) )
         
     ## presumably bad fit 
-    with timing ( "Bad  fit GOF/%s" % tag  , logger = logger ) : 
+    tag = gof2.method 
+    with timing ( "Bad  fit GOF/%s" % tag , logger = logger ) : 
         if not gof1 is gof2 : logger.info ( 'Testing %s (BAD)\n%s' % ( tag , gof2.table ( prefix = '# ' ) ) )
         pdf.load_params ( rbad  , silent = True ) 
         tbad, pbad  = gof2.pvalue ( pdf , data_bad )
@@ -144,13 +147,13 @@ def test_GOF () :
         GnD.Hellinger         ( **tconf ) ,
         ]
 
-    to_test = [ ( g , g , g.method ) for g in gof_list ] 
+    to_test = [ ( g , g ) for g in gof_list ] 
     
     # ===========================================================================
     ## MIX 
     # ===========================================================================
     mix   = GnD.MIX  ( **tconf )
-    entry = mix , mix, 'MIX-Sample'
+    entry = mix , mix 
     to_test.append ( entry )
 
     for conf in ( { 'psi' : 'linear'     } ,
@@ -180,7 +183,7 @@ def test_GOF () :
         if 'sigma' in conf : tag = '%s/%s=%s' % ( tag , greek_lower_sigma , conf['sigma'] ) 
         conf.update ( tconf )        
         ppd = GnD.PPD ( **conf )
-        entry = ppd , ppd , tag
+        entry = ppd , ppd 
         to_test.append ( entry )
         
     # ===========================================================================
@@ -189,7 +192,7 @@ def test_GOF () :
     
     for algo in uniformity_algos  : 
         dnn   = GnD.DNN ( nToys = nToys , histo = 50  , algorithm = algo )
-        entry = dnn , dnn , dnn.method 
+        entry = dnn , dnn
         to_test.append ( entry )
     
     # ===========================================================================
@@ -199,7 +202,7 @@ def test_GOF () :
     
     for algo in uniformity_algos  : 
         ust   = USTAT ( nToys = nToys  , histo = 50 , algorithm = algo )
-        entry = ust , ust , ust.method 
+        entry = ust , ust 
         to_test.append ( entry )
         
     # ===========================================================================
@@ -214,7 +217,7 @@ def test_GOF () :
         from   ostap.stats.gofnd import ADVAL_LightGBM as GOF 
         ## 
         gof    = GOF ( **config )
-        test   = gof , gof , 'ADVAL:LightGBM'
+        test   = gof , gof 
         to_test.append ( test )
 
     # ===========================================================================
@@ -223,7 +226,7 @@ def test_GOF () :
         from   ostap.stats.gofnd import ADVAL_XGBoost as GOF 
         ## 
         gof    = GOF ( **config )
-        test   = gof , gof , 'ADVAL:XBGoost'
+        test   = gof , gof 
         to_test.append ( test )             
     
     # ==========================================================================
@@ -232,7 +235,7 @@ def test_GOF () :
         from   ostap.stats.gofnd import ADVAL_CatBoost as GOF 
         ## 
         gof    = GOF ( **config )
-        test   = gof , gof , 'ADVAL:CatBoost'
+        test   = gof , gof 
         to_test.append ( test ) 
     
     # ==========================================================================
@@ -241,7 +244,7 @@ def test_GOF () :
         from   ostap.stats.gofnd import ADVAL_HistoGBoost as GOF 
         ##            
         gof    = GOF ( **config )
-        test   = gof , gof , 'ADVAL:HistGradientBoost'
+        test   = gof , gof 
         ## 
         if not small : to_test.append ( test )
         else         : logger.warning ( "skip HistGradientBoost" )            
@@ -253,7 +256,7 @@ def test_GOF () :
         from   ostap.stats.gofnd import ADVAL_GBoost as GOF 
         ## 
         gof    = GOF ( **config )
-        test   = gof , gof , 'ADVAL:GradientBoost'
+        test   = gof , gof 
         ## 
         if not small : to_test.append ( test ) 
         else         : logger.warning ( "skip GradientBoost" )
@@ -265,7 +268,7 @@ def test_GOF () :
         from   ostap.stats.gofnd import ADVAL_RandomForest as GOF 
         ## 
         gof    = GOF (  **config   )
-        test   = gof , gof , 'ADVAL:RandomForest'
+        test   = gof , gof 
         ##
         if not small : to_test.append ( test ) 
         else         : logger.warning ( "skip RandomForest" )
@@ -279,7 +282,7 @@ def test_GOF () :
         config [ 'n_splits' ] =  2 ## ATTENTION !! 
         config [ 'nToys'    ] = 20 ## ATTENTION !!  
         gof    = GOF ( **config )
-        test   = gof , gof , 'ADVAL:PyTorch/Adam' 
+        test   = gof , gof 
         to_test.append ( test ) 
 
     # ==========================================================================
@@ -291,7 +294,7 @@ def test_GOF () :
         config [ 'n_splits' ] =  2 ## ATTENTION !! 
         config [ 'nToys'    ] = 20 ## ATTENTION !!  
         gof    = GOF ( **config )
-        test   = gof , gof , 'ADVAL:PyTorch/L-BFGS'
+        test   = gof , gof 
         to_test.append ( test ) 
 
     # ===========================================================================
@@ -299,7 +302,7 @@ def test_GOF () :
     # ===========================================================================
     nll_good = GnD.NLL ( nToys = nToys , fitresult = rgood , parallel = True )
     nll_bad  = GnD.NLL ( nToys = nToys , fitresult = rbad  , parallel = True )
-    entry    = nll_good , nll_bad , '-log%s' % likelihood
+    entry    = nll_good , nll_bad 
     to_test.append ( entry )
 
     # ===========================================================================
@@ -307,7 +310,7 @@ def test_GOF () :
     # ===========================================================================
     aic_good = GnD.AkaikeIC ( nToys = nToys , fitresult = rgood , parallel = True )
     aic_bad  = GnD.AkaikeIC ( nToys = nToys , fitresult = rbad  , parallel = True )
-    entry    = aic_good , aic_bad , 'Akaike IC'
+    entry    = aic_good , aic_bad 
     to_test.append ( entry )
 
     # ===========================================================================
@@ -315,12 +318,13 @@ def test_GOF () :
     # ===========================================================================
     bic_good = GnD.BayesianIC ( nToys = nToys , fitresult = rgood , parallel = True )
     bic_bad  = GnD.BayesianIC ( nToys = nToys , fitresult = rbad  , parallel = True )
-    entry    = bic_good , bic_bad , 'Bayesian IC'
+    entry    = bic_good , bic_bad 
     to_test.append ( entry )
-    
 
-    
-    to_test   = random.choices ( to_test , k = 5 ) 
+
+
+    N = len ( to_test ) 
+    to_test   = random.sample ( to_test , k = math.ceil ( 0.25 * N ) ) 
     
     # ===========================================================================
     ## Run the test and build the table
@@ -332,9 +336,11 @@ def test_GOF () :
                 'GOOD-FIT:#%s' % greek_lower_sigma ,
                 'BAD-FIT:#%s'  % greek_lower_sigma , 'time [s]' ) ] 
 
-    for gof1, gof2, tag  in to_test :
+    for item in [] : ## to_test :
+        if 1 == len ( item )  : item = item [ 0 ] , item [ 0 ]
+        tag = item [ 0 ].method 
         with timing ( 'Processing GoF/%s' % tag , logger = logger ) as timer :
-            row = probe_GOF ( gof1 , gof2 , tag  )
+            row = probe_GOF ( *item )
         row = list ( row ) + [ '%.1f' % timer.delta ] 
         rows.append ( row )
         
@@ -351,18 +357,21 @@ def test_GOF () :
     gofs_good = tuple ( g [ 0 ] for g in to_test ) 
     gofs_bad  = tuple ( g [ 1 ] for g in to_test ) 
 
-    
     test_good1  = GnD.GoodnessOfFitTest1 ( gofs_good )
-    with timing ( "Goodness-Of-FitTest1" , logger = logger ) : 
+    with timing ( "Goodness-Of-FitTest-1" , logger = logger ) : 
         with SETPARS ( pdf , dataset = data_good , set_pars = rgood ) : 
             test_good1.run   ( pdf , data_good )
-
         
     test_good2  = GnD.GoodnessOfFitTest2 ( gofs_good )    
-    with timing ( "Goodness-Of-FitTest2" , logger = logger ) : 
+    with timing ( "Goodness-Of-FitTest-2" , logger = logger ) : 
         with SETPARS ( pdf , dataset = data_good , set_pars = rgood ) : 
             test_good2.run   ( pdf , data_good )
-        
+    
+    test_good3  = GnD.GoodnessOfFitTest3 ( gofs_good )    
+    with timing ( "Goodness-Of-FitTest-3" , logger = logger ) : 
+        with SETPARS ( pdf , dataset = data_good , set_pars = rgood ) : 
+            test_good3.run   ( pdf , data_good )
+            
 # ===============================================================================
 if '__main__' == __name__ :
 

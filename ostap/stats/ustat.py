@@ -76,7 +76,8 @@ from   ostap.utils.memory       import memory_enough
 from   ostap.utils.core         import typename 
 from   ostap.utils.basic        import numcpu, classprop
 from   ostap.fitting.fithelpers import SETPARS 
-import ostap.stats.utils        as     U 
+import ostap.stats.utils        as     U
+import ostap.stats.uniformity   as     UU 
 import ostap.histos.histos
 import ROOT, ctypes
 # =============================================================================
@@ -84,25 +85,6 @@ import ROOT, ctypes
 # =============================================================================
 from   ostap.logger.logger import getLogger 
 logger = getLogger ( 'ostap.stats.ustat' )
-# =============================================================================
-## Algooruthms to test uniformity of u-values 
-algorithms = { 'Kolmogorov-Smirnov' : Ostap.UStat.Uniformity.KolmogorovSmirnov  , 
-               'Kuiper'             : Ostap.UStat.Uniformity.Kuiper             ,
-               'Anderson-Darling'   : Ostap.UStat.Uniformity.AndersonDarling    , 
-               'Cramer-von-Mises'   : Ostap.UStat.Uniformity.CramerVonMises     , 
-               'Watson-U2'          : Ostap.UStat.Uniformity.WatsonU2           , 
-               'Rosenblatt'         : Ostap.UStat.Uniformity.Rosenblatt         , 
-               'ZA'                 : Ostap.UStat.Uniformity.ZA                 , 
-               'ZC'                 : Ostap.UStat.Uniformity.ZC                 , 
-               'ZK'                 : Ostap.UStat.Uniformity.ZK                 ,              
-               'Berk-Jones'         : Ostap.UStat.Uniformity.BerkJones          ,
-               'Moran-spacing'      : Ostap.UStat.Uniformity.MoranSpacing       ,
-               'Maximum-spacing'    : Ostap.UStat.Uniformity.MaximumSpacing     ,
-               'Greenwood'          : Ostap.UStat.Uniformity.Greenwood          ,
-               'Logarithmic Tail'   : Ostap.UStat.Uniformity.LogarithmicTail    }
-# =============================================================================
-algo_names  = tuple  ( k for k in algorithms ) 
-algorithms  = cidict ( algorithms , transform = cidict_fun )               
 # =============================================================================
 ##  calculate U-statistics
 #   @param pdf    (input) PDF
@@ -122,14 +104,14 @@ def uCalc ( pdf       ,
     """ Calculate U-statistics 
     """
     if isinstance ( algorithm , string_types ) :
-        algo = algorithms.get ( algorithm , None )
+        algo = UU.algorithms.get ( algorithm , None )
         if algo is None : raise TypeError  ( "Invalid `algorithm` type: '%s'" % algo )
-        algorithm = algo 
+        algorithm = algo.enum  
                     
     if not isinstance ( algorithm , integer_types ) :
         raise TypeError  ( "Invalid `algorithm` type: %s" % typename ( algorithm ) )
     
-    if not Ostap.UStat.Uniformity.First <= algorithm <= Ostap.UStat.Uniformity.Last :
+    if not Ostap.Math.Uniformity.First <= algorithm <= Ostap.Math.Uniformity.Last :
         raise ValueError ( "Invalid `algorithm` value: %s" % algorithm )
 
     if not isinstance ( pdf , ROOT.RooAbsPdf ) or not pdf :
@@ -337,10 +319,15 @@ class USTAT(AGoF,Config) :
         self.__t_ecdf     = None
         #
         self.__algorithm  = algorithm
+
+        algo = UU.algorithms.get ( algorithm , None )
+        if algo is None : raise TypeError  ( "Invalid `algorithm` type: '%s'" % algorithm )
+        
+        self.__method = U.method_USTAT + U.method_name ( '/' ) + algo.method 
         
         Config.__init__ ( self , silent = silent or progress ) 
-
         
+    # =========================================================================
     ## Are weights supported by this GoF estimator?
     @property 
     def weights_supported ( self ) :
@@ -369,7 +356,7 @@ class USTAT(AGoF,Config) :
     def method ( self ) :
         """`method`: Actual method implemented by the estimator
         """
-        return U.method_name ( U.method_USTAT + '/' + self.algorithm )
+        return self.__method 
     
     # =========================================================================
     ## dimensionality of the problem: 

@@ -64,6 +64,8 @@ logger.debug ( 'Implement Adversarial Validation (Regression mode)' )
 has_sklearn = hasSkLearn()
 from   sklearn.metrics        import mean_squared_error
 # =============================================================================
+method_ADVAL = U.method_name ( 'AdVal/' ) 
+# =============================================================================
 DEFAULT_ESTIMATORS         = 500
 DEFAULT_EARLY_STOPPING     =  50 
 MAX_DEPTH                  =   5
@@ -386,7 +388,7 @@ class ADVAL_LGBM (ADVAL_base) :
     def method ( self ) :
         """`method`: Actual method implemented by the estimator
         """
-        return U.method_LGBM
+        return method_ADVAL + U.method_LGBM
 
     def work ( self    ,
                X_train , Y_train , W_train ,
@@ -484,7 +486,7 @@ class ADVAL_XGB (ADVAL_base) :
     def method ( self ) :
         """`method`: Actual method implemented by the estimator
         """
-        return U.method_XGB 
+        return method_ADVAL + U.method_XGB
 
     # =========================================================================
     def work ( self ,
@@ -590,7 +592,7 @@ class ADVAL_CATB (ADVAL_base) :
     def method ( self ) :
         """`method`: Actual method implemented by the estimator
         """
-        return U.method_CATB
+        return method_ADVAL + U.method_CATB
 
     # =========================================================================
     def work ( self ,
@@ -686,7 +688,7 @@ class ADVAL_HGBC (ADVAL_base) :
     def method ( self ) :
         """`method`: Actual method implemented by the estimator
         """
-        return U.method_HGBC
+        return method_ADVAL + U.method_HGBC
 
 
     def work ( self ,
@@ -777,7 +779,7 @@ class ADVAL_GBC (ADVAL_base) :
     def method ( self ) :
         """`method`: Actual method implemented by the estimator
         """
-        return U.method_GBC
+        return method_ADVAL + U.method_GBC
 
     def work ( self ,
                X_train , Y_train , W_train ,
@@ -861,7 +863,7 @@ class ADVAL_RF (ADVAL_base) :
     def method ( self ) :
         """`method`: Actual method implemented by the estimator
         """
-        return U.method_RF
+        return method_ADVAL + U.method_RF
 
          
     def work ( self ,
@@ -997,7 +999,7 @@ class ADVAL_TORCH_base ( ADVAL_base ) :
     def method ( self ) :
         """ `method`: Full method identifier name for reporting and tables.
         """
-        return U.method_TORCH
+        return method_ADVAL + U.method_TORCH
 
     # =========================================================================
     ## Resolve execution device and configure PyTorch CPU thread count.
@@ -1197,7 +1199,7 @@ class ADVAL_TORCH_ADAM ( ADVAL_TORCH_base ) :
     def method ( self ) :
         """ `method`: Full method identifier name for reporting and tables.
         """
-        return U.method_TORCH_ADAM
+        return method_ADVAL + U.method_TORCH_ADAM
 
     # =========================================================================
     ## Fit fold model using mini-batch AdamW with validation early stopping.
@@ -1328,7 +1330,7 @@ class ADVAL_TORCH_LBFGS ( ADVAL_TORCH_base ) :
     def method ( self ) :
         """ `method`: Full method identifier name for reporting and tables.
         """
-        return U.method_TORCH_LBFGS
+        return method_ADVAL + U.method_TORCH_LBFGS
 
     # =========================================================================
     ## Fit fold model using L-BFGS on the full fold or an explicit chunk.

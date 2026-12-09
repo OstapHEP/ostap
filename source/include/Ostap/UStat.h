@@ -31,30 +31,6 @@ namespace Ostap
   class UStat 
   {
     // ========================================================================
-  public :
-    // ========================================================================
-    enum class Uniformity 
-    {
-      //
-      KolmogorovSmirnov         , 
-      Kuiper                    , 
-      AndersonDarling           , 
-      CramerVonMises            , 
-      WatsonU2                  , 
-      Rosenblatt                , 
-      ZA                        , 
-      ZC                        , 
-      ZK                        , 
-      BerkJones                 , 
-      MoranSpacing              , 
-      MaximumSpacing            , 
-      Greenwood                 , 
-      LogarithmicTail           , // the most CPU efficient - no sorting involved 
-      //
-      First = KolmogorovSmirnov , 
-      Last  = LogarithmicTail   ,  
-    } ;         
-    // ========================================================================
   public: 
     // ========================================================================
     /** calculate U-statistics 
@@ -70,7 +46,7 @@ namespace Ostap
       double&           tStat             ,
       TH1*              hist  = nullptr   ,
       const RooArgSet*  args  = nullptr   ,
-      const Uniformity  algo  = Uniformity::Greenwood ) ;
+      const Ostap::Math::Uniformity algo = Ostap::Math::Uniformity::Greenwood ) ;
     // ========================================================================
     /** calculate U-statistics 
      *  @param pdf   (input) PDF
@@ -86,7 +62,7 @@ namespace Ostap
       double&           tStat             ,
       TH1*              hist  = nullptr   ,
       const RooArgSet*  args  = nullptr   , 
-      const Uniformity  algo  = Uniformity::Greenwood ) ;
+      const Ostap::Math::Uniformity algo  = Ostap::Math::Uniformity::Greenwood ) ;
     // ========================================================================
   };
   // ==========================================================================
