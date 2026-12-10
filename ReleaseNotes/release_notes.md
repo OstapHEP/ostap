@@ -2,7 +2,7 @@
 
 ## New features 
 
-  1. Add log-file   (`--log-file LOGFILE` command-line option or `OSTAP_LOG_FILE` environemtn variable) 
+  1. Add log-file   (`--log-file LOGFILE` command-line option or `OSTAP_LOG_FILE` environment variable) 
   1. Ensure more robust calculation of GoF-functions, namely `anderson_darling` `
   1. Improve and extend "uniformity" treatment, in particular `DNN` and `uSTAT` Goodness-of-Fit estimators
   
