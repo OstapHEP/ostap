@@ -20,6 +20,7 @@ __all__     = (
 from   ostap.core.ostap_types   import num_types, integer_types, sequence_types  
 from   ostap.core.core          import VE  
 from   ostap.utils.core         import typename 
+from   ostap.utils.basic        import safe_loop 
 from   ostap.utils.config       import Config
 from   ostap.stats.gof          import AGoFnp
 from   ostap.stats.utils        import ( weight_trivial          ,
@@ -458,7 +459,7 @@ class GoFnp (AGoFnp,Config) :
                                   data2   = data2   ,
                                   weight1 = weight1 ,
                                   weight2 = weight2 )
-
+    
 # =============================================================================
 ## @class TwoSamplesTestBase  
 #  Helper base class to run several Two-Samples-Test estimators
@@ -754,7 +755,7 @@ class TwoSamplesTest1 (TwoSamplesTestBase) :
         # =====================================================================
         ## run ALL estimators sequentially one-by-one
         # =====================================================================
-        for gof , tvalue in zip ( self.gofs , tvalues ) :
+        for gof , tvalue in safe_loop ( zip ( self.gofs , tvalues ) ) :
             tv , pv = gof.pvalue  ( data1   = uds1    ,
                                     data2   = uds2    ,
                                     weight1 = weight1 , 
@@ -869,8 +870,8 @@ class TwoSamplesTest2 (TwoSamplesTestBase) :
             
             tvalues = self.tvalues ( data1      = uds1      ,
                                      data2      = uds2      ,
-                                     weight1    = weigth1   ,
-                                     weight2    = weigth2   ,
+                                     weight1    = weight1   ,
+                                     weight2    = weight2   ,
                                      normalize  = normalize ,
                                      importance = True      )
             

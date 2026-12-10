@@ -239,7 +239,7 @@ class MIXnp(GoFnp) :
         
         ## normalize
         if normalize and self.normalize :
-            uds1, uds2  = self.normalize_pooled ( data1 = uds1 , data2 = uds2 )
+            uds1, uds2  = GoFnp.normalize_pooled ( data1 = uds1 , data2 = uds2 )
 
         ## check validity and consitency of ALL input parameters 
         check_all ( uds1 , uds2 , where = typename ( self ) )
@@ -482,7 +482,7 @@ class PPDnp(GoFnp) :
 
         ## normalize
         if normalize and self.normalize :
-            uds1 , uds2 = self.normalize_pooled ( data1 = uds1 , data2 = uds2  )
+            uds1 , uds2 = GoFnp.normalize_pooled ( data1 = uds1 , data2 = uds2  )
             
         n1 = num_samples ( uds1 ) 
         n2 = num_samples ( uds2 )
@@ -536,7 +536,7 @@ class PPDnp(GoFnp) :
         
         ## normalize if requested 
         if normalize and self.normalize :
-            uds1 , uds2 = self.normalize_pooled ( data1   = uds1 , data2   = uds2 ) 
+            uds1 , uds2 = GoFnp.normalize_pooled ( data1   = uds1 , data2   = uds2 ) 
                                                   
         ##        
         return self.tvalue ( uds1      ,
@@ -934,10 +934,10 @@ class KullbackLeibler(DistanceTest) :
 
         ## normalize
         if normalize and self.normalize :
-            uds1, uds2  = self.normalize_pooled ( data1   = uds1    ,
-                                                  data2   = uds2    ,
-                                                  weight1 = weight1 , 
-                                                  weight2 = weight2 ) 
+            uds1, uds2  = GoFnp.normalize_pooled ( data1   = uds1    ,
+                                                   data2   = uds2    ,
+                                                   weight1 = weight1 , 
+                                                   weight2 = weight2 ) 
             
         v1 = self.np2vstat ( uds1 , weight1 )
         v2 = self.np2vstat ( uds2 , weight2 )
@@ -987,11 +987,11 @@ class Jeffrey(DistanceTest) :
 
         ## normalize
         if normalize and self.normalize :
-            uds1, uds2  = self.normalize_pooled ( data1   = uds1    ,
-                                                  data2   = uds2    ,
-                                                  weight1 = weight1 , 
-                                                  weight2 = weight2 )
-                                                  
+            uds1, uds2  = GoFnp.normalize_pooled ( data1   = uds1    ,
+                                                   data2   = uds2    ,
+                                                   weight1 = weight1 , 
+                                                   weight2 = weight2 )
+            
             
         v1 = self.np2vstat ( uds1 , weight1 )
         v2 = self.np2vstat ( uds2 , weight2 )
@@ -1041,10 +1041,10 @@ class JensenShannon(DistanceTest) :
 
         ## normalize
         if normalize and self.normalize :
-            uds1, uds2  = self.normalize_pooled ( data1   = uds1    ,
-                                                  data2   = uds2    ,
-                                                  weight1 = weight1 ,
-                                                  weight2 = weight2 )
+            uds1, uds2  = GoFnp.normalize_pooled ( data1   = uds1    ,
+                                                   data2   = uds2    ,
+                                                   weight1 = weight1 ,
+                                                   weight2 = weight2 )
                                                               
         v1 = self.np2vstat ( uds1 , weight1 )
         v2 = self.np2vstat ( uds2 , weight2 )
@@ -1097,10 +1097,10 @@ class Mahalanobis(DistanceTest) :
         
         ## normalize
         if normalize and self.normalize :
-            uds1, uds2  = self.normalize_pooled ( data1   = uds1    ,
-                                                  data2   = uds2    ,
-                                                  weight1 = weight1 , 
-                                                  weight2 = weight2 )
+            uds1, uds2  = GoFnp.normalize_pooled ( data1   = uds1    ,
+                                                   data2   = uds2    ,
+                                                   weight1 = weight1 , 
+                                                   weight2 = weight2 )
             
         v1 = self.np2vstat ( uds1 , weight1 )
         v2 = self.np2vstat ( uds2 , weight2 )
@@ -1154,10 +1154,10 @@ class Hotelling(DistanceTest) :
         
         ## normalize
         if normalize and self.normalize :
-            uds1, uds2  = self.normalize_pooled ( data1   = uds1    ,
-                                                  data2   = uds2    ,
-                                                  weight1 = weight1 ,
-                                                  weight2 = weight2 )
+            uds1, uds2  = GoFnp.normalize_pooled ( data1   = uds1    ,
+                                                   data2   = uds2    ,
+                                                   weight1 = weight1 ,
+                                                   weight2 = weight2 )
             
         v1 = self.np2vstat ( uds1 , weight1 )
         v2 = self.np2vstat ( uds2 , weight2 )
@@ -1208,15 +1208,14 @@ class Bhattacharyya(DistanceTest) :
 
         ## check everything
         check_all ( uds1 , uds2 , weight1 , weight2 , typename ( self ) ) 
-        
+
         ## normalize
         if normalize and self.normalize :
-            uds1, uds2  = self.normalize_pooled ( data1   = uds1    ,
-                                                  data2   = uds2    ,
-                                                  weight1 = weight1 ,
-                                                  weight2 = weight1 )
-                                                  
-
+            uds1, uds2  = GoFnp.normalize_pooled ( data1   = uds1    ,
+                                                   data2   = uds2    ,
+                                                   weight1 = weight1 ,
+                                                   weight2 = weight2 )
+            
         v1 = self.np2vstat ( uds1 , weight1 )
         v2 = self.np2vstat ( uds2 , weight2 )
         
@@ -1269,11 +1268,11 @@ class Wasserstein(DistanceTest) :
 
         ## normalize
         if normalize and self.normalize :
-            uds1, uds2  = self.normalize_pooled ( data1   = uds1    ,
-                                                  data2   = uds2    ,
-                                                  weight1 = weight1 ,
-                                                  weight2 = weight2 )
-
+            uds1, uds2  = GoFnp.normalize_pooled ( data1   = uds1    ,
+                                                   data2   = uds2    ,
+                                                   weight1 = weight1 ,
+                                                   weight2 = weight2 )
+            
         v1 = self.np2vstat ( uds1 , weight1 )
         v2 = self.np2vstat ( uds2 , weight2 )
 
@@ -1326,12 +1325,11 @@ class Hellinger(DistanceTest) :
 
         ## normalize
         if normalize and self.normalize :
-            uds1, uds2  = self.normalize_pooled ( data1   = uds1    ,
-                                                  data2   = uds2    ,
-                                                  weight1 = weight1 ,
-                                                  weight2 = weight2 )
-                                                  
-
+            uds1, uds2  = GoFnp.normalize_pooled ( data1   = uds1    ,
+                                                   data2   = uds2    ,
+                                                   weight1 = weight1 ,
+                                                   weight2 = weight2 )
+            
         v1 = self.np2vstat ( uds1 , weight1 )
         v2 = self.np2vstat ( uds2 , weight2 )
 

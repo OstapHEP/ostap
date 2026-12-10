@@ -1,3 +1,5 @@
+# v3.8.6.34
+
 ## New features 
 
   1. Add log-file   (`--log-file LOGFILE` command-line option or `OSTAP_LOG_FILE` environemtn variable) 
@@ -5,7 +7,7 @@
   1. Improve and extend "uniformity" treatment, in particular `DNN` and `uSTAT` Goodness-of-Fit estimators
   
 ## Bug fixes 
-   
+
 ## Backward incompartible
 
 # v3.8.6.32
