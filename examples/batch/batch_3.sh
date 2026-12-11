@@ -51,7 +51,7 @@ repo_dir=$(step "Git-CLONE" repo_clone "https://github.com/OstapHEP/ostap.git" "
 OSTAP_SOURCE=${repo_dir}
 
 # =============================================================================
-#  3. Build & install cloned version of ostap against (mini)conda environment
+#  3. Build & install cloned version of ostap against LCG/cvmfs 
 # =============================================================================
 
 OSTAP_BUILD="$(batch_make_dir BUILD)" 
