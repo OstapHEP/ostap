@@ -24,8 +24,7 @@ import  ostap.math.reduce
 # logging 
 # =============================================================================
 from   ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.math.polynomials' )
-else                       : logger = getLogger ( __name__                 )
+logger = getLogger ( 'ostap.math.polynomials' )
 # =============================================================================
 ## Modified iadd
 def _poly_iadd_  ( poly , other  ) : 

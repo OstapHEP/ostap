@@ -43,8 +43,7 @@ import math, copy
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.utils.valerrors' )
-else                       : logger = getLogger( __name__                )
+logger = getLogger ( 'ostap.utils.valerrors' )
 # =============================================================================
 logger.debug ( "Helper structures (point-with-errors) for (T)Graphs")
 # =============================================================================

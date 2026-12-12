@@ -1000,7 +1000,7 @@ ComparisonResult     = namedtuple ( 'ComparisonResult'  ,
                                     defaults = ( '?' , '<UNSPECIFIED>' ,
                                                  None , None , None ,
                                                  None , None , None ,
-                                                 {}   , '' ) )
+                                                 {}   , () ) )
 # =============================================================================
 ## 1D-histogram comparison result  
 HistoComparisonResult = namedtuple ( 'HistoComparisonResult'  ,

@@ -36,8 +36,7 @@ import ostap.core.config as config
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.plotting.makestyles' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.plotting.makestyles' )
 # =============================================================================
 ## Canvas size 
 margin_top    = 0.05

@@ -30,8 +30,7 @@ import ROOT
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.paralell.parallel_gof' )
-else                       : logger = getLogger ( __name__                      )
+logger = getLogger ( 'ostap.paralell.parallel_gof' )
 # =============================================================================
 ## @class GoFTask
 #  Simple task object 

@@ -89,8 +89,7 @@ import math, sys, collections
 # logging 
 # =============================================================================
 from   ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.math.rootfinder' )
-else                       : logger = getLogger ( __name__                )
+logger = getLogger ( 'ostap.math.rootfinder' )
 # =============================================================================
 _xtol = 2.e-12
 _rtol = sys.float_info.epsilon * 6 

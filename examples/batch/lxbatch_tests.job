@@ -27,13 +27,13 @@ log                     = logs/job_$(ClusterId).log
 # Request multiple CPU cores for a single multi-process job
 # =============================================================================
 request_cpus            = 10
-request_disk            =  6 GB
+request_disk            =  3 GB
 
 # =============================================================================
 # Scale requested RAM with the number of worker processes
 # (each child process in Python/ROOT allocates its own memory)
 # =============================================================================
-request_memory          = 12 GB
+request_memory          = 24 GB
 
 # =============================================================================
 # Transfer input files to the worker node scratch directory

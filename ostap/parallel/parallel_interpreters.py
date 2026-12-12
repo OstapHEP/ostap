@@ -18,7 +18,7 @@ import ostap.parallel.parallel_futures as     PF
 import sys, concurrent.futures   
 #  ============================================================================
 from   ostap.logger.logger          import getLogger
-logger  = getLogger('ostap.parallel.parallel_interpreters')
+logger  = getLogger ( 'ostap.parallel.parallel_interpreters' )
 # =============================================================================
 ## serialization checker 
 Checker = PF.Checker

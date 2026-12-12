@@ -24,8 +24,7 @@ import ostap.core.config   as     config
 import sys, os
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' == __name__ : logger = getLogger ( 'ostap.parallel.parallel')
-else                      : logger = getLogger ( __name__         ) 
+logger = getLogger ( 'ostap.parallel.parallel')
 # =============================================================================
 ## possible types of workers 
 workers = ( 'PATHOS'          , 

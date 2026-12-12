@@ -39,8 +39,7 @@ import ROOT, math, abc
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.stats.average' )
-else                       : logger = getLogger ( __name__              )
+logger = getLogger ( 'ostap.stats.average' )
 # =============================================================================
 ## trivial helper function to expand the arguments 
 def ve_expand ( *values ) :

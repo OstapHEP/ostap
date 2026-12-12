@@ -23,8 +23,7 @@ import ROOT,math
 # logging 
 # =============================================================================
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.stats.corr2D' )
-else                       : logger = getLogger ( __name__ )
+logger = getLogger ( 'ostap.stats.corr2D' )
 # =============================================================================
 ## get error-function 
 if  not hasattr ( math , 'erf' ) :

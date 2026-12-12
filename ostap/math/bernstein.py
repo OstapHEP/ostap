@@ -87,8 +87,7 @@ import  ROOT, math
 # logging 
 # =============================================================================
 from   ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.math.bernstein' )
-else                       : logger = getLogger ( __name__               )
+logger = getLogger ( 'ostap.math.bernstein' )
 # =============================================================================
 ## short name 
 Bernstein = Ostap.Math.Bernstein

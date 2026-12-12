@@ -61,10 +61,9 @@ import ROOT, numpy, copy
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.stats.gof_simfit' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.stats.gof_simfit' )
 # =============================================================================
-logger.debug ( 'Simple utilities for goodness-of-SimFit studies' )
+logger.debug ( 'Simple utilities for Goodness-of-(Sim)Fit studies' )
 # =============================================================================
 class GoFSimFitBase(object) :
     """ Base class for Goodness-of-fit for Simultaneous Fits

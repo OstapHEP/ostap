@@ -90,8 +90,7 @@ import math, array , warnings
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.math.integral' )
-else                       : logger = getLogger ( __name__              )
+logger = getLogger ( 'ostap.math.integral' )
 # =============================================================================
 eps_abs  = 1.49e-8
 eps_rel  = 1.49e-8

@@ -22,11 +22,12 @@ from   ostap.io.checker             import PickleChecker as Checker
 from   ostap.core.ostap_types       import sized_types 
 # =============================================================================
 from   ostap.logger.logger          import getLogger
-logger  = getLogger('ostap.parallel.parallel_ipyparallel')
+logger  = getLogger ( 'ostap.parallel.parallel_ipyparallel')
 # =============================================================================
 ## Try to import ipyparallel 
 # =============================================================================
 try : # =======================================================================
+    # =========================================================================
     import ipyparallel
     # =========================================================================
 except ImportError : # ========================================================

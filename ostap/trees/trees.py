@@ -64,8 +64,7 @@ import ROOT, os, math, array, sys, numpy
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.trees.trees' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.trees.trees' )
 # =============================================================================
 logger.debug ( 'Some useful decorations for Tree/Chain objects')
 # =============================================================================

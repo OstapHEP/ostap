@@ -56,8 +56,7 @@ import  ROOT, math, scipy
 # logging 
 # =============================================================================
 from   ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.math.bspline' )
-else                       : logger = getLogger ( __name__             )
+logger = getLogger ( 'ostap.math.bspline' )
 # =============================================================================
 ## short name 
 BSpline = Ostap.Math.BSpline

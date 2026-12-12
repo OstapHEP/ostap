@@ -3,14 +3,14 @@
 # ==========================================================================================
 ## @file ostap/tools/evolution.py
 #  Useful utility that allows to inspect non-parametric
-#  evolution of the generic shape of distribution inm bins of othe variables
-#  E.g. one can check if the shape of the resolution fuction depends on eg. pt
+#  evolution of the generic shape of distribution as function of othe variables
+#  E.g. one can check if the shape of the resolution function depends on eg. pt
 #  @date   2025-06-06
 #  @author Vanya  BELYAEV Ivan.Belyaev@itep.ru
 # =============================================================================
 """ Useful utility that allows to inspect non-parametric
-evolution of the generic shape of distribution inm bins of othe variables
-E.g. one can check if the shape of the resolution fuction depends on eg. pt
+evolution of the generic shape of distribution as fnuction of other variables
+E.g. one can check if the shape of the resolution function depends on eg. pt
 """
 # =============================================================================
 __author__  = 'Vanya BELYAEV  Ivan.Belyaev@itep.ru'
@@ -40,8 +40,7 @@ import ROOT
 # =============================================================================
 from ostap.logger.logger import getLogger
 # =============================================================================
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.tools.evolution' )
-else                       : logger = getLogger ( __name__                )
+logger = getLogger ( 'ostap.tools.evolution' )
 # =============================================================================
 def _X_stat ( tree , xvar, cuts ) :
     return frame_statistic ( tree , xvar , cuts , progress = False , report = False , lazy = False )

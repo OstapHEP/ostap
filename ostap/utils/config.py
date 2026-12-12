@@ -17,13 +17,11 @@ __all__     = (
 ) 
 # =============================================================================
 from   ostap.utils.core     import typename
-import numpy, os, abc 
 # =============================================================================
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.utils.config' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.utils.config' )
 # =============================================================================
 ## @class Config
 #  The base class for configuration holders

@@ -42,8 +42,7 @@ import ROOT
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.stats.moment' )
-else                       : logger = getLogger ( __name__             )
+logger = getLogger ( 'ostap.stats.moment' )
 # =============================================================================
 invalid_moment = Ostap.Math.Moments.invalid_moment () 
 # =============================================================================

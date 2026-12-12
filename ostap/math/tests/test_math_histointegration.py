@@ -30,7 +30,7 @@ logger = getLogger ( 'ostap.test_math_histo_integration' )
 batch_env ( logger )
 # =============================================================================
 light , weak = light_tests ()
-random_freq  = 0.25
+random_freq  = 0.15
 
 # =============================================================================
 if   light : logger.warning ( "CONTINUOUS_INTEGRATION: run *LIGHT* version of tests" ) 

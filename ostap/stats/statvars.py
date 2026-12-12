@@ -111,8 +111,7 @@ import ROOT
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.stats.statvars' )
-else                       : logger = getLogger ( __name__               )
+logger = getLogger ( 'ostap.stats.statvars' )
 # =============================================================================
 LARGE   = 50000    ## allow frames or parallel for LARGE datasets 
 # =============================================================================

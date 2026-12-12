@@ -35,12 +35,9 @@ import ROOT, ctypes
 # logging 
 # =============================================================================
 from ostap.logger.logger      import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.math.minopts' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.math.minopts' )
 # =============================================================================
-
-RRMMO = ROOT.ROOT.Math.MinimizerOptions
-                             
+RRMMO = ROOT.ROOT.Math.MinimizerOptions                             
 # =============================================================================
 ## @class PrintLevel
 #  Context manager to play with Default Print level

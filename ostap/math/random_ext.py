@@ -26,8 +26,7 @@ import sys
 # =============================================================================
 from   ostap.logger.logger import getLogger
 # =============================================================================
-if '__main__' == __name__ : logger = getLogger ( 'ostap.math.random_ext')
-else                      : logger = getLogger ( __name__               ) 
+logger = getLogger ( 'ostap.math.random_ext')
 # =============================================================================
 ## generate bifurcated gaussian
 #  @code

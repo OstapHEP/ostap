@@ -14,16 +14,13 @@ __author__  = "Vanya BELYAEV Ivan.Belyaev@cern.ch"
 __date__    = "2024-10-10"
 # =============================================================================
 __all__     = (
-    ##
     'Singleton'          , ## Metaclass for the singleton 
-    ##
 )
 # =============================================================================
 import abc,threading
 # =============================================================================
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.utils.singletor' )
-else                       : logger = getLogger ( __name__                )
+logger = getLogger ( 'ostap.utils.singleton' )
 # =============================================================================
 ## @class Singleton
 #  Simple metaclass for the singleton

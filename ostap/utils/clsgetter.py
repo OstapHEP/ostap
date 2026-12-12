@@ -20,7 +20,7 @@
 #  @author Vanya BELYAEV Ivan.Belyaev@nikhef.nl
 #  @date 2009-09-12
 # =============================================================================
-"""Property-getter for classmethod 
+""" Property-getter for classmethod 
 >>> class A(object) : pass
 >>> A.x = classgetter( lambda cls : 'QUQU! )
 -   or as decorator
@@ -41,8 +41,6 @@ __all__     = (
 # =============================================================================
 from ostap.core.ostap_types import num_types, integer_types
 from ostap.math.math_base   import isequal , iszero , std, Ostap
-# =============================================================================
-
 # =============================================================================
 ## Property-getter for classmethod 
 #  @code

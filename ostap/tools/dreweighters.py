@@ -46,13 +46,14 @@ has_sklearn = hasSkLearn ()
 # =============================================================================
 ## Decorations 
 # =============================================================================
-method_LGBM        =  U.method_name ( 'LightGBM/Density' )
-method_XGB         =  U.method_name ( 'XGBoost/Density'  )
-method_CATB        =  U.method_name ( 'CatBoost/Density' )
-method_LOGREG      =  U.method_name ( 'Logistic/Density' )
-method_TORCH       =  U.method_name ( 'PyTorch/Density'  )
-method_TORCH_ADAM  =  U.method_name ( 'PyTorch/Adam/Density'   )
-method_TORCH_LBFGS =  U.method_name ( 'PyTorch/L-BFGS/Density' )
+method_LGBM        =  U.method_name ( 'Reweighter/LightGBM/Density' )
+method_XGB         =  U.method_name ( 'Reweighter/XGBoost/Density'  )
+method_CATB        =  U.method_name ( 'Reweighter/CatBoost/Density' )
+method_LOGREG      =  U.method_name ( 'Reweighter/Logistic/Density' )
+method_TORCH       =  U.method_name ( 'Reweighter/PyTorch/Density'  )
+method_TORCH_ADAM  =  U.method_name ( 'Reweighter/PyTorch/Adam/Density'   )
+method_TORCH_LBFGS =  U.method_name ( 'Reweighter/PyTorch/L-BFGS/Density' )
+## 
 train_symbol       =  S.hammer_and_wrench if S.show and S.hammer_and_wrench else U.symbol_name ( 'Train' ) 
 # =============================================================================
 # Global Configuration Constants

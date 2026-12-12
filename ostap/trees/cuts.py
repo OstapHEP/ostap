@@ -31,8 +31,7 @@ import ROOT, ast, re
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.trees.cuts' )
-else                       : logger = getLogger( __name__           )
+logger = getLogger ( 'ostap.trees.cuts' )
 # =============================================================================
 logger.debug( 'Some useful decorations for ROOT.TCut objects')
 # =============================================================================

@@ -182,8 +182,7 @@ import ostap.fitting.roocmdarg
 import ROOT
 # =============================================================================
 from   ostap.logger.logger  import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.plotting.fit_draw' )
-else                       : logger = getLogger ( __name__         )
+logger = getLogger ( 'ostap.plotting.fit_draw' )
 # =============================================================================
 def lineWidth ( w ) : return ROOT.RooFit.LineWidth ( w )
 def lineStyle ( s ) : return ROOT.RooFit.LineStyle ( s )

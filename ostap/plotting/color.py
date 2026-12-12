@@ -22,8 +22,7 @@ from ostap.utils.cidict     import cidict, cidict_fun
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.plotting.color' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.plotting.color' )
 # =============================================================================
 import ROOT 
 # =============================================================================

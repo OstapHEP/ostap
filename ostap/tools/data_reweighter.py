@@ -29,8 +29,7 @@ import ROOT, numpy
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.tools.data_reweighter' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.tools.data_reweighter' )
 # =============================================================================
 ## @class DataReweighter
 # Helper class to perform the reweighting using tree/source-interface

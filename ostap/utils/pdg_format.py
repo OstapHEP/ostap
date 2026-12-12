@@ -55,8 +55,7 @@ import math, enum
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.utils.pdg_format' )
-else                       : logger = getLogger ( __name__                 )
+logger = getLogger ( 'ostap.utils.pdg_format' )
 # =============================================================================
 ## the reference error type (in case seevral errors are specified) 
 class ErrMode(enum.IntEnum):

@@ -40,9 +40,9 @@ from   ostap.logger.symbols import ( delta_symbol ,
 import os, psutil, time, threading, gc 
 # ==========================================================================
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.utils.memory' )
-else                       : logger = getLogger( __name__             )
-_logger_t = type ( logger )
+logger = getLogger ( 'ostap.utils.memory' )
+# ==========================================================================
+_logger_t = type   ( logger )
 del getLogger
 # ==========================================================================
 ram_symbol = ram_symbol + ' ' if ram_symbol else ''

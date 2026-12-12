@@ -28,8 +28,7 @@ import ROOT
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.parallel.tmva'       )
-else                       : logger = getLogger ( __name__     )
+logger = getLogger ( 'ostap.parallel.tmva'       )
 # =============================================================================
 ## @class AddTMVA
 #  Add TMVA response to looong TChain 

@@ -37,8 +37,7 @@ import ROOT
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.parallel.statvar' )
-else                       : logger = getLogger ( __name__     )
+logger = getLogger ( 'ostap.parallel.statvar' )
 # =============================================================================
 CHUNK_SIZE = 100000
 MAX_FILES  = 1

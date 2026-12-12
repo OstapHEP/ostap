@@ -30,8 +30,7 @@ def docme ( module , symbols = {} , logger = None ) :
     """
     if not logger :
         from ostap.logger.logger import getLogger
-        if '__main__' ==  __name__ : logger = getLogger( 'ostap.utils.docme' )
-        else                       : logger = getLogger( __name__            )
+        logger = getLogger ( 'ostap.utils.docme' )
         
     if isinstance ( module , str ) :
         import sys

@@ -33,8 +33,7 @@ import ROOT, numpy, math
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.stats.gofchi2' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.stats.gofchi2' )
 # =============================================================================
 logger.debug ( 'Two-sample & GoF (binned) Chi2 test' )
 # =============================================================================

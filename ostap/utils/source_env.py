@@ -39,8 +39,7 @@ import subprocess, shlex
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.utils.source_env' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.utils.source_env' )
 # =============================================================================
 skip = ( '_' , 'SHLVL' ) 
 # ============================================================================

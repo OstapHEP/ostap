@@ -111,8 +111,7 @@ import ostap.trees.cuts
 import ROOT, os, math, shutil, tarfile  
 # =============================================================================
 from ostap.logger.logger      import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.tools.chopping' )
-else                       : logger = getLogger ( __name__               )
+logger = getLogger ( 'ostap.tools.chopping' )
 # =============================================================================
 ## @class Trainer
 #  The `chopping'  trainer. The interface is very similar to TMVA Trainer

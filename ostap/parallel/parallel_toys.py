@@ -30,8 +30,7 @@ import ROOT
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.parallel.toys' )
-else                       : logger = getLogger ( __name__              )
+logger = getLogger ( 'ostap.parallel.toys' )
 # =============================================================================
 ## default number of jobs
 N_SPLIT = max ( 2 , 2 * numcpu () )

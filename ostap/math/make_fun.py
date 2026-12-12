@@ -23,8 +23,7 @@ from ostap.core.core      import Ostap
 # logging 
 # =============================================================================
 from   ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.math.make_fun' )
-else                       : logger = getLogger ( __name__              )
+logger = getLogger ( 'ostap.math.make_fun' )
 # =============================================================================
 ## convert python 1D-function into C++ functor 
 def make_fun1 ( fun , forcepc = False ) :

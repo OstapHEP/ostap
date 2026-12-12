@@ -25,9 +25,7 @@ import ostap.core.config      as     config
 import os, tempfile, datetime, weakref, re    
 # =============================================================================
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.utils.cleanup' )
-else                       : logger = getLogger( __name__              )
-del getLogger
+logger = getLogger ( 'ostap.utils.cleanup' )
 # =============================================================================
 date_format = "%Y-%b-%d"
 re_format   = re.compile ( r'(?P<date>(\d{4}-\S{3}-\d{2}))-(?P<pid>(\d{2,12}))-.*' )

@@ -103,13 +103,11 @@ __all__      = (
     "text_bar"        ## helper function for TextBar 
     )
 # =============================================================================
-from tracemalloc import start
-
 from   ostap.core.ostap_types import sized_types 
 from   ostap.utils.basic      import isatty, is_ci, interactive , terminal_size
 from   ostap.logger.symbols   import clock_ticks, runner, finish, clock, arrow_right, visible_width
 from   ostap.logger.colorized import allright, infostr 
-import sys , os, time, datetime 
+import sys, os, time, datetime 
 # =============================================================================
 ## get number of columns for xterm
 #  @code

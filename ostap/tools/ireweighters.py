@@ -35,6 +35,7 @@ from   ostap.utils.progress_bar     import progress_bar, text_bar
 from   ostap.stats.utils            import ( num_samples        ,
                                              num_features       ,
                                              nEff               ,
+                                             method_name        , 
                                              optimal_batch_size ) 
 from   ostap.tools.base_reweighters import IterativeReweighter  
 import ostap.stats.utils            as     U 
@@ -48,14 +49,14 @@ logger = getLogger ( 'ostap.tools.ireweighters' )
 # =============================================================================
 ## Decorations 
 # =============================================================================
-method_LGBM        =  U.method_name ( 'LightGBM/Iterative' )
-method_XGB         =  U.method_name ( 'XGBoost/Iterative'  )
-method_CATB        =  U.method_name ( 'CatBoost/Iterative' )
-method_TORCH       =  U.method_name ( 'PyTorch/Iterative'  )
-method_TORCH_ADAM  =  U.method_name ( 'PyTorch/Adam/Iterative'   )
-method_TORCH_LBFGS =  U.method_name ( 'PyTorch/L-BFGS/Iterative' )
+method_LGBM        =  U.method_name ( 'Reweighter/LightGBM/Iterative' )
+method_XGB         =  U.method_name ( 'Reweighter/XGBoost/Iterative'  )
+method_CATB        =  U.method_name ( 'Reweighter/CatBoost/Iterative' )
+method_TORCH       =  U.method_name ( 'Reweighter/PyTorch/Iterative'  )
+method_TORCH_ADAM  =  U.method_name ( 'Reweighter/PyTorch/Adam/Iterative'   )
+method_TORCH_LBFGS =  U.method_name ( 'Reweighter/PyTorch/L-BFGS/Iterative' )
 ##
-boosting_symbol = S.ladder if S.show and S.ladder  else 'Boosting'
+boosting_symbol = S.ladder if S.show and S.ladder  else U.symbol_name ( 'Boosting' ) 
 # =============================================================================
 # Global Configuration Constants
 # =============================================================================
@@ -86,7 +87,7 @@ TORCH_OPTIMIZER_ADAM  = 'adam'
 TORCH_OPTIMIZER_LBFGS = 'lbfgs'
 TORCH_OPTIMIZERS      = TORCH_OPTIMIZER_ADAM , TORCH_OPTIMIZER_LBFGS
 TORCH_OPTIMIZER       = TORCH_OPTIMIZER_LBFGS 
-TORCH_LBFGS_CHUNK     = 300_000
+TORCH_LBFGS_CHUNK     = 500_000
 
 # =============================================================================
 THRESHOLD_NSAMPLES    = 50000

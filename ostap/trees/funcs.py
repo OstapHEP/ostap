@@ -28,7 +28,7 @@ __all__     = (
 # =============================================================================
 from   ostap.core.meta_info    import root_info 
 from   ostap.core.core         import Ostap    , valid_pointer
-from   ostap.utils.core       import typename
+from   ostap.utils.core        import typename
 from   ostap.utils.basic       import prntrf 
 import ostap.trees.treereduce 
 import ROOT, abc 
@@ -36,8 +36,7 @@ import ROOT, abc
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.trees.funcs' )
-else                       : logger = getLogger( __name__             )
+logger = getLogger ( 'ostap.trees.funcs' )
 # =============================================================================
 ## @class FuncTree
 #  Helper class to implement "TTree-function"

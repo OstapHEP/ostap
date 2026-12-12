@@ -85,7 +85,8 @@ def data_compare ( comparators  ,
                    importance   = False       ,
                    ## 
                    title        = ''          , 
-                   silent       = False       , **config  ) :
+                   silent       = False       ,
+                   optimized    = False       , **config  ) :
     
     """ Compare two datasets:
     Each dataset is converted to numpy and then `numpy_compare` is invoked 
@@ -95,6 +96,13 @@ def data_compare ( comparators  ,
     >>> comparator = ... 
     >>> results , table = data_compare( comparator , data1 , data2 , 'X,y,z' , 'pt>1' )
     """
+
+    if     isinstance ( comparators , AGoFnp ) : comparators = comparators ,
+    if not isinstance ( comparators , sequence_types ) :
+        raise TypeError ( "Invalid `comparators' type: %s" % typename ( comparators ) )    
+    if not comparators or any ( not isinstance ( cmp  , AGoFnp ) or not cmp.two_samples for cmp in comparators  ) :
+            raise TypeError ( "Invalid `comparators' type: [%s]" %  ( ', '.join ( typename ( c ) for c in comparators ) ) ) 
+
     ## convert data into numpy arrays 
     datasets = prepare_data ( data        = data          ,
                               data2       = data2         ,
@@ -119,29 +127,15 @@ def data_compare ( comparators  ,
                               parallel2    = parallel2    ,
                               progress2    = progress     )
     
-    ## use comparator(s)  
+    ## use comparators to compare numpy datasets  
     results = numpy_compare ( comparators                   ,
                               data1      = datasets.data1   ,
                               data2      = datasets.data2   , 
                               weight1    = datasets.weight1 ,
                               weight2    = datasets.weight2 ,
-                              importance = importance       )
-
-    ##    
-    if isinstance ( comparators , sequence_types ) and isinstance ( results , sequence_types ) and \
-       isinstance ( comparators , sized_types    ) and isinstance ( results , sized_types    ) and \
-       all ( isinstance ( r , ComparisonResult  ) for r in results ) :
-
-        rr = results
-        cc = comparators
-        
-    elif isinstance ( comparators , AGoFnp ) and isinstance ( results  , ComparisonResult ) :
-        
-        rr = results     , 
-        cc = comparators ,
-        
-    else : raise TypeError ( "Inconsistent type for `results` and `comparators`"  )
-
+                              importance = importance       ,
+                              silent     = silent           ,
+                              optimized  = optimized        )
 
     if datasets.data1.dtype.names : 
         varnames = tuple ( datasets.data1.dtype.names ) 
@@ -151,7 +145,7 @@ def data_compare ( comparators  ,
         varnames = tuple ( varnames )
         
     # =====================================================================================
-    for r in rr : # =======================================================================
+    for r in results: # ===================================================================
         # =================================================================================
         if importance and r.importance and isinstance ( r.importance , dictlike_types ) :            
             importance     = r.importance
@@ -177,24 +171,7 @@ def data_compare ( comparators  ,
             ## replace 
             r.importance.clear()
             r.importance.update ( new_importance )
-                            
-    ## summary  table 
-    if not silent :
-        
-        rows = [] 
-        for r , c in zip ( rr , cc ) :
-            
-            _   , row = c.the_row ()
 
-            row       = ( c.symbol , c.method , ) + row
-            rows.append ( row )
-        header = ( '' , 'Method' , ) + full_header
-        rows   = [ header ] + sorted ( rows ) 
-        title  = title if title else "Two-Sample comparison"
-        rows   = T.remove_empty_columns ( rows )
-        table  = T.table ( rows , title = title , prefix = "# " , alignment = 'llccccccccccc' )
-        logger.info ( "%s:\n%s" % ( title , table ) )
-        
     return results 
 
 # =============================================================================
@@ -203,80 +180,32 @@ def data_compare ( comparators  ,
 #  data1 = ...
 #  data2 = ...
 #  comparator = ...
-#  result     = numpy_compare ( comparator , data1 , data2 , importance = True ) 
+#  results    = numpy_compare ( comparators , data1 , data2 , importance = True ) 
 #  @endcode 
 def numpy_compare ( comparators ,
                     data1       ,
                     data2       , *     ,
                     weight1     = None  ,
                     weight2     = None  ,
-                    importance  = False ) :
+                    importance  = False ,
+                    silent      = False ,
+                    progress    = True  ,
+                    optimized   = False ) : 
     """ Compare two numpy arrays
     >>> data1      = ...
     >>> data2      = ...
     >>> comparator = ...
-    >>> result     = numpy_compare ( comparator , data1 , data2 )
+    >>> results    = numpy_compare ( comparators , data1 , data2 )
     """
-    ## check input data 
-    check_all ( data1 , data2 , weight1 , weight2 , "numpy_compare" ) 
-
-    data1 = structured2unstructured ( data1 , copy = False ) 
-    data2 = structured2unstructured ( data2 , copy = False ) 
+    from ostap.stats.gofnp  import TwoSamplesTest1, TwoSamplesTest2    
+    TSTEST = TwoSamplesTest2 if optimized else TwoSamplesTest1     
+    tstest = TSTEST( comparators , silent = silent , progress = progress )
+    results , combined = tstest.run ( data1   = data1   ,
+                                      data2   = data2   ,
+                                      weight1 = weight1 ,
+                                      weight2 = weight2 )
     
-    ## the sequence of comparators is provided 
-    if isinstance ( comparators , sequence_types ) and all ( isinstance ( c , AGoFnp ) and c.two_samples for c in comparators ) :
-        return tuple ( numpy_compare ( cmp        ,
-                                       data1      = data1      ,
-                                       data2      = data2      ,
-                                       weight1    = weight1    ,
-                                       weight2    = weight2    ,
-                                       importance = importance ) for cmp in comparators )
-    ## single comparator
-    comparator = comparators 
-    if not ( isinstance ( comparator , AGoFnp ) and comparator.two_samples ) :
-        raise TypeError ( "Invalid comparator type: %s" % typename ( comparator )  ) 
-    
-    w1_trivial = weight_trivial ( weight1 )
-    w2_trivial = weight_trivial ( weight2 )
-    
-    if   comparator.weights_supported : pass
-    elif w1_trivial and w2_trivial    : pass
-    else : raise TypeError ( "Comparator %s does not support weights!" % typename ( comparator ) )
-    
-    importance_features = None
-    tvalue              = None 
-    if importance and hasattr ( comparator , 'importance_features' ) :
-        tvalue = comparator.tvalue ( data1      ,
-                                     data2      ,
-                                     weight1    = weight1    ,
-                                     weight2    = weight2    ,
-                                     importance = importance )        
-        importance_features = {} 
-        importance_features.update ( comparator.importance_features )
-        
-    ## get t&p-values 
-    t_value , p_value  = comparator.pvalue ( data1   ,
-                                             data2   ,
-                                             tvalue  = tvalue  ,
-                                             weight1 = weight1 ,
-                                             weight2 = weight2 )
-    
-    pv        = clip_pvalue  ( p_value ) 
-    n_sigma   = significance ( pv     ) ## convert  it to significance
-    
-    t_counter = comparator.t_counter if hasattr ( comparator , 't_counter' ) else None
-    p_counter = comparator.p_counter if hasattr ( comparator , 'p_counter' ) else None
-    t_ecdf    = comparator.t_ecdf    if hasattr ( comparator , 't_ecdf'    ) else None
-    
-    return ComparisonResult ( symbol     = comparator.symbol           ,
-                              method     = comparator.method           ,
-                              t_value    = t_value                     ,
-                              p_value    = p_value                     ,
-                              n_sigma    = n_sigma                     ,
-                              t_counter  = t_counter                   , 
-                              t_ecdf     = t_ecdf                      , 
-                              importance = importance_features         , 
-                              table_row  = comparator.the_row () [ 1 ] )
+    return results + combined
                               
 # =============================================================================
 ## Visual & Chi2 comparison of (W)ECDFs
@@ -449,6 +378,8 @@ def compare_variable ( what        ,
                        fill        = True        ,
                        density     = True        ,
                        ##
+                       optimized   = False       , 
+                       ##
                        silent      = False       ,
                        title       = ''          ,
                        progress    = False       ,
@@ -518,50 +449,46 @@ def compare_variable ( what        ,
     comparators  = tuple (  c for c in comparators if isinstance ( c , AGoFnp ) and c.two_samples )
     if with_weight : comparators =  tuple ( c for c in comparators if c.weights_supported )
 
-    results = []     
-    rows    = []
+
     
-    ## explicit loop over all comparators 
-    for cmp in comparators :
-        
-        r = numpy_compare ( comparators = cmp       ,  
-                            data1       = raw_data1 ,
-                            data2       = raw_data2 ,
-                            weight1     = weight1   ,
-                            weight2     = weight2   )
-        
-        results.append ( r )
-
-        if not silent : 
-            _ , row = cmp.the_row ()
-            row    = ( cmp.symbol , cmp.method , ) + tuple ( row )
-            rows.append ( row ) 
-
-    rows    = sorted ( rows    ) 
-    results = tuple  ( results ) 
-
-    ## summary table 
+    from ostap.stats.gofnp  import TwoSamplesTest1, TwoSamplesTest2    
+    TSTEST  = TwoSamplesTest2 if optimized else TwoSamplesTest1     
+    tstest  = TSTEST ( comparators , silent    = True    , progress = progress )
+    results , combined = tstest.run ( data1   = data1   ,
+                                      data2   = data2   ,
+                                      weight1 = weight1 ,
+                                      weight2 = weight2 )
+    
+    
     if not silent :
         
+        header   = ( '' , 'Method' , ) + full_header 
+        rows     = []
         ## chi2-row 
-        chi2ndf = '%.2f/%s'    % ( histos.chi2   , histos.nDoF) 
+        chi2ndf  = '%.2f/%s'    % ( histos.chi2   , histos.nDoF)         
+        pvalue   = format_pvalue  ( histos.pvalue )
+        nsigma   = format_nsigma  ( histos.nsigma )
         
-        pvalue  = format_pvalue  ( histos.pvalue )
-        nsigma  = format_nsigma  ( histos.nsigma )
-        
-        row     = chi2ndf_symbol , chi2ndf_symbol , chi2ndf  ,  '' , '' , '' , '' , '' , pvalue , nsigma
-        
-        header  = ( '', 'Method' , ) + full_header 
-        rows    = [ header ] + [ row ] + rows 
+        chi2_row = chi2ndf_symbol , chi2ndf_symbol , chi2ndf  ,  '' , '' , '' , '' , '' , pvalue , nsigma
+
+        rows.append ( chi2_row ) 
         
         if   what2 == what : title = title if title else "Two-Samples Test for %s variable"               %   what 
         else               : title = title if title else "Two-Samples Test for [ %s ] vs [ %s ] variable" % ( what , what2 ) 
+
+               
+        for r in ( results + combined ) :
+
+            _ ,row = format_result ( r ) 
+            row = ( r.symbol, r.method ) + row 
+            rows.append ( row ) 
         
+        rows   = [ header ] + [ rows ]        
         rows   = T.remove_empty_columns ( rows )
         table  = T.table ( rows , title = title , prefix = "# " , alignment = 'llcccccccccccc' )
         logger.info ( "%s:\n%s" % ( title , table ) )
 
-        return histos , results
+    return histos , ( results + combined )
 
 # =============================================================================
 ## Use Random Axes/Cramer-Wold Two-Sample Test to compare two datasets

@@ -32,8 +32,7 @@ __all__     = (
 import random 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.core.random_seed' )
-else                       : logger = getLogger( __name__                 )
+logger = getLogger ( 'ostap.core.random_seed' )
 # =============================================================================
 ## @class RandomSeed 
 #  Context manager to set/keep seed/state of PYTHON random generator

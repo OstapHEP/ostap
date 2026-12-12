@@ -75,8 +75,7 @@ import ROOT, math, abc, array
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.math.derivative' )
-else                       : logger = getLogger ( __name__                )
+logger = getLogger ( 'ostap.math.derivative' )
 # =============================================================================
 _eps_ = float_info.epsilon
 if not 0.75 < _eps_ * 2**52 < 1.25 :

@@ -67,7 +67,7 @@ step "Add PIP-stuff"   pip_install         terminaltables3 pragmastat cpufeature
 # =============================================================================
 ostap -b
 check-dependencies 
-( cd $OSTAP_BUILD ; ostap_batch=1 ctest -j -E "ipypa" --output-on-failure )
+( cd $OSTAP_BUILD ; ostap_batch=1 ctest -j4 -E "ipypa" --output-on-failure )
 
 FILE="$OSTAP_BUILD/Testing/Temporary/CTestCostData.txt"
 if [ -f "$FILE" ] && [ -r "$FILE" ]; then

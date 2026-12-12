@@ -22,8 +22,7 @@ import ROOT
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger, logWarning 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.stats.sweet_viz' )
-else                       : logger = getLogger ( __name__                )
+logger = getLogger ( 'ostap.stats.sweet_viz' )
 # =============================================================================
 ## import sweetvis & pandas  
 # =============================================================================

@@ -35,9 +35,7 @@ from   ostap.utils.core  import typename
 import ROOT
 # =============================================================================
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.utils.root_utils' )
-else                       : logger = getLogger( __name__                 )
-del getLogger
+logger = getLogger ( 'ostap.utils.root_utils' )
 # =============================================================================
 ## @class TakeIt
 #  Take some object, keep it and delete at the exit

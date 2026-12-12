@@ -25,8 +25,7 @@ import ROOT, os
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.parallel.copy' )
-else                       : logger = getLogger ( __name__              )
+logger = getLogger ( 'ostap.parallel.copy' )
 # =============================================================================
 ## The simple task object for parallel copy 
 #  @author Vanya BELYAEV Ivan.Belyaev@itep.ru

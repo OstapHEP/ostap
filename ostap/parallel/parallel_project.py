@@ -28,8 +28,7 @@ import ROOT
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.parallel.parallel_project' )
-else                       : logger = getLogger ( __name__     )
+logger = getLogger ( 'ostap.parallel.parallel_project' )
 # =============================================================================  
 ## make a projection of the loooooooong chain into histogram using
 #  multiprocessing functionality for per-file parallelisation

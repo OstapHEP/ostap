@@ -23,8 +23,7 @@ import pathos.core         as     PC
 import pathos.secure       as     PS
 # =============================================================================
 from ostap.logger.logger import getLogger, keepLevel, enabledVerbose 
-if '__main__' == __name__ : logger = getLogger ( 'ostap.paralllel.pptunnel' )
-else                      : logger = getLogger ( __name__                   ) 
+logger = getLogger ( 'ostap.paralllel.pptunnel' )
 # =============================================================================
 ## @class ppServer
 #  Helper class that starts <code>ppserver</code> on remote site

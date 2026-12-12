@@ -28,8 +28,7 @@ from ostap.math.ve          import VE
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.math.integrator' )
-else                       : logger = getLogger ( __name__                )
+logger = getLogger ( 'ostap.math.integrator' )
 # =============================================================================
 ## actual C++ interator 
 Integrator = Ostap.Math.Integrator

@@ -30,8 +30,7 @@ import math
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.stats.funstats' )
-else                       : logger = getLogger ( __name__               )
+logger = getLogger ( 'ostap.stats.funstats' )
 # =============================================================================
 ## @calss FuARGS
 #  Helper base class to keep addtional arguments for function

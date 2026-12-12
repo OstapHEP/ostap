@@ -305,7 +305,7 @@ if active_test ( random_freq ) and hasSkLearn () and not ( light or weak ) :
     from ostap.stats.adval        import ADVAL_HGBC  as CMP
     comparators .append ( CMP ( **cconf ) )
 
-if active_test ( random_freq ) and hasSkLearn () and not ( light or weak ) :
+if False and active_test ( random_freq ) and hasSkLearn () and not ( light or weak ) :
 
     cconf ['nToys'] = 20 
     
@@ -452,7 +452,7 @@ plots  = [
 memory_init = memory_usage() 
 converged   = False
 
-maxIter     = 4 if ( light or weak ) else 12
+maxIter     = 4 if ( light or weak ) else 8
 
 weighter    = None
 

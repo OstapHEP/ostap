@@ -31,9 +31,8 @@ import math
 # logging 
 # =============================================================================
 from   ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.math.local_minimize' )
-else                       : logger = getLogger ( __name__              )
-# =============================================================================
+logger = getLogger ( 'ostap.math.local_minimize' )
+a# =============================================================================
 _epsilon = math.sqrt ( np.finfo ( float ) . eps )
 # =============================================================================
 class OptimizeWarning(UserWarning):

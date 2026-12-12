@@ -21,7 +21,7 @@ from   ostap.parallel.cloud_checker import CloudChecker as Checker
 import sys
 # =============================================================================
 from   ostap.logger.logger          import getLogger
-logger  = getLogger('ostap.parallel.parallel_joblib')
+logger  = getLogger ( 'ostap.parallel.parallel_joblib' )
 # =============================================================================
 try : # =======================================================================
     # =========================================================================

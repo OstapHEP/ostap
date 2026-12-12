@@ -59,8 +59,7 @@ import ROOT, os, glob, math, tarfile, shutil, itertools
 # =============================================================================
 from ostap.logger.logger     import getLogger, attention
 # =============================================================================
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.tools.tmva' )
-else                       : logger = getLogger ( __name__           )
+logger = getLogger ( 'ostap.tools.tmva' )
 # =============================================================================
 pattern_XML   = "%s/weights/%s*.weights.xml"
 pattern_CLASS = "%s/weights/%s*.class.C" 

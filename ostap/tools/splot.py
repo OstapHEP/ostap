@@ -58,8 +58,7 @@ import ROOT, abc
 # =============================================================================
 from ostap.logger.logger import getLogger
 # =============================================================================
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.tools.splot' )
-else                       : logger = getLogger ( __name__            )
+logger = getLogger ( 'ostap.tools.splot' )
 # =============================================================================
 pdf_types = ROOT.RooAddPdf , ROOT.RooRealSumPdf
 # =============================================================================

@@ -42,8 +42,7 @@ import bisect , random
 # logging 
 # =============================================================================
 from ostap.logger.logger    import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.math.primes' )
-else                       : logger = getLogger ( __name__            )
+logger = getLogger ( 'ostap.math.primes' )
 # =============================================================================
 # =============================================================================
 try : # =======================================================================

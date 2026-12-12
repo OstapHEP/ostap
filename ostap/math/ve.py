@@ -34,8 +34,7 @@ import ROOT
 # logging 
 # ============================================================================= 
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.math.ve' )
-else                       : logger = getLogger ( __name__        )
+logger = getLogger ( 'ostap.math.ve' )
 # ============================================================================= 
 
 VE        = Ostap.Math.ValueWithError

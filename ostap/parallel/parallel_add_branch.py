@@ -23,9 +23,8 @@ import ROOT
 # =============================================================================
 # logging 
 # =============================================================================
-from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.parallel.add_branch' )
-else                       : logger = getLogger ( __name__     )
+from ostap.logger.logger import getLogger
+logger = getLogger ( 'ostap.parallel.add_branch' )
 # =============================================================================
 ## @class AddBranch
 #  parallel adding of new (prepared) branch for looong TChains

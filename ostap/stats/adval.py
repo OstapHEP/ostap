@@ -735,9 +735,14 @@ class ADVAL_HGBC (ADVAL_base) :
             
 # =============================================================================
 ## @class ADVAL_GBC (Regression)
+#  @attention This estimator is rather slow
 class ADVAL_GBC (ADVAL_base) : 
     def __init__ ( self             ,
                    nToys    = 400   , **params   ) :
+
+        """
+        - attention This estimator is rather slow
+        """
         
         config = {  'loss'              : 'squared_error',
                     'learning_rate'     : 0.05  ,
@@ -821,10 +826,14 @@ class ADVAL_GBC (ADVAL_base) :
 
 # =============================================================================
 ## @class ADVAL_RF (Regression)
+#  @attention This estimator is rather slow
 class ADVAL_RF (ADVAL_base) : 
     def __init__ ( self           ,
                    nToys    = 400 , **params   ) :
   
+        """
+        - attention This estimator is rather slow
+        """        
         config = {  'n_estimators'      : DEFAULT_ESTIMATORS ,
                     'n_jobs'            : -1    ,
                     'criterion'         : 'squared_error',

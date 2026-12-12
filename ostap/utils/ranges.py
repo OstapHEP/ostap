@@ -48,8 +48,7 @@ from   ostap.core.ostap_types import integer_types, num_types
 import math, array, random  
 # =============================================================================
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.utils.utils' )
-else                       : logger = getLogger ( __name__            )
+logger = getLogger ( 'ostap.utils.utils' )
 # =============================================================================
 ## @class VRange
 #  Helper looper over the values between vmin and vmax :

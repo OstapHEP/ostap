@@ -33,10 +33,7 @@ import ROOT, random, math
 # logging 
 # =============================================================================
 from ostap.logger.logger    import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.math.dalitz' )
-else                       : logger = getLogger ( __name__            )
-# =============================================================================
-
+logger = getLogger ( 'ostap.math.dalitz' )
 # =============================================================================
 ## make a graph of Dalitz plot
 #  @code

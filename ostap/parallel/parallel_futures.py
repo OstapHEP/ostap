@@ -24,7 +24,7 @@ import concurrent.futures
 import sys
 #  =============================================================================
 from   ostap.logger.logger          import getLogger
-logger  = getLogger('ostap.parallel.parallel_futures')
+logger  = getLogger ( 'ostap.parallel.parallel_futures')
 # =============================================================================
 ## Top-level helper function for batch execution (pickle-safe).
 def _process_chunk_ ( fn , chunk ) :

@@ -24,6 +24,7 @@ __all__     = (
     'nearest_distances'  , ## get all nearest distances 
     ##
     'format_row'         , ## format the single row in Goodness-Of-Fit Summary Table 
+    'format_result'      , ## format result of Goodness-Of-Fit/Two-Samples-Test as row in Summary Table 
     'format_table'       , ## format the Goodness-Of-Fit Summary Table
     # =========================================================================    
 ) # ===========================================================================
@@ -536,7 +537,7 @@ def format_row ( tvalue    = None , ## observed t-value
                  tecdf     = None , ## ECDF fot t-values fom toys  
                  pcounter  = None , ## efficiency counter from toys -> p-value 
                  tcounter  = None , ## simple counter for t-values from toys
-                 nsigma    = None , ## significnace (in units of sigma) 
+                 nsigma    = None , ## significance (in units of sigma) 
                  precision = 4    ,
                  width     = 6    ) :
     """ Format the row for the 2S/GoF tables
@@ -655,6 +656,26 @@ def format_row ( tvalue    = None , ## observed t-value
     
     ## no data for table 
     return header , ()
+
+# =============================================================================
+## Format the result of  the Goodness-of-Fit/Two-Sampes-Test into tabel row 
+#  @code
+#  header , row = format_result ( result = result  )
+#  @endcode
+def format_result ( result ,
+                    precision = 4    ,
+                    width     = 6    ) :
+    """ Format the result of  the Goodness-of-Fit/Two-Sampes-Test into tabel row 
+    >>> header , row = format_result ( result = result  )
+    """
+    return format_row ( tvalue    = result.t_value   ,
+                        pvalue    = result.p_value   ,
+                        tecdf     = result.t_ecdf    , 
+                        pcounter  = result.p_counter ,
+                        tcounter  = result.t_counter ,
+                        nsigma    = result.n_sigma   ,
+                        precision = precision        ,
+                        width     = width            ) 
 
 # ==========================================================================
 ## Get results in form of the table 

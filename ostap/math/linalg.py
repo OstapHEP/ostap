@@ -28,8 +28,7 @@ import ostap.math.linalgg
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.math.linalg2' )
-else                       : logger = getLogger ( __name__             )
+logger = getLogger ( 'ostap.math.linalg' )
 # =============================================================================
 
 # =============================================================================

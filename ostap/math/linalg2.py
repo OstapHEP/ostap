@@ -39,8 +39,7 @@ import ROOT, math, re, ctypes, array, random
 # logging 
 # =============================================================================
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.math.linalg2' )
-else                       : logger = getLogger ( __name__             )
+logger = getLogger ( 'ostap.math.linalg2' )
 # =============================================================================
 revct = re.compile ( r'SVector<(?P<TYPE>[^,>]+)' )
 remtx = re.compile ( r'SMatrix<(?P<TYPE>[^,>]+)' )

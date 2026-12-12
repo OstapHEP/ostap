@@ -26,8 +26,7 @@ import ROOT, re
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.math.linalgt' )
-else                       : logger = getLogger ( __name__             )
+logger = getLogger ( 'ostap.math.linalgt' )
 # =============================================================================
 revct = re.compile ( r'TVector<(?P<TYPE>[^,>]+)'      )
 remtx = re.compile ( r'TMatrix[^<]*<(?P<TYPE>[^,>]+)' )

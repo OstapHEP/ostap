@@ -52,8 +52,7 @@ import ROOT, os, tempfile, math
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.plotting.canvas' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.plotting.canvas' )
 # =============================================================================
 ## list of canvas to keep
 _keep_canvas          = [] 

@@ -35,8 +35,7 @@ import ROOT, re
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.trees.trees_base' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.trees.trees_base' )
 # =============================================================================
 logger.debug ( 'Couple of simple basic utilities for TTree/TChain')
 # =============================================================================

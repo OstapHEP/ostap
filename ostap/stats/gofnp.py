@@ -2,10 +2,10 @@
 # -*- coding: utf-8 -*-
 # =============================================================================
 ## @file ostap/stats/gofnp.py
-#  Base class for implementation of Two-Samples/Goddness-of-Fit methos
+#  Base class for implementation of Two-Samples/Goddness-of-Fit methods
 #  @date   2024-09-16
 # =============================================================================
-""" Base class for implementatio Two-Samples/Goddness-of-Fit methos
+""" Base class for implementatio Two-Samples/Goddness-of-Fit methods
 """
 # =============================================================================
 __version__ = "$Revision$"
@@ -501,11 +501,12 @@ class TwoSamplesTestBase (abc.ABC,Config) :
         self.__results     = ()
         self.__combined    = ()
 
+        self.__importance_features = [] 
+        
         ## initialize the base 
         super().__init__ ( silent      = True if silent else False ,
                            progress    = self.progress ,
                            parallel    = self.parallel ,
-                           ## gofs     = self.gofs     , 
                            N           = self.N        ,
                            random_seed = random_seed   ) 
         
@@ -539,7 +540,7 @@ class TwoSamplesTestBase (abc.ABC,Config) :
     def weights_supported ( self ) :
         """`weghts_supported`: Are weights supported by this estimator?
         """
-        return self.__weight_supported
+        return self.__weights_supported
 
     # =========================================================================
     ## List of Two-Samples-Test estimators
@@ -636,14 +637,31 @@ class TwoSamplesTestBase (abc.ABC,Config) :
         """ Get the vector of t-values for all estimators
         >>> gof = GOF ( ... )
         >>> t_values = gof.tvalues ( data1 = ... , data2 = ... ) 
-        """        
+        """
+        if importance :
+            
+            tvalues                    = []
+            self.__importance_features = []
+            
+            for gof in self.gofs :
+                
+                tvalues.append ( gof.tvalue ( data1      = data1      ,
+                                              data2      = data2      ,
+                                              weight1    = weight1    , 
+                                              weight2    = weight2    ,
+                                              normalize  = normalize  ,
+                                              importance = importance ) )
+                self.__importance_features.append ( gof.importance_features )
+                ## 
+                return tuple ( tvalues ) 
+            
         return tuple ( gof.tvalue ( data1      = data1      ,
                                     data2      = data2      ,
                                     weight1    = weight1    , 
                                     weight2    = weight2    ,
                                     normalize  = normalize  ,
                                     importance = importance ) for gof in self.gofs )
-
+    
     # =========================================================================
     ## Prepare the summary table  
     def make_table ( self          ,
@@ -688,7 +706,6 @@ class TwoSamplesTestBase (abc.ABC,Config) :
                                   prefix = prefix ,
                                   style  = style  )
         logger.info ( '%s:\n%s' % ( title , table ) ) 
-
     
 # =============================================================================
 ## @class TwoSamplesTest1
@@ -712,7 +729,8 @@ class TwoSamplesTest1 (TwoSamplesTestBase) :
         >>> gof               = 
         >>> results, combined = gof.run ( data1 = ... , data2 = ... ) 
         """
-
+        print ( 'RUN/1' )
+        
         self.results  = () 
         self.combined = () 
         
@@ -720,12 +738,17 @@ class TwoSamplesTest1 (TwoSamplesTestBase) :
             if not weight_trivial ( weight1 ) : raise ValueError ( "weight1 must be *trivial*" ) 
             if not weight_trivial ( weight2 ) : raise ValueError ( "weight2 must be *trivial*" )
 
+        print ( 'RUN/2' )
+        
         ## transform ?
         uds1 , uds2 = GoFnp.unpack ( data1 , data2 ) 
+
+        print ( 'RUN/3' )
         
         ## check validity and consitency of input parameters 
         check_all ( uds1 , uds2 , weight1 , weight2 , typename ( self ) ) 
 
+        
         normalize = True        
         if all ( gof.normalize for gof in self.gofs ) :
             uds1 , uds2 = GoFnp.normalize_pooled ( data1   = uds1    ,
@@ -734,6 +757,8 @@ class TwoSamplesTest1 (TwoSamplesTestBase) :
                                                    weight2 = weight2 )
             normalize = False 
             
+        print ( 'RUN/4' )
+
         # =====================================================================
         # check vector of t-values 
         # =====================================================================
@@ -751,40 +776,51 @@ class TwoSamplesTest1 (TwoSamplesTestBase) :
                                      importance = True      )
 
 
+        print ( 'RUN/5' )
+        
         results = [] 
         # =====================================================================
         ## run ALL estimators sequentially one-by-one
         # =====================================================================
         for gof , tvalue in safe_loop ( zip ( self.gofs , tvalues ) ) :
+
+            print ( 'RUN/6-1', gof.symbol )
+
             tv , pv = gof.pvalue  ( data1   = uds1    ,
                                     data2   = uds2    ,
                                     weight1 = weight1 , 
                                     weight2 = weight2 ,
-                                    tvalue  = ivalue  )
-            result = ComparionResult ( symbol    = god.symbol ,
-                                       methos    = gof.method ,
-                                       t_value   = tv         ,
-                                       p_value   = pv         ,
-                                       t_encdf   = gof.t_ecdf    if hasattr ( gof , 't_ecdf'    ) else None ,
-                                       t_counter = gof.t_counter if hasattr ( gof , 't_counter' ) else None ,
-                                       p_counter = gof.p_counter if hasattr ( gof , 'p_counter' ) else None )
+                                    tvalue  = tvalue  )
+            
+            print ( 'RUN/6-2', gof.symbol )
+            result = ComparisonResult ( symbol    = gof.symbol ,
+                                        method    = gof.method ,
+                                        t_value   = tv         ,
+                                        p_value   = pv         ,
+                                        t_ecdf    = gof.t_ecdf    if hasattr ( gof , 't_ecdf'    ) else None ,
+                                        t_counter = gof.t_counter if hasattr ( gof , 't_counter' ) else None ,
+                                        p_counter = gof.p_counter if hasattr ( gof , 'p_counter' ) else None )
             
             results.append ( result ) 
             self.results = tuple ( results )
+            print ( 'RUN/6-3', gof.symbol )
         
         # =====================================================================
-        ## collect all p-values from all individual 
-        pvs = tuple ( [ r.p_value for r in self.results ] )
-
-        combined = [] 
-        for method in PVS.combine_methods :
+        combined = []
+        
+        # =====================================================================
+        ## collect all p-values from all individual
+        if 1 < len ( self.results ) : 
             
-            pv = PVS.combine_pvalues ( pvs , method )
-            rr = ComparisonResult    ( symbol  = symbol_COMBINE                   , 
-                                       method  = method_name ( method.title () )  , 
-                                       p_value = pv )
-            combined.append ( rr )
-
+            pvs = tuple ( [ r.p_value for r in self.results ] )
+            for method in PVS.combine_methods :
+                
+                pv = PVS.combine_pvalues ( pvs , method )
+                rr = ComparisonResult    ( symbol  = symbol_COMBINE                   , 
+                                           method  = method_name ( method.title () )  , 
+                                           p_value = pv )
+                combined.append ( rr )
+        
         self.results  = tuple ( results  )
         self.combined = tuple ( combined )
 
@@ -897,16 +933,16 @@ class TwoSamplesTest2 (TwoSamplesTestBase) :
         
         combined = [ combined ]
         
-        ## collect all p-values from all individual results 
-        pvs = tuple ( [ r.p_value for r in results ] )
-        
-        for method in PVS.combine_methods :            
-            pv = PVS.combine_pvalues ( pvs , method )
-            rr = ComparisonResult    ( symbol  = symbol_COMBINE                   , 
-                                       method  = method_name ( method.title () )  , 
-                                       p_value = pv )
-            combined.append ( rr )
-            
+        ## collect all p-values from all individual results
+        if 1 < len ( resuts ) :             
+            pvs = tuple ( [ r.p_value for r in results ] )            
+            for method in PVS.combine_methods :            
+                pv  = PVS.combine_pvalues ( pvs , method )
+                rr  = ComparisonResult    ( symbol    = symbol_COMBINE                   , 
+                                            method    = method_name ( method.title () )  , 
+                                            p_value   = pv )
+                combined.append ( rr )
+                
         # =====================================================================
         ## store all local results 
         # =====================================================================

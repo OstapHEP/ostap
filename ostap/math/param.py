@@ -89,8 +89,7 @@ import ROOT, ctypes, numpy, scipy
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.math.param' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.math.param' )
 # =============================================================================
 logger.debug ( 'Some parameterization utilities')
 # =============================================================================

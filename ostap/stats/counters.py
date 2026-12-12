@@ -926,7 +926,7 @@ _decorated_classes_ = (
 if '__main__' == __name__  :
 
     from ostap.logger.logger import getLogger
-    logger = getLogger( 'ostap.stats.counters' )
+    logger = getLogger ( 'ostap.stats.counters' )
     
     from ostap.utils.docme import docme
     docme ( __name__ , logger = logger )

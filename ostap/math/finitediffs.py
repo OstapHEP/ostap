@@ -63,8 +63,7 @@ import math, abc, array, sys, bisect
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.math.finitediffs' )
-else                       : logger = getLogger ( __name__                 )
+logger = getLogger ( 'ostap.math.finitediffs' )
 # =============================================================================
 ## epsilon 
 epsilon       = sys.float_info.epsilon

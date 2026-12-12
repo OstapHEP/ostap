@@ -19,8 +19,7 @@ import ROOT, cppyy, ctypes
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.math.geometry' )
-else                       : logger = getLogger ( __name__              )
+logger = getLogger ( 'ostap.math.geometry' )
 # =============================================================================
 from ostap.core.ostap_types import num_types
 from ostap.math.math_base   import Ostap

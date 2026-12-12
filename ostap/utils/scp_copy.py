@@ -20,8 +20,7 @@ import ROOT, sys , os , time
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.utils.scp_copy' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.utils.scp_copy' )
 # =============================================================================
 logger.debug ( "Copy files using SCP")
 # =============================================================================

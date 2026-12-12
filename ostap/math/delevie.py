@@ -57,8 +57,7 @@ import sys
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.math.delevie' )
-else                       : logger = getLogger ( __name__             )
+logger = getLogger ( 'ostap.math.delevie' )
 # =============================================================================
 epsilon = sys.float_info.epsilon
 if not 0.75 < epsilon * 2**52 < 1.25 :

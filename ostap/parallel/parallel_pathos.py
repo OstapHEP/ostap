@@ -57,8 +57,7 @@ import pathos.core as PC
 ## Logging
 # =============================================================================
 from ostap.logger.logger        import getLogger
-if '__main__' == __name__ : logger = getLogger ( 'ostap.parallel.parallel_pathos' )
-else                      : logger = getLogger ( __name__                         ) 
+logger = getLogger ( 'ostap.parallel.parallel_pathos' )
 # =============================================================================
 ## helper function to access the underlyng <code>pp.Server</code> object
 #  @attention It should not be abused! 

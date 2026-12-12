@@ -123,8 +123,7 @@ from ostap.stats.funstats   import FunBASE1D
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.stats.moments' )
-else                       : logger = getLogger ( __name__              )
+logger = getLogger ( 'ostap.stats.moments' )
 # =============================================================================
 ## @class BaseMoment 
 #  Base class for calculation of variosu moments 

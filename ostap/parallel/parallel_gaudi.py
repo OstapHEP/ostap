@@ -35,7 +35,7 @@ import multiprocessing          as     MP
 import sys, os
 # =============================================================================
 from    ostap.logger.logger       import getLogger
-logger  = getLogger('ostap.parallel.parallel_gaudi')
+logger  = getLogger ( 'ostap.parallel.parallel_gaudi')
 # =============================================================================
 
 # =============================================================================

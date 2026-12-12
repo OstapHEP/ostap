@@ -40,8 +40,7 @@ import ROOT, os
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.trees.utils' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.trees.utils' )
 # =============================================================================
 logger.debug ( 'Utilities to make TTree/TChain suitable for multiptocessing' )
 # =============================================================================

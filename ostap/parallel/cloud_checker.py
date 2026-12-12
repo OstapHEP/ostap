@@ -14,8 +14,7 @@ __all__ = (
 from ostap.io.checker import PickleChecker 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' == __name__ : logger = getLogger ( 'ostap.parallel.cloud_checker' )
-else                      : logger = getLogger ( __name__                       )
+logger = getLogger ( 'ostap.parallel.cloud_checker' )
 # =============================================================================
 CLOUD_COMMAND = """import sys, cloudpickle
 with open('%s','rb') as f : cloudpickle.load ( f )"""

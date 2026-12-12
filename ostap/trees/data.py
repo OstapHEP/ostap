@@ -67,8 +67,7 @@ from   ostap.contribs.lhcb.data import DataAndLumi
 # logging 
 # =============================================================================
 from   ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.trees.data' )
-else                       : logger = getLogger ( __name__     )
+logger = getLogger ( 'ostap.trees.data' )
 # =============================================================================
 
 # =============================================================================

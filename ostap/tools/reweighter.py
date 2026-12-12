@@ -33,8 +33,7 @@ import numpy, abc
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.tools.reweighter' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.tools.reweighter' )
 # =============================================================================
 ## @class Reweighter
 #  Abstract base class class for Advanced Reweighters: 

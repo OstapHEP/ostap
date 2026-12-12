@@ -19,8 +19,7 @@ import ostap.math.math_base
 import numpy, scipy
 # =============================================================================
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.math.sp_convolution' )
-else                       : logger = getLogger ( __name__                    )
+logger = getLogger ( 'ostap.math.sp_convolution' )
 # =============================================================================
 try : # =======================================================================
     # =========================================================================

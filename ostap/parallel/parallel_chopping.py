@@ -29,8 +29,7 @@ import ROOT, copy
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.parallel.chopping' )
-else                       : logger = getLogger ( __name__     )
+logger = getLogger ( 'ostap.parallel.chopping' )
 # =============================================================================
 ## @class AddChopping
 #  Add TMVA/Chopping response to looong TChain 

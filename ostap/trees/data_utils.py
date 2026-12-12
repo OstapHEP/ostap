@@ -64,8 +64,7 @@ import ROOT, os, math, re
 # logging 
 # =============================================================================
 from   ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.trees.data' )
-else                       : logger = getLogger ( __name__     )
+logger = getLogger ( 'ostap.trees.data_utils' )
 # =============================================================================
 if not hasattr ( ROOT.TTree , '__len__' ) :  
     ROOT.TTree. __len__ = lambda s : s.GetEntries()

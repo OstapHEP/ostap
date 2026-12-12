@@ -23,8 +23,7 @@ import ostap.parallel.parallel as Parallel
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.parallel.kisa' )
-else                       : logger = getLogger ( __name__     )
+logger = getLogger ( 'ostap.parallel.kisa' )
 # =============================================================================
 logger.debug ( 'Multiprocessing functionality for Ostap')
 # =============================================================================

@@ -30,8 +30,7 @@ from ostap.math.bernstein import _p_set_par_, _p_get_par_, _p_new_init_
 # logging 
 # =============================================================================
 from   ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.math.karlin' )
-else                       : logger = getLogger ( __name__            )
+logger = getLogger ( 'ostap.math.karlin' )
 # =============================================================================
 ## Get parameters for <code>Ostap::Math::KarlinShapley</code> and
 #                     <code>Ostap::Math::KarlinStudden</code> objects

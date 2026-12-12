@@ -39,8 +39,7 @@ import ROOT
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.plotting.style' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.plotting.style' )
 # =============================================================================
 ## the dictionary of known  styles 
 styles = {}

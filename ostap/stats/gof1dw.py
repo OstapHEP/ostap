@@ -48,8 +48,7 @@ import ostap.stats.utils       as     U
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.stats.gof1dw' )
-else                       : logger = getLogger ( __name__ )
+logger = getLogger ( 'ostap.stats.gof1dw' )
 # =============================================================================
 logger.debug ( 'Two-sample & GoF 1D-weighted tests' )
 # =============================================================================\

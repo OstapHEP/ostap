@@ -29,8 +29,7 @@ import ROOT
 # logging 
 # =============================================================================
 from   ostap.logger.logger   import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.math.covtransform' )
-else                       : logger = getLogger ( __name__                  )
+logger = getLogger ( 'ostap.math.covtransform' )
 # =============================================================================
 ## Transform the covariance matrix C at point `X` to the variables `Y(X)`
 #  for \f$ y = y ( x ) \f$, it gets

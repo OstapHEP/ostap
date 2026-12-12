@@ -114,8 +114,7 @@ import operator, abc, math
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.math.operations' )
-else                       : logger = getLogger ( __name__                )
+logger = getLogger ( 'ostap.math.operations' )
 # =============================================================================
 class _Fmax(object) :
     def __call__ ( self , x , y ) : return max ( x , y )

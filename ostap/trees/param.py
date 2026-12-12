@@ -29,8 +29,7 @@ import ROOT
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.trees.param' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.trees.param' )
 # =============================================================================
 ## valid non-histogram projection types 
 # ============================================================================-

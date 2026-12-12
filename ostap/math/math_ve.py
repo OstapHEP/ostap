@@ -81,8 +81,7 @@ __all__     = (
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.math.math_ve' )
-else                       : logger = getLogger ( __name__             )
+logger = getLogger ( 'ostap.math.math_ve' )
 # =============================================================================
 from   ostap.math.ve          import VE
 from   ostap.math.math_base   import Ostap, isequal, complex_types 
