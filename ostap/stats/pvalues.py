@@ -247,18 +247,19 @@ def combine_pvalues ( pvalues      ,
 
         rng = numpy.random.default_rng ( random_state )
 
-        # Direct VE path for methods depending solely on minimum p-value
-        if method in SINGLE_P_METHODS :
-            p_min_ve = min ( clipped_ves , key = float )
-            return _combine_single_p_ve ( p_min_ve , k = k , method = method ,
-                                          tol = tol , N = N , rng = rng )
+        ## Direct VE path for methods depending solely on minimum p-value
+        ## if method in SINGLE_P_METHODS :
+        ##    p_min_ve = min ( clipped_ves , key = float )
+        ##    return _combine_single_p_ve ( p_min_ve , k = k , method = method ,
+        ##                                  tol = tol , N = N , rng = rng )
 
+        
         # Multi-p path: nominal point value plus variance from vectorized toys
         vals     = numpy.array ( [ min ( max ( tol , float ( v ) ) , 1.0 - tol ) for v in clipped_ves ] ,
                                  dtype = numpy.float64 )
         vars_in  = numpy.array ( [ max ( 0.0 , float ( v.cov2 () ) ) for v in clipped_ves ] ,
                                  dtype = numpy.float64 )
-        mean_val = _combine_pvalues_point ( vals , method = method )
+        mean_val = _combine_pvalues_point    ( vals   , method = method )
         var_out  = _combine_pvalues_toys_vec ( p_vals = vals                   ,
                                                p_stds = numpy.sqrt ( vars_in ) ,
                                                method = method                 ,

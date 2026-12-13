@@ -2538,7 +2538,7 @@ class FitHelper(VarMaker) :
         >>> n =  pdf.gen_sample ( 10            ) ## get poissonian 
         >>> n =  pdf.gen_sample ( VE ( 10 , 3 ) ) ## get gaussian stuff
         """
-
+        
         if   isinstance ( nEvents , integer_types ) and 0 < nEvents and not sample : return nEvents  
         elif isinstance ( nEvents , num_types     ) and 0 < nEvents :
             nn = -1

@@ -15,9 +15,18 @@ __all__    = () ## nothing to import
 # =============================================================================
 ## ATTENTION! 
 import os 
-os.environ [ "OMP_NUM_THREADS"      ]  = "1"
 os.environ [ "MKL_NUM_THREADS"      ]  = "1"
+os.environ [ "OMP_NUM_THREADS"      ]  = "1"
 os.environ [ "OPENBLAS_NUM_THREADS" ]  = "1"
+# =============================================================================
+os.environ [ 'KMP_DUPLICATE_LIB_OK' ] = 'TRUE'
+os.environ [ 'KMP_INIT_AT_FORK'     ] = 'FALSE' 
+os.environ [ 'KMP_BLOCKTIME'        ] = '0'
+# =============================================================================
+os.environ [ 'OMP_PROC_BIND'        ] = 'false'
+os.environ [ 'OMP_WAIT_POLICY'      ] = 'PASSIVE' 
+# =============================================================================
+os.environ [ 'MKL_THREADING_LAYER'  ] = 'GNU' 
 # ============================================================================== 
 from   ostap.core.core          import dsID
 from   ostap.utils.timing       import timing 
@@ -30,7 +39,7 @@ from   ostap.stats.gof_simfit   import ( GoFSimFit       ,
                                          GoFSimFit1D     , 
                                          GoFSimFit1DToys )
 from   ostap.logger.symbols     import t_value_expr  
-from   ostap.stats.tools        import hasLightGBM, hasXGBoost, hasCatBoost
+from   ostap.stats.tools        import hasLightGBM, hasXGBoost, hasCatBoost, hasPyTorch
 from   ostap.stats.gof1d        import GoF_1D
 from   ostap.utils.utils4tests  import light_tests, active_test 
 import ostap.stats.gofnd        as     GnD 
@@ -50,13 +59,12 @@ batch_env ( logger )
 # =============================================================================
 
 light, weak = light_tests ( 8 ) 
-random_freq  = 0.10
+random_freq = 0.10
 
 # =============================================================================
 if   light : logger.warning ( "CONTINUOUS_INTEGRATION: run *LIGHT* version of tests" ) 
 elif weak  : logger.warning ( "Machine is not powerful enough: reduce some tests" )
   
-
 # =============================================================================
 ## make simple test variables/observables  
 mass1    = ROOT.RooRealVar ( 'test_mass1' , 'Some test mass-1' , 0 , 5  )
@@ -72,7 +80,6 @@ dataset2 = ROOT.RooDataSet ( dsID() , 'Test Data set-2' , varset2 )
 
 
 # ============================================================================
-
 
 NS1  = 1000 if ( light or weak ) else 2000
 NB1  =  100 if ( light or weak ) else  200
@@ -120,12 +127,12 @@ sample  = ROOT.RooCategory ( 'sample' , 'sample'  , 'A' , 'B' )
 # ============================================================================
 ## combined dataset
 # ============================================================================
-vars    = ROOT.RooArgSet ( mass1  , mass2  )
-dataset = combined_data  ( sample , vars , { 'A' : dataset1 , 'B' : dataset2 } )
+vars     = ROOT.RooArgSet ( mass1  , mass2  )
+dataset  = combined_data  ( sample , vars , { 'A' : dataset1 , 'B' : dataset2 } )
 
-models  = set()
-results = []
-graphs  = []
+models   = set()
+results  = []
+graphs   = []
 
 signal1  = Models.Gauss_pdf ( 'G1'                 ,
                               xvar  = mass1        ,
@@ -144,7 +151,7 @@ signal2  = Models.Gauss_pdf ( 'G2'            ,
                               mean  = mean2   ,
                               sigma = sigma2  )
 
-model2  = Models.Fit1D ( suffix = 'MB' , signal = signal2 ,  background = model1.background , fix_norm = True )
+model2   = Models.Fit1D ( suffix = 'MB' , signal = signal2 ,  background = model1.background , fix_norm = True )
 model2.S = NS2
 model2.B = NB2 
 
@@ -152,6 +159,8 @@ model2.B = NB2
 # ==================================================================================
 ## combine PDFs
 model_sim  = Models.SimFit ( sample , { 'A' : model1  , 'B' : model2 } , name = 'X' )
+
+used_gofs  = []
 
 # ==================================================================================
 def test_gof_simfit () :
@@ -199,7 +208,11 @@ def test_gof_simfit () :
     results.append ( r  ) 
 
     # =============================================================================
-    ## Use 1D GoF machinery
+    ## Goodness-of-Fit 
+    # =============================================================================
+    
+    # =============================================================================
+    ## (1) Simple way: explicitley rely that all fit componets are 1D unweighted fits 
     # =============================================================================
     gof = GoFSimFit1D ( model_sim      ,
                         dataset        ,
@@ -208,13 +221,13 @@ def test_gof_simfit () :
     with use_canvas ( 'test_gof_simfit1: GoF-A' ) : gof.draw ( 'A' )
     with use_canvas ( 'test_gof_simfit1: GoF-B' ) : gof.draw ( 'B' )
         
-    title = 'GoF for 1D SimFit: %s' % t_value_expr  
+    title = 'Classical GoF for 1D-SimFit: %s' % t_value_expr  
     logger.info ( '%s:\n%s' % ( title , gof.table ( title = title , prefix = '# ' ) ) )
 
     toys = GoFSimFit1DToys ( gof )
-    toys.run ( 100 if ( light or weak) else 900 , silent = False , parallel = True )
+    toys.run ( 100 if ( light or weak) else 4000 , silent = False , parallel = True )
 
-    title = 'GoF for 1D SimFit (%d toys)' % toys.nToys  
+    title = 'Classical GoF for 1D-SimFit (%d toys)' % toys.nToys  
     logger.info ( '%s:\n%s' % ( title , toys.table ( title = title , prefix = '# ' ) ) )
 
     ## 
@@ -224,7 +237,7 @@ def test_gof_simfit () :
                 toys .draw ( sample , k )
 
     # =============================================================================
-    ## Use ND GoF machinery
+    ## (2) Use other available GoF-estimators 
     # =============================================================================
 
     # =============================================================================
@@ -235,7 +248,7 @@ def test_gof_simfit () :
         # =========================================================================
     else     : # ==================================================================
         # =========================================================================
-        nToys    = 20 ## realistic values should be well in excess of 100
+        nToys    = 50 ## realistic values should be well in excess of 100
         mcFactor =  5 ## realistic values should be well in excess of 10                  
 
     gofs = [] 
@@ -269,12 +282,27 @@ def test_gof_simfit () :
     if active_test ( random_freq ) and hasCatBoost () :
         from   ostap.stats.gofnd import ADVAL_CatBoost as GOF  
         gof_configs.append (  GOF ( parallel = True ) )
+
+    # =========================================================================
+    ## PyTorch/Adam  
+    # =========================================================================
+    if False and active_test ( random_freq ) and hasPyTorch () :
+        from   ostap.stats.gofnd import ADVAL_PyTorch_Adam as GOF  
+        gof_configs.append (  GOF ( parallel = True ) )
+        
+    # =========================================================================
+    ## PyTorch/L-bfgs
+    # =========================================================================
+    if False and active_test ( random_freq ) and hasPyTorch () :
+        from   ostap.stats.gofnd import ADVAL_PyTorch_LBFGS as GOF  
+        gof_configs.append (  GOF ( parallel = True ) )
         
     gofs = [ GoFSimFitType ( GOF        = gof       ,
                              pdf        = model_sim ,
                              dataset    = dataset   ,
                              parameters = r         ) for gof in gof_configs ]
-    
+
+
     # ========================================================================
     ## use different methods
     # =======================================================================
@@ -288,21 +316,18 @@ def test_gof_simfit () :
                               nToys       = nToys      , 
                               silent      = False      , 
                               parallel    = True       ) )
-
+    
     # ========================================================================
     for gof in gofs : 
         
-        gof_type = typename ( gof )
-        
+        gof_type = typename ( gof )        
         with timing ( 'Processing %s' % gof_type , logger = logger ) :            
             gof.run ( nToys = nToys , silent = False )
             title = gof.title 
-            logger.info ( '%s:\n%s' % ( title , gof.report ( prefix = '# ' ) ) )             
-            ## for sample  in gof.gofs :
-            ##     with use_canvas ( 'test_gof_simfit1: GoF-%s %s' % ( gof_type , sample ) ) :
-            ##        gof.draw ( sample  )
-
-    
+            logger.info ( '%s:\n%s' % ( title , gof.report ( prefix = '# ' ) ) )
+            
+            used_gofs.append ( gof )
+            
 # =============================================================================
 ## check that everything is serializable
 # =============================================================================
@@ -325,6 +350,8 @@ def test_db() :
         db [ 'models'  ] = models
         for r in results : db [ 'result' + r.name ] = r 
         db [ 'results' ] = results
+        ## 
+        db [ 'used-gofs' ] = tuple ( used_gofs ) 
         db.ls()
 
 # =============================================================================
@@ -334,7 +361,7 @@ if '__main__' == __name__ :
         test_gof_simfit ()
         
     ## check finally that everything is serializeable:
-    ## with timing ('Save to DB:'     , logger ) : test_db ()          
+    with timing ('Save to DB:'     , logger ) : test_db ()          
     
 # =============================================================================
 ##                                                                      The END 

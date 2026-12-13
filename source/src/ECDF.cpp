@@ -520,7 +520,7 @@ double Ostap::Math::ECDF::high_edge () const
     Ostap::Math::high_edge ( xmax () ) ;
 }
 // =============================================================================
-// Get  empiricl characteristic function 
+// Get  empirical characteristic function 
 // ============================================================================
 std::complex<double> Ostap::Math::ECDF::ecf 
 ( const double t ) const
@@ -528,7 +528,7 @@ std::complex<double> Ostap::Math::ECDF::ecf
   const auto& s = data () ;
   if ( s.empty () ) { return { 0.0, 0.0 } ; }
 
-  const double n = static_cast<double> ( s.size () ) ;
+  const double n  = static_cast<double> ( s.size () ) ;
   const double mu = this -> mean () ; 
 
   double cos_sum = 0.0 ;

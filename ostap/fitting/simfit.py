@@ -21,7 +21,7 @@ __all__     = (
     'combined_hdata' , ## prepare combined binned dataset for the simultaneous fit
     )
 # =============================================================================
-from   ostap.core.meta_info     import root_info 
+from   ostap.core.meta_info     import root_info
 from   ostap.core.core          import std , Ostap , dsID
 from   ostap.utils.core         import typename
 from   ostap.utils.utils        import chunked 
@@ -36,8 +36,7 @@ import ostap.fitting.roocmdarg
 import ROOT, math,  random , warnings 
 # =============================================================================
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.simfit' )
-else                       : logger = getLogger ( __name__               )
+logger = getLogger ( 'ostap.fitting.simfit' )
 # =============================================================================
 generic_pdfs = Generic3D_pdf, Generic2D_pdf, Generic1D_pdf
 pdf_types    = ROOT.RooAbsPdf, APDF1 
@@ -927,14 +926,26 @@ class SimFit (VarMaker,ConfigReducer) :
         >>> data   = model.generate ( { 'A' : 100 , 'B' : 200 } , varset , sample = False )
         >>> data   = model.generate ( { 'A' : 100 , 'B' : 200 } , varset , sample = True  )
         """
-        from   ostap.core.ostap_types   import dictlike_types
+        from   ostap.core.ostap_types  import dictlike_types, num_types 
         
         labels = self.sample.labels()
+
+        if isinstance ( varset , ROOT.RooAbsData ) : varset = varset.varset()
         
-        assert isinstance ( nEvents , dictlike_types ) and \
-               len ( labels ) == len ( nEvents )       and \
-               all ( k in labels for k in nEvents )      , \
-               'Invalid type/length of nEvents!'
+        if not varset :
+            varset = ROOT.RooArgSet () 
+            for lab in self.categories :
+                pdf = self.categories [ lab ]
+                for v in pdf.vars :
+                    if not v in varset : varset.add ( v )
+
+        if isinstance ( nEvents , dictlike_types ) and \
+           len ( labels ) == len ( nEvents )       and \
+           all ( k in labels for k in nEvents )        : pass
+        
+        else :
+
+            raise TypeError ( 'Invaild type for `nEvents`: %s' % nEvents )
         
         vars   = ROOT.RooArgSet()
         data   = {}
@@ -942,13 +953,6 @@ class SimFit (VarMaker,ConfigReducer) :
         weight = None
         wvar   = None
 
-        if not varset :
-            varset = ROOT.RooArgSet () 
-            for lab in self.categories :
-                pdf = self.categories [ lab ]
-                for v in pdf.vars :
-                    if not v in varset : varset.add ( v )
-                    
         ## generate all categories separately:        
         for label in nEvents :
 

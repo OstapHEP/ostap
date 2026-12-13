@@ -1,5 +1,9 @@
-## New features 
+# v3.8.6.36
 
+## New features
+
+  1. more polishing and extended test/example  for GoF 3 SimFit
+  
 ## Bug fixes 
 
 ## Backward incompartible

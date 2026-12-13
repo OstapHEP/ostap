@@ -117,6 +117,7 @@ class GoF(AGoF,Config) :
     def __init__ ( self               ,
                    estimator          , ## actual GoF-evaluator
                    mcFactor           ,
+                   mcMin      = 1000  , ## minimal size of MC sample 
                    sample     = False ,
                    parameters = {}    , ## PDF parameters 
                    genconf    = {}    ) : 
@@ -125,8 +126,11 @@ class GoF(AGoF,Config) :
         if not isinstance ( mcFactor   , int    ) : raise TypeError  ( "Invalid type  for `mcFactor`  : %s" % typename ( mcFactor  ) )
         if not 1 <= mcFactor                      : raise ValueError ( "Invalid value for `mcFactor`  : %d" %            mcFactor     )
         ##
+        if isinstance ( mcMin , int ) and 1 <= mcMin : self.__mcMin = mcMin
+        else                                         : self.__mcMin = None 
+        ##
         self.__estimator  = estimator 
-        self.__mcFactor   = mcFactor 
+        self.__mcFactor   = mcFactor
         self.__sample     = True if sample else False
         self.__genconf    = genconf
         self.__parameters = {}     ## PDF parameters 
@@ -142,6 +146,7 @@ class GoF(AGoF,Config) :
         conf.update ( super().config )
         conf [ 'estimator'  ] = self.estimator
         conf [ 'mcFactor'   ] = self.mcFactor 
+        conf [ 'mcMin'      ] = self.mcMin 
         conf [ 'sample'     ] = self.sample   
         conf [ 'genconf'    ] = self.genconf  
         conf [ 'parameetrs' ] = self.parameters 
@@ -161,6 +166,11 @@ class GoF(AGoF,Config) :
     def mcFactor ( self ) :
         """`mcFactor` : scale-factor for the size of MC-dataset,  O(10)"""
         return self.__mcFactor
+    
+    @property
+    def mcMin ( self ) :
+        """`mcMin` : minimal size of MC-daatset to generate """
+        return self.__mcMin
     
     @property
     def nToys ( self )  :
@@ -255,6 +265,7 @@ class GoF(AGoF,Config) :
         """
         return { 'estimator'  : self.gof      ,
                  'mcFactor'   : self.mcFactor ,
+                 'mcMin'      : self.mcMin    ,
                  'sample'     : self.sample   , 
                  'genconf'    : self.genconf  ,
                  'parameters' : self.parameters }
@@ -266,6 +277,7 @@ class GoF(AGoF,Config) :
         """
         self.__estimator  = state.pop ( 'estimator'          )
         self.__mcFactor   = state.pop ( 'mcFactor'   , 20    )
+        self.__mcMin      = state.pop ( 'mcMin'              )
         self.__sample     = state.pop ( 'sample'     , False )
         self.__genconf    = state.pop ( 'genconf'    , {}    )
         self.__parameters = state.pop ( 'parameters' , {}    )
@@ -380,14 +392,39 @@ class GoF(AGoF,Config) :
     def generate ( self , pdf , data ) :
         """ Generate MC dataset from PDF according to data 
         """
-        if not isinstance ( pdf  , APDF1 ) : raise TypeError ( "Invalid type of `pdf`: %s"  % typename ( pdf  ) )
         
+        if isinstance ( pdf  , APDF1 ) :
+
+            ## (1) use the effective number of entries here!            
+            nEvents = data.nEff () * self.mcFactor
+            ## (2) integer? 
+            if not self.sample : nEvents = math.ceil ( nEvents )
+            ## (3) apply mc-min:
+            if isinstance ( self.mcMin , int ) and 1 < self.mcMin :
+                nEvents = max ( nEvents , self.mcMin ) 
+
+        else :
+
+            from ostap.fitting.simfit import SimFit 
+            if isinstance ( pdf , SimFit ) :
+                
+                nEvents = data.sizes ( pdf.sample )
+                nEvents.pop ( '' , None )
+                if not nEvents : raise TypeError ( "Cannot deduce category sizes from dataset" )
+                if  0 < self.mcFactor and 1 != self.mcFactor :
+                    nEvents = { c : n * self.mcFactor for c,n in nEvents.items () }
+                    
+                total       = float ( sum ( n for c,n in nEvents.items() ) ) 
+                if isinstance ( self.mcMin , int ) and 1 < self.mcMin and total < self.mcMin :
+                    nEvents = { c : n * self.mcMin / total for c,n in nEvents.items() } 
+                                            
+                else :
+                    
+                    raise TypeError ( "Invalid type of `pdf`: %s"  % typename ( pdf  ) )
+
+                
         with SETPARS ( pdf , dataset = data , set_pars = self.parameters ) :            
                     
-            ## nEvents = len ( data ) * self.mcFactor
-            ## use the effective number of entries here! 
-            nEvents = data.nEff () * self.mcFactor
-            if not self.sample : nEvents = math.ceil ( nEvents )
             ## 
             dset    = pdf.generate ( nEvents = nEvents     ,
                                      varset  = data        ,
@@ -552,11 +589,13 @@ class MIX(GoF) :
     ## create the estimator
     #  @param nToys    : (int)  number of permutations/toys 
     #  @param mcFactor : (int)  the size of mc-dataset is `mcFactor` times size of real data    
+    #  @param mcMin    : (int)  minimal size of MC-dataset 
     def __init__ ( self                 ,
                    nToys       = 1000   ,
                    parallel    = False  ,
                    n_neighbors = 10     ,
                    mcFactor    = 20     ,
+                   mcMin       = 1000   , 
                    silent      = True   , **params ) : 
         """ Create Mixed Sample Estimator
     
@@ -571,7 +610,8 @@ class MIX(GoF) :
                                                parallel    = parallel    ,
                                                n_neighbors = n_neighbors ,
                                                silent      = silent      , **params ) ,                          
-                       mcFactor = mcFactor )
+                       mcFactor = mcFactor ,
+                       mcMin    = mcMin    )
         
     # =========================================================================
     ## Symbol/tag associated with this estimator 
@@ -642,6 +682,7 @@ class PPD(GoF) :
                    sigma     = 0.10       ,
                    parallel  = False      ,
                    mcFactor  = 20         ,
+                   mcMin     = 1000       , 
                    silent    = True       , **params ) : 
         """ Create the Point-to-Point Dissimilarity estimator
         
@@ -661,7 +702,8 @@ class PPD(GoF) :
                                                sigma    = sigma    ,
                                                parallel = parallel ,
                                                silent   = True     , **params ) ,                          
-                         mcFactor = mcFactor )
+                       mcFactor = mcFactor ,
+                       mcMin    = mcMin    )
         
     # =========================================================================
     ## Symbol/tag associated with this estimator 
@@ -715,7 +757,8 @@ class DNN(GoF) :
                                                parallel  = parallel  , 
                                                silent    = silent    ,
                                                progress  = progress  ) ,
-                       mcFactor = 1      , 
+                       mcFactor = 1      ,
+                       mcMin    = None   , 
                        sample   = sample )
         
     # =========================================================================
@@ -1293,7 +1336,8 @@ class ADVAL_LightGBM(GoF) :
                    parallel   = False ,
                    silent     = True  ,
                    progress   = True  ,
-                   mcFactor   = 20    , 
+                   mcFactor   = 20    ,
+                   mcMin      = 1000  ,                   
                    ADVAL_TYPE = None  , **params ) : 
     
         """ Create the Adversarial Validation estimator 
@@ -1315,8 +1359,9 @@ class ADVAL_LightGBM(GoF) :
                                                 parallel = parallel ,
                                                 silent   = silent   ,
                                                 progress = progress , **params ) ,                       
-                       mcFactor = mcFactor )
-
+                       mcFactor = mcFactor ,
+                       mcMin    = mcMin    )
+    
     # =========================================================================
     ## Symbol/tag associated with this estimator 
     @classprop
@@ -1751,7 +1796,8 @@ class KolmogorovSmirnov(GoF) :
                    silent         = True  ,
                    progress       = True  ,
                    ESTIMATOR_TYPE = None  ,
-                   mcFactor       = 20    , **params     ) : 
+                   mcFactor       = 20    ,
+                   mcMin          = 1000  , **params     ) : 
         
         from ostap.stats.gof1dw import KolmogorovSmirnov as KS, BootstrapGoF as BS 
         if not ESTIMATOR_TYPE : ESTIMATOR_TYPE = KS        
@@ -1762,8 +1808,9 @@ class KolmogorovSmirnov(GoF) :
                                                     parallel = parallel ,
                                                     silent   = silent   ,
                                                     progress = progress , **params ) ,                       
-                       mcFactor = mcFactor )
-
+                       mcFactor = mcFactor ,
+                       mcMin    = mcMin    )
+        
     # =========================================================================
     ## Symbol/tag associated with this estimator 
     @classprop
@@ -2535,7 +2582,8 @@ class Chi2(GoF) :
                    parallel   = False ,
                    silent     = True  ,
                    progress   = True  ,
-                   mcFactor   = 20    , **params ) : 
+                   mcFactor   =   20  , 
+                   mcMin      = 10000 , **params ) : 
     
         """ Create the Chi2 estimator 
 
@@ -2548,6 +2596,7 @@ class Chi2(GoF) :
         from ostap.stats.gofchi2 import Chi2 as GOF
         GoF.__init__ ( self      ,
                        mcFactor  = mcFactor , 
+                       mcMin     = mcMin    , 
                        estimator = GOF ( nToys    = nToys    ,
                                          binning  = binning  ,
                                          parallel = parallel ,

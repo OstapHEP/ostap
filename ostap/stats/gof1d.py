@@ -1227,7 +1227,12 @@ class GoF_1D(AGoF) :
 
         mm = method_1D ( what ) 
         if not mm in GoF_methods : raise TypeError ( "GoF_1D: Invalid `what`: %s/%s"% ( what , typename ( what ) ) )
-            
+
+        symbol, method = Labels.get ( mm , ( symbol_name ( mm ) , method_name ( mm ) ) )
+        
+        self.__symbol     = symbol 
+        self.__method     = method 
+        
         self.__what       = what.upper()     
         self.__gof        = None 
         self.__gof_toys   = None
@@ -1237,11 +1242,11 @@ class GoF_1D(AGoF) :
 
     # =========================================================================
     ## Symbol/tag associated with this estimator 
-    @classprop
+    @property
     def symbol ( self ) :
         """`symbol`: Symbol/tag associated with this estimator
         """
-        return '1D'
+        return self.__symbol
                 
     # =========================================================================
     ## Actual method implemented by the estimator 
@@ -1249,18 +1254,21 @@ class GoF_1D(AGoF) :
     def method ( self ) :
         """`method`: Actual method implemented by the estimator
         """
-        return self.what 
+        return self.__method 
         
+    # =========================================================================
     @property
     def what  ( self ) : 
         """`what`: the actual GoF method"""
         return self.__what
     
+    # =========================================================================
     @property
     def kwargs ( self ) : 
         """`kwargs` : arguments for `GoF1DToys.run`"""
         return self.__kwargs 
 
+    # =========================================================================
     ## allow parallel run for toys?"""
     @property
     def parallel ( self ) :

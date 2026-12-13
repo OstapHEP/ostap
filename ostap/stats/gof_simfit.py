@@ -73,10 +73,12 @@ class GoFSimFitBase(object) :
                    dataset            ,
                    parameters  = None ) :
         
-        assert isinstance ( pdf     , SimFit          ) , 'Invalid type of `pdf`:%s'     % typename ( pdf     )
-        assert isinstance ( dataset , ROOT.RooDataSet ) , 'Invalid type of `dataset`:%s' % typename ( dataset )
 
-        assert pdf.sample in dataset , "Sample category `%s` not in dataset!" % pdf.sample.name 
+        if not isinstance ( dataset , ROOT.RooDataSet ) : raise TypeError ( 'Invalid type of `dataset`:%s' % typename ( dataset ) )
+        if dataset.isWeighted ()                        : raise TypeError ( "Weighted datatsets are NOT supprted!")
+
+        if not isinstance ( pdf     , SimFit          ) : raise TypeError ( 'Invalid type of `pdf`:%s'     % typename ( pdf     ) ) 
+        if not pdf.sample in dataset : raise TypeError ( "Sample category `%s` not in dataset!" % pdf.sample.name )
 
         self.__pdf        = pdf
         self.__parameters = parameters if parameters else pdf.parameters ( dataset )
@@ -136,17 +138,16 @@ class GoFSimFitBase(object) :
         self.__parameters  = state.pop ( 'parameters' , {} ) 
         self.__gofs        = state.pop ( 'gofs'       , {} )
         self.__N           = state.pop ( 'N'          , {} )
-        ## 
         if self.parameters : self.pdf.load_params ( self.parameters , silent = True )
         
 # =============================================================================
 ## @class GoFSimFit1D 
 #  Goodness-of-fit for simultaneous 1D-fits
-#  - All components of the simultaneous fit must be 1D-components 
+#  - All components of the simultaneous fit must be 1D-NON-WEIGHTED-components 
 #  - GoF is estimated for each 1D-component
 class GoFSimFit1D(GoFSimFitBase) :
     """ Goodness-of-fit for Simultaneous 1D-fits
-    - All components of the Simultaneous fit must be 1D-components!
+    - All components of the Simultaneous fit must be 1D-NON_WEIGHTED-components!
     - GoF is estimated for each 1D-component
     """
     def __init__ ( self               ,
@@ -160,10 +161,14 @@ class GoFSimFit1D(GoFSimFitBase) :
                                  dataset    = dataset    ,
                                  parameters = parameters )
 
+
+
         name = self.sample.name
         for key , cmp  in self.pdf.categories.items ()  :
             
-            assert isinstance ( cmp , PDF1 ) , "Component `%s` is not PDF1` %s" % ( key , typename ( cmp ) )
+            if not isinstance ( cmp , PDF1 ) :
+                raise TypeError ( "Component `%s` is not PDF1` %s" % ( key , typename ( cmp ) ) )
+            
             obs      = cmp.pdf.getObservables ( dataset )
             category = '%s==%s::%s' % ( name , name , key )
              
@@ -174,19 +179,22 @@ class GoFSimFit1D(GoFSimFitBase) :
             self.gofs [ key ] = gof 
             self.N    [ key ] = len ( ds ) 
             
+# =============================================================================
     ## serialize the object 
     def __getstate__ ( self ) :
         """ Serialize the object 
         """
-        ## (1) serialize the base 
-        return GoFSimFitBase.__getstate__ ( self )
+        ## (1) serialize the base
+        state = super().__getstate__ () 
+        return state 
     
+    # =========================================================================
     ## De-serialize the object 
     def __setstate__ ( self , state ) :
         """ De-serialize the object """        
-        ## (1) de-serialize the base 
-        return GoFSimFitBase.__setstate__ ( self , state )
-
+        ## (1) de-serialize the base
+        return super().__setstate__ ( state )
+    
     # =========================================================================
     ## all estimators together
     @property 
@@ -320,7 +328,6 @@ class GoFSimFit1D(GoFSimFitBase) :
         gof = self.gofs.get ( sample , None )
         if gof is None : raise KeyError ( "Invalid sample `%s`" % sample )
         return gof.draw ( option , **kwargs )
-
     
 # =============================================================================
 ## @class GoFSimFitToys
@@ -328,8 +335,6 @@ class GoFSimFit1D(GoFSimFitBase) :
 class GoFSimFit1DToys(GoFSimFit1D) :
     """ Check Goodness-of-Fit with toys (SimFit case)
     """
-    ## result of GoF-toys 
-    Result = namedtuple ( 'Result' , 'statistics counter pvalue nsigma' )
     # =========================================================================
     ## Initialize GoF1D toys object :
     #  @code
@@ -544,7 +549,7 @@ class GoFSimFit1DToys(GoFSimFit1D) :
     ## Total/global counters
     @property 
     def total ( self ) :
-        """`total` : total/global counters
+        """`total` : total/global counter(s)
         """
         return self.__total
     
@@ -716,7 +721,7 @@ class GoFSimFit1DToys(GoFSimFit1D) :
                                         n_sigma = n_sigma )
             
             row = self.row ( rr , width = width , precision = precision )
-            row = ( symbol , method , '%s %s' % ( symbol_COMBINE , method_COMBINE ) ) + ("",) * 6 + row
+            row = ( symbol , method , '%s %s' % ( symbol_COMBINE , method_COMBINE ) ) + row
             
             rows.append ( row ) 
 
@@ -740,10 +745,10 @@ class GoFSimFit1DToys(GoFSimFit1D) :
                                               n_sigma = n_sigma )
                 
                 row = self.row ( rr , width = width , precision = precision )
-                row = ( symbol , method , '%s %s' % ( rr.symbol , rr.method ) ) + ("",) * 6 +  row
+                row = ( symbol , method , '%s %s' % ( rr.symbol , rr.method ) ) +  row
                 rows.append ( row )
         
-        rows  = [ header ] + sorted ( rows )
+        rows  = [ header ] + sorted ( rows ) 
         rows  = T.remove_empty_columns ( rows ) 
         return T.table ( rows , title = title , prefix = prefix , alignment = 'lllccccccccc' , style = style )
         
@@ -873,10 +878,15 @@ class GoFSimFit1DToys(GoFSimFit1D) :
 #  Goodness-of-fit for simultaneous fits
 #  - It is a bit more  general and (a bit less efficient)  GoF estimator for 
 #    simultaneous fits
+#  - fit components may be N-dimensional
+#  - fit components may be weightedc
+#  - one can choose GoF estimator for each fit-component 
 class GoFSimFit(GoFSimFitBase) :
     """ Generic Goodness-of-fit for simultaneous fits
-    - It is a bit more generic and (a bit less CPU efficient) GoF estimator for 
-    simultaneous fits
+    - It is a bit more generic and (a bit less CPU efficient) GoF estimator for simultaneous fits
+    - Fit components may be N-dimensional
+    - Fit components may be weighted     
+    - One can choose GoF estimator for each fit-component 
     """
     def __init__ ( self               ,
                    pdf                ,
@@ -891,14 +901,11 @@ class GoFSimFit(GoFSimFitBase) :
                                  dataset    = dataset    ,
                                  parameters = parameters )
 
-        assert isinstance ( estimators , dictlike_types ) , \
-            "Invalid type for `estimators`: %s" % ( typename ( estimators ) ) 
-        assert estimators and all ( k in self.sample for k in estimators ) , \
-            "Invalid keys in `estimators`: %s"  % ( ',%s' % ( k for k in estimators ) ) 
-        assert all ( l in estimators for l in self.sample.labels() ) , \
-            "Missing keys in `estimators`: %s"  % ( ',%s' % ( k for k in estimators ) ) 
-        
-        ## self.__dataset  = dataset
+        if not isinstance ( estimators , dictlike_types ) : raise TypeError ( "Invalid type for `estimators`: %s" % ( typename ( estimators ) ) )
+        if not estimators or not all ( k in self.sample for k in estimators )  :
+            raise TypeError ( "Invalid keys in `estimators`: %s"  % ( ',%s' % ( k for k in estimators ) ) )
+        if not all ( l in estimators for l in self.sample.labels() ) :
+            raise TypeError ( "Missing keys in `estimators`: %s"  % ( ',%s' % ( k for k in estimators ) ) )
         
         self.__tvalues       = {} 
         self.__counters      = defaultdict(SE) 
@@ -931,12 +938,13 @@ class GoFSimFit(GoFSimFitBase) :
         ## run toys if requested
         if runconfig : self.run ( **runconfig )
 
+    # =========================================================================
     ## serialize the object 
     def __getstate__ ( self ) :
         """ Serialize the object 
         """
         ## (1) serialize the base 
-        state = GoFSimFitBase.__getstate__ ( self )
+        state = super().__getstate__ ()
         # 
         state [ 'tvalues'       ] = self.__tvalues 
         state [ 'counters'      ] = self.__counters
@@ -948,11 +956,12 @@ class GoFSimFit(GoFSimFitBase) :
         # 
         return state 
     
+    # =========================================================================
     ## De-serialize the object 
     def __setstate__ ( self , state ) :
         """ De-serialize the object """        
         ## (1) de-serialize the base 
-        GoFSimFitBase.__setstate__ ( self , state )
+        super().__setstate__ ( state )
         # 
         self.__tvalues       = state.pop ( 'tvalues'       , {}    )
         self.__counters      = state.pop ( 'counters'              )
@@ -1095,12 +1104,12 @@ class GoFSimFit(GoFSimFitBase) :
 
         from ostap.utils.progress_bar import progress_bar
 
-        ## createECDF 
+        ## create ECDF 
         for sample in self.pdf.categories :
             if not sample in self.__ecdfs : self.__ecdfs [ sample ] = ECDF ( True ) 
 
         for t in progress_bar ( nToys , silent = not progress , description = 'Toys:' ) : 
-              
+
             name = self.sample.name
             new_dataset = self.pdf.generate ( self.N , sample = True )
 
@@ -1158,10 +1167,10 @@ class GoFSimFit(GoFSimFitBase) :
         """ Helper method to create the informative title for the summary table
         """
         the_types = defaultdict(list)
-        for k , g in self.gofs.items() : the_types [ typename ( g ) ].append ( k )            
+        for k , g in self.gofs.items() : the_types [ g.method ].append ( k )            
         name  = ';'.join ( '[%s]:%s' % ( ','.join ( k ) , t ) for t, k in the_types.items () )
-        name  = 'GoFSimFit(%s)' % name            
-        title = '%s summary' % name 
+        name  = '%s(%s)'     % ( typename ( self ) , name ) 
+        title = '%s report' % name 
         if self.nToys : title  = '%s for #%d toys' % ( title , self.nToys )
         if self.time  :
             if S.clock : title  = '%s %s %.1fs' % ( title , S.clock , self.time )
@@ -1183,65 +1192,28 @@ class GoFSimFit(GoFSimFitBase) :
 
         if not title : title = self.title
 
-        ## no toys, no p-values, ...
-        if not self.__ecdfs or not self.__counters : 
-            rows = [ ('Category' , ) + t_header ] 
-            for  key, tv in self.tvalues().items() :
-                tt , expo = pretty_float ( tv , precision = precision , width = width ) 
-                row = key, tt , format_pow10 ( expo ) if expo else ''
-                rows.append ( row )
-            rows  = T.remove_empty_columns ( rows )
-            return T.table  ( rows , title  = title , prefix = prefix , alignment = 'lcc' )
-
-        rows    = []
-        pvalues = [] 
-        for key, tv in self.tvalues().items()  :
+        rows     = []
+        p_values = []
+        
+        for key, t_value in self.tvalues().items()  :
             
-            cnt  = self.counters.get ( key , None )
-            ecdf = self.__ecdfs .get ( key , None  ) 
-      
-            if ecdf is None or cnt is None : continue 
-          
-            pvalue = ecdf.estimate ( tv )
-            pv     = clip_pvalue   ( pvalue , 0.5 )
-            nsigma = significance  ( pv ) ## convert  it to significace
-  
-            pvalues.append ( pvalue )
-  
-            mean       = cnt.mean ()
-            rms        = cnt.rms    () 
-            vmin, vmax = cnt.minmax () 
-
-            mxv = max ( abs ( tv   ) , abs ( mean.value() ) ,
-                        abs ( vmin ) , abs ( vmax         ) )
-            mxe = max ( rms , mean.error() )
-
-            fmt, fmtv , fmte , expo = fmt_pretty_ve ( VE ( mxv , mxe * mxe )  ,
-                                                      width       = width     ,
-                                                      precision   = precision ,
-                                                      parentheses = False     )
+            t_counter = self.counters.get ( key , None  )
+            t_ecdf    = self.__ecdfs .get ( key , None  )
             
-            if expo : scale = 10 ** expo
-            else    : scale = 1 
-             
-            smean = mean / scale 
-    
-            pvalue = format_pvalue ( pvalue ) 
-            nsigma = format_nsigma ( nsigma )
+            p_value   = None if t_ecdf is None or t_ecdf.empty() else t_ecdf.estimate ( t_value )
+            p_values.append ( p_value )
             
-            row = ( key ,
-                    fmtv % ( tv    / scale )  , 
-                    fmt  % ( smean . value () , smean . error () ) ,
-                    fmte % ( rms   / scale )  , 
-                    fmtv % ( vmin  / scale )  , 
-                    fmtv % ( vmax  / scale )  ,
-                    ( '[%s]' % format_pow10 ( expo ) ) if expo else '' , 
-                    pvalue , 
-                    nsigma )  
+            _ , row   = format_row ( tvalue    = t_value   ,
+                                     pvalue    = p_value   ,
+                                     tecdf     = t_ecdf    ,
+                                     tcounter  = t_counter ,
+                                     width     = width     ,
+                                     precision = precision )
+            
+            row = ( S.bold ( key ) , )  + row 
 
             rows.append ( row )
           
-
         rows    = sorted ( rows )
 
         ## global statistics
@@ -1249,48 +1221,49 @@ class GoFSimFit(GoFSimFitBase) :
         pv      = clip_pvalue  ( pvalue , 0.5 )        
         nsigma  = significance ( pv ) ## convert  it to significance   
         
-        pvalue  = format_pvalue ( pvalue ) 
-        nsigma  = format_nsigma ( nsigma )
-                 
-        row     = markup ( '**Combined**' )  , '' , '' , '' , '', '' , ''  , pvalue , nsigma
-        ## 
+        _ , row   = format_row ( pvalue    = p_value   ,
+                                 width     = width     ,
+                                 precision = precision )
+        row = ( '%s %s ' % ( symbol_COMBINE , method_COMBINE ) , )  + row
         rows.append ( row )
         
-        if pvalues and len ( pvalues ) + 1 == len ( rows ) :
-                
-            clipped  = [ clip_pvalue ( p , 0.5 ) for p in pvalues ]            
+        p_values = tuple ( p_values ) 
+        if p_values  :
+            
             for method in combine_methods :
                 
-                combined = combine_pvalues ( clipped , method = method )
+                combined = combine_pvalues ( p_values , method = method )
                 
-                pvalue   = combined 
+                p_value  = combined 
                 pv       = clip_pvalue ( pvalue , 0.5 )
-                nsigma  = significance ( pv ) ## convert  it to significance            
+                nsigma   = significance ( pv ) ## convert  it to significance            
                 
-                pvalue  = format_pvalue ( pvalue ) 
-                nsigma  = format_nsigma ( nsigma )
+                mname    = method_name ( method.title () )
+                _ , row  = format_row ( pvalue    = p_value   ,
+                                        nsigma    = nsigma    , 
+                                        width     = width     ,
+                                        precision = precision )
                 
-                mm      = method.lower().replace(' ','').replace ( '_' , ' ' ).title().replace ( ' ' , '-' )
-                mm      = markup ( "**%s**" % mm ) 
-                row     = mm  , '' , '' , '' , '', '' , ''  , pvalue , nsigma 
+                row  = ( '%s %s ' % ( symbol_COMBINE , mname ) , )  + row                
                 rows.append ( row )
 
         
-        header = ( 'Category' , ) + full_header 
+        header = ( 'Category/Combination' , ) + full_header 
         rows   = [ header ] + rows
         rows   = T.remove_empty_columns ( rows ) 
-        title = title if title else 'SimFit-GoF statistics #%d' % self.nToys
-        return T.table ( rows , title = title , prefix = prefix )     
+        title = title if title else 'Goodness-of-(Sim)Fit report for #%d toys' % self.nToys
+        return T.table ( rows , title = title , prefix = prefix , alignment = 'lccccccccccccccc')     
 
     __str__  = table 
     __repr__ = table
     report   = table 
-    # =========================================================================
 
 # ==============================================================================
 ## Another helper class for Goodness-of-(Sim)Fit estimator
+#  - use the same GoF for all fit categories 
 class GoFSimFitType(GoFSimFit) :
     """ Another helper class for Goodness-of-(Sim)Fit estimator
+    - use the same GoF for all fit categories 
     """
     def __init__ ( self              ,
                    GOF               , 

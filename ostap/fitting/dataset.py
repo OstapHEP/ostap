@@ -1632,7 +1632,6 @@ ROOT.RooAbsData . varset        = lambda s : s.get()
 ROOT.RooAbsData . __len__       = lambda s : s.numEntries()
 ROOT.RooAbsData . __nonzero__   = lambda s : 0 != len ( s )
 
-
 ROOT.RooAbsData .vars       = property ( lambda s : s.get() ,  None , None , """Variables (as ROOT.RooArgSet)""" ) 
 ROOT.RooAbsData .variables  = property ( lambda s : s.get() ,  None , None , """Variables (as ROOT.RooArgSet)""" ) 
 ROOT.RooAbsData .content    = property ( lambda s : s.get() ,  None , None , """Variables (as ROOT.RooArgSet)""" ) 
@@ -1658,8 +1657,6 @@ ROOT.RooDataSet . __truediv__   = ROOT.RooDataSet . __div__
 ROOT.RooDataSet . sample        = _rad_sample_
 ROOT.RooDataSet . choice        = _rad_choice_
 ROOT.RooDataSet . shuffle       = _rad_shuffle_
-
-
 
 ROOT.RooDataSet . __sub__       = _rds_sub_
 ROOT.RooDataSet . jackknife     = _rds_jackknife_
@@ -3922,6 +3919,46 @@ _new_methods_ += [
     ROOT.RooDataSet .dump       , 
     ROOT.RooDataHist.dump_table , 
     ROOT.RooDataHist.dump       , 
+]
+
+# ============================================================================
+## get a size of dataset for different categories
+#  @code
+#  dataset  = ...
+#  category = ...
+#  sizes    = ds.sizes ( category ) 
+#  @endcode 
+def ds_sizes ( dataset , category ) :
+    """ get a size of dataset for different categories
+    >>> dataset  = ...
+    >>> category = ...
+    >>> sizes    = ds.sizes ( category ) 
+    """
+    result = { '' : len ( dataset ) }
+    if   isinstance ( category , string_types        ) :
+        if not category in dataset                            : return result 
+        varset   = dataset.varset()
+        variable = getattr ( varser ,  category , None )
+        if variable is None                                   : return result 
+        if not isinstance  ( variable , ROOT.RooAbsCategory ) : return result 
+        category = variable
+
+    if not isinstance ( category , ROOT.RooAbsCategory )      : return result 
+    if not category in dataset                                : return result 
+
+    catname = category.name 
+    for label, index in category :
+        sample_cut = "%s==%s::%s"  % ( catname , catname , label  )
+        n = dataset.num_entries ( sample_cut )
+        l = str ( label ) 
+        result [ l ] = int ( n )
+
+    return result 
+        
+ROOT.RooDataSet.sizes = ds_sizes
+
+_new_methods_ += [
+    ROOT.RooDataSet.sizes 
 ]
 
 # ============================================================================
