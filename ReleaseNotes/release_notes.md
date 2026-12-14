@@ -1,3 +1,13 @@
+# v3.8.6.38
+
+## New features
+
+  1. further extention for `test_stats_gof_simfit`
+  
+## Bug fixes 
+
+## Backward incompartible
+
 # v3.8.6.36
 
 ## New features
@@ -7,7 +17,6 @@
 ## Bug fixes 
 
 ## Backward incompartible
-
 
 # v3.8.6.34
 

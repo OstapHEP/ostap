@@ -2,12 +2,12 @@
 # -*- coding: utf-8 -*-
 # =============================================================================
 ## @file ostap/stats/gof1dw.py
-#  Set of utulities for classical Two-Samples & Godness-of-Fit tests 
+#  Set of utulities for classical Two-Samples & Goodness-of-Fit tests 
 #  for 1D-weighted case 
 #  @author Vanya BELYAEV Ivan.Belyaev@cern.ch
 #  @date   2024-09-16
 # =============================================================================
-""" Set of utulities for classical Two-Samples & Godness-of-Fit tests for 1D-weighted case 
+""" Set of utulities for classical Two-Samples & Goodness-of-Fit tests for 1D-weighted case 
 """
 # =============================================================================
 __version__ = "$Revision$"
@@ -134,7 +134,7 @@ class ClassicalGoF (GoFnp) :
         return True 
        
     # =========================================================================
-    ## Calculate T-value for Goodness-of-Fit
+    ## Calculate t-value for Goodness-of-Fit
     #  @code
     #  data1   = ...
     #  data2   = ...
@@ -719,7 +719,7 @@ class EppsSingleton(ClassicalGoF) :
         return self.__frequencies
     
     # =========================================================================
-    ## Calculate T-value for Goodness-of-Fit
+    ## Calculate t-value for Goodness-of-Fit
     #  @code
     #  data1   = ...
     #  data2   = ...
@@ -733,7 +733,7 @@ class EppsSingleton(ClassicalGoF) :
                  weight1   = None  ,
                  weight2   = None  ,
                  normalize = False ) :
-            """ Calculate T-value for Goodness-of-Fit
+            """ Calculate t-value for Goodness-of-Fit
             >>> data1   = ...
             >>> data2   = ...
             >>> weight1 = ...

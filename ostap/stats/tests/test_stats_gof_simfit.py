@@ -327,6 +327,30 @@ def test_gof_simfit () :
             logger.info ( '%s:\n%s' % ( title , gof.report ( prefix = '# ' ) ) )
             
             used_gofs.append ( gof )
+
+    # =============================================================================
+    ## More classical GoF-estimators:
+    # =============================================================================
+    import ostap.stats.gof1dw        as     G1Dw
+    gofs_1dw = [ GnD.GoF ( getattr ( G1Dw , g ) () , mcFactor = 50 ) for g in G1Dw.__all__ ] 
+    
+    gofs    += gofs_1dw
+
+    import ostap.stats.gof1dw        as     G1Dw
+    for gof_type in [ getattr ( G1Dw , g ) for g in G1Dw.__all__ ] :
+
+        gof = GnD.GoF ( gof_type () , mcFactor = 50 )
+        
+        with timing   ( 'Processing GoF/2ST: %s %s ' %  ( gof.symbol , gof.method )  , logger = logger ) :
+            toys = GoFSimFitType ( GOF        = gof       ,
+                                   pdf        = model_sim ,
+                                   dataset    = dataset   ,
+                                   parameters = r         )
+            
+            toys.run ( nToys = nToys , silent = False )
+            title = toys.title 
+            logger.info ( '%s:\n%s' % ( title , toys.report ( prefix = '# ' ) ) )            
+            
             
 # =============================================================================
 ## check that everything is serializable
