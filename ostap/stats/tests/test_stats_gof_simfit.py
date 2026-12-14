@@ -335,7 +335,7 @@ def test_gof_simfit () :
     
     for gof in gofs_1dw : 
 
-        if not active_test ( random_freq ) : contiue 
+        if not active_test ( random_freq ) : continue 
 
         with timing   ( 'Processing GoF/2ST: %s %s ' %  ( gof.symbol , gof.method )  , logger = logger ) :
             toys = GoFSimFitType ( GOF        = gof       ,

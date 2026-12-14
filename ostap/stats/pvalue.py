@@ -1065,7 +1065,7 @@ class TOYS (TOYS_BASE) :
         ## 
         me       = math.floor ( memory_enough() ) + 1 
         njobs    = 5 * numcpu () + 1 
-        the_list = [ ( n , i )  for n in enuemrate ( splitter ( N , njobs ) , start = 1 ) ] 
+        the_list = [ ( n , i )  for n in enumerate ( splitter ( N , njobs ) , start = 1 ) ] 
         njobs    = len ( the_list ) 
 
         if not silent :
