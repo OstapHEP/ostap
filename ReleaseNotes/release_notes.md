@@ -1,7 +1,6 @@
 ## New features
 
-  1. slight improvemets in treatment fo random numbers
-  
+  1. slight improvements in the treatment of random numbers
   
 ## Bug fixes 
 
