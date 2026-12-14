@@ -93,7 +93,7 @@ class  TheBaseTask (Task) :
         """ Initialize the remote task, properly treating the random numbers  
         """
         import ROOT
-        from ostap.parallel.utils import random_root 
+        from ostap.utils.random_seed import random_root 
         random_root ( seed = None , jobid = jobid )
         ## 
         if main_process () : return 

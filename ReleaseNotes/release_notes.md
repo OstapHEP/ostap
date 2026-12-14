@@ -1,3 +1,12 @@
+## New features
+
+  1. slight improvemets in treatment fo random numbers
+  
+  
+## Bug fixes 
+
+## Backward incompartible
+
 # v3.8.6.38
 
 ## New features

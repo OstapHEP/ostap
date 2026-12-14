@@ -42,6 +42,7 @@ from   ostap.stats.utils        import ( weight_trivial     ,
                                          method_COMBINE     )
 from   ostap.stats.counters     import EffCounter, ECDF 
 from   ostap.utils.progress_bar import progress_bar
+import ostap.utils.random_seed  as     RS 
 import ostap.logger.symbols     as     S 
 import ROOT, numpy, math, abc, gc  
 # =============================================================================
@@ -310,7 +311,7 @@ class PVALUE_BASE(abc.ABC) :
     #  result = toys.run_toys ( 1000 ) 
     #  @endcode 
     @abc.abstractmethod 
-    def run_toys ( self, N , silent = True , progress = False ) :
+    def run_toys ( self, N , jobid = None , silent = True , progress = False ) :
         """ Run N toys/permutations/bootstrappings/...
         >>> toys   = ....
         >>> result = toys.run_toys ( 1000 ) 
@@ -379,7 +380,7 @@ class PVALUE (PVALUE_BASE) :
     #  toys = ....
     #  result = toys.toys ( 1000 ) 
     #  @endcode     
-    def run ( self , N , * , parallel = True , silent = False , progress  = True ) :
+    def run ( self , N , * , jobid = None , parallel = True , silent = False , progress  = True ) :
         """ Execute toys/permutations/bootstrap in parallel using ostap' WorkManager
         >>> toys   = ....
         >>> result = toys.run ( 1000 ) 
@@ -390,7 +391,8 @@ class PVALUE (PVALUE_BASE) :
         ## SEQUENTIAL processing
         # =====================================================================
         if not parallel : 
-            return self.run_toys ( N        =  N       ,
+            return self.run_toys ( N        = N        ,
+                                   jobid    = None     , 
                                    silent   = silent   ,
                                    progress = progress )
         
@@ -404,7 +406,7 @@ class PVALUE (PVALUE_BASE) :
         ## 
         me       = math.floor ( memory_enough() ) + 1 
         njobs    = 5 * numcpu () + 1 
-        the_list = [ n for n in splitter ( N , njobs ) ] 
+        the_list = [ ( n , i ) for n in enumerate ( splitter ( N , njobs ) , start = 1 ) ] 
         njobs    = len ( the_list ) 
 
         if not silent :
@@ -488,11 +490,14 @@ class RESAMPLER(PVALUE) :
     #  toys = ....
     #  result = toys.run_toys ( 1000 ) 
     #  @endcode     
-    def run_toys ( self, N , silent = True , progress = False ) :
+    def run_toys ( self, N , jobid = None , silent = True , progress = False ) :
         """ Run N resampling/permutations/boostrappings
         >>> toys = ....
         >>> result = toys.run_toys ( 1000 )         
         """
+
+        ## use random seed 
+        random_seed = RS.random_python ( self.random_seed , jobid ) 
         
         ## efficiency counter (p-value) 
         p_counter = EffCounter ()
@@ -511,7 +516,7 @@ class RESAMPLER(PVALUE) :
                                                              weight2     = self.weight2     ,
                                                              progress    = progress         ,   
                                                              silent      = silent           ,
-                                                             random_seed = self.random_seed , 
+                                                             random_seed = random_seed      , 
                                                              description = self.description ) :
             
             ## Note: normalize = False is *REQUIRED* here (normalized earlier) 
@@ -683,7 +688,8 @@ class PVALUES(PVALUE_BASE) :
         ## SEQUENTIAL processing
         # =====================================================================
         if not parallel : 
-            return self.run_toys ( N        =  N       ,
+            return self.run_toys ( N        = N        ,
+                                   jobid    = None     , 
                                    silent   = silent   ,
                                    progress = progress )
         
@@ -697,7 +703,7 @@ class PVALUES(PVALUE_BASE) :
         ## 
         me       = math.floor ( memory_enough() ) + 1 
         njobs    = 5 * numcpu () + 1 
-        the_list = [ n for n in splitter ( N , njobs ) ] 
+        the_list = [ ( n , i ) for n in enumerate ( splitter ( N , njobs ) , start = 1 ) ] 
         njobs    = len ( the_list ) 
 
         if not silent :
@@ -766,11 +772,14 @@ class PVALUES(PVALUE_BASE) :
     #  toys               = ....
     #  results , combined = toys.run_toys ( 1000 ) 
     #  @endcode     
-    def run_toys ( self, N , silent = True , progress = False ) :
+    def run_toys ( self, N , jobid = None , silent = True , progress = False ) :
         """ Run N presampling (permutations/boostrappings)
         >>> toys               = ....
         >>> results , combined = toys.run_toys ( 1000 )         
         """
+        
+        ## use random seed 
+        random_seed = RS.random_python ( self.random_seed , jobid ) 
         
         ## global p-value
         p_counter  = EffCounter ()
@@ -788,7 +797,7 @@ class PVALUES(PVALUE_BASE) :
                                                              weight2     = self.weight2     ,
                                                              progress    = progress         ,   
                                                              silent      = silent           ,
-                                                             random_seed = self.random_seed , 
+                                                             random_seed = random_seed      , 
                                                              description = self.description ) :
 
             at_least_one = False 
@@ -1042,6 +1051,7 @@ class TOYS (TOYS_BASE) :
         if not parallel : 
             ## keep consistency
             return self.run_toys ( N        =  N       ,
+                                   jobid    = None     , 
                                    silent   = silent   ,
                                    progress = progress )
         
@@ -1055,7 +1065,7 @@ class TOYS (TOYS_BASE) :
         ## 
         me       = math.floor ( memory_enough() ) + 1 
         njobs    = 5 * numcpu () + 1 
-        the_list = [ n for n in splitter ( N , njobs ) ] 
+        the_list = [ ( n , i )  for n in enuemrate ( splitter ( N , njobs ) , start = 1 ) ] 
         njobs    = len ( the_list ) 
 
         if not silent :
@@ -1096,19 +1106,18 @@ class TOYS (TOYS_BASE) :
     #  toys = ....
     #  result = toys.run_toys ( 1000 ) 
     #  @endcode     
-    def run_toys ( self , N , silent = True , progress = False ) :
+    def run_toys ( self , N , jobid = None , silent = True , progress = False ) :
         """ Run N-toys
         >>> toys   = ....
         >>> result = toys.run_toys ( 1000 )         
         """
         
-        seed = self.random_seed
+        ## use random seed 
+        random_seed = RS.random_root ( self.random_seed , jobid ) 
 
         import ROOT
         import ostap.fitting.dataset    
-        from   ostap.parallel.utils     import random_root
         ## 
-        random_root ( None , self.random_seed )
         
         from   ostap.fitting.fithelpers import SETPARS
         
@@ -1252,7 +1261,8 @@ class NTOYS (TOYS_BASE) :
         ## SEQUENTIAL processing
         # =====================================================================
         if not parallel : 
-            return self.run_toys ( N        =  N       ,
+            return self.run_toys ( N        = N        ,
+                                   jobid    = None     ,
                                    silent   = silent   ,
                                    progress = progress )
         
@@ -1266,7 +1276,7 @@ class NTOYS (TOYS_BASE) :
         ## 
         me       = math.floor ( memory_enough() ) + 1 
         njobs    = 5 * numcpu () + 1 
-        the_list = [ n for n in splitter ( N , njobs ) ] 
+        the_list = [ ( n , i )  for  i , n in enumerate ( splitter ( N , njobs ) , start = 1 ) ] 
         njobs    = len ( the_list ) 
 
         if not silent :
@@ -1329,18 +1339,17 @@ class NTOYS (TOYS_BASE) :
     #  toys = ....
     #  result = toys.run_toys ( 1000 ) 
     #  @endcode     
-    def run_toys ( self , N , silent = True , progress = False ) :
+    def run_toys ( self , N , jobid = None , silent = True , progress = False ) :
         """ Run N-toys
         >>> toys   = ....
         >>> result = toys.run_toys ( 1000 )         
         """
         
-        seed = self.random_seed
-
+        RS.random_root ( self.random_seed , jobid ) 
+        
         import ROOT
         import ostap.fitting.dataset    
         from   ostap.parallel.utils import random_root
-        random_root ( None , self.random_seed )
         
         ## global efficiency counter (p-value) 
         p_counter = EffCounter ()

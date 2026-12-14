@@ -926,7 +926,7 @@ def _gre_setitem_ ( graph , ipoint , point )  :
     """
     ###
     if ipoint < 0 : ipoint += len ( graph )
-    ## 
+    ##
     if not 2 == len ( point ) :
         raise AttributeError("Invalid dimension of 'point' %s" % str ( point ) ) 
     ## 

@@ -293,7 +293,7 @@ def test_gof_simfit () :
     # =========================================================================
     ## PyTorch/L-bfgs
     # =========================================================================
-    if False and active_test ( random_freq ) and hasPyTorch () :
+    if active_test ( random_freq ) and hasPyTorch () :
         from   ostap.stats.gofnd import ADVAL_PyTorch_LBFGS as GOF  
         gof_configs.append (  GOF ( parallel = True ) )
         
@@ -301,7 +301,6 @@ def test_gof_simfit () :
                              pdf        = model_sim ,
                              dataset    = dataset   ,
                              parameters = r         ) for gof in gof_configs ]
-
 
     # ========================================================================
     ## use different methods
@@ -332,15 +331,12 @@ def test_gof_simfit () :
     ## More classical GoF-estimators:
     # =============================================================================
     import ostap.stats.gof1dw        as     G1Dw
-    gofs_1dw = [ GnD.GoF ( getattr ( G1Dw , g ) () , mcFactor = 50 ) for g in G1Dw.__all__ ] 
+    gofs_1dw = [ GnD.GoF ( getattr ( G1Dw , g ) () , mcFactor = 50 ) for g in G1Dw.__all__ ]
     
-    gofs    += gofs_1dw
+    for gof in gofs_1dw : 
 
-    import ostap.stats.gof1dw        as     G1Dw
-    for gof_type in [ getattr ( G1Dw , g ) for g in G1Dw.__all__ ] :
+        if not active_test ( random_freq ) : contiue 
 
-        gof = GnD.GoF ( gof_type () , mcFactor = 50 )
-        
         with timing   ( 'Processing GoF/2ST: %s %s ' %  ( gof.symbol , gof.method )  , logger = logger ) :
             toys = GoFSimFitType ( GOF        = gof       ,
                                    pdf        = model_sim ,
