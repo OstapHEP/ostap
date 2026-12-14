@@ -31,7 +31,7 @@ __all__     = (
     'random_root'        , ## Re-initialize random number generation for ROOT&RooFit     
     )
 # =============================================================================
-import random, hashlib  
+import os, random, hashlib  
 # =============================================================================
 from ostap.logger.logger import getLogger 
 logger = getLogger ( 'ostap.core.random_seed' )
