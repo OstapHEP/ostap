@@ -803,14 +803,13 @@ class TwoSamplesTest1 (TwoSamplesTestBase) :
             
             results.append ( result ) 
             self.results = tuple ( results )
-            print ( 'RUN/6-3', gof.symbol )
         
         # =====================================================================
         combined = []
         
         # =====================================================================
         ## collect all p-values from all individual
-        if 1 < len ( self.results ) : 
+        if self.results : 
             
             pvs = tuple ( [ r.p_value for r in self.results ] )
             for method in PVS.combine_methods :
@@ -934,7 +933,7 @@ class TwoSamplesTest2 (TwoSamplesTestBase) :
         combined = [ combined ]
         
         ## collect all p-values from all individual results
-        if 1 < len ( resuts ) :             
+        if results :             
             pvs = tuple ( [ r.p_value for r in results ] )            
             for method in PVS.combine_methods :            
                 pv  = PVS.combine_pvalues ( pvs , method )
