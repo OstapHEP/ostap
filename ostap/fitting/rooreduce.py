@@ -224,10 +224,9 @@ def _rfv_reduce ( rfv ) :
     name       = rfv.GetName     ()
     title      = rfv.GetTitle    ()
     
-    rform      = rfv.formula     ()    
-    expression = rform.GetTitle  () 
+    expression = rfv.expression ()
 
-    vars       = tuple ( d for d in rform.actualDependents() ) 
+    vars       = tuple ( d for d in rfv.dependents() ) 
     args       = name , title , expression
     
     return _rfv_factory , ( type ( rfv ) , args , vars ) 
@@ -682,8 +681,8 @@ if ( 6 , 34 , 3 ) < root_info :
         content = type ( pdf ) , pdf.name , pdf.title , pdf.x() , pdf.x0() 
         has_aR = pdf.hasAlphaR ()
         has_nR = pdf.hasNR     ()
-        if   has_aR and has_nR             : content +=  ( pdf.sigmaL() , pdf.sigmaR() , pdf.alphaL() , pdn.nL() , pdf.alphaR() , pdf.nR () )
-        elif pdf.sigmaL() is pdf.sigmaR () : content +=  ( pdf.sigmaL() , pdf.alphaL() , pdn.nL() , False )
+        if   has_aR and has_nR             : content +=  ( pdf.sigmaL() , pdf.sigmaR() , pdf.alphaL() , pdf.nL() , pdf.alphaR() , pdf.nR () )
+        elif pdf.sigmaL() is pdf.sigmaR () : content +=  ( pdf.sigmaL() , pdf.alphaL() , pdf.nL() , False )
         return root_store_factory , content
     
     ROOT.RooCrystalBall   . __reduce__  = _rrcb_reduce_
