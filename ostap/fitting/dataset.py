@@ -44,7 +44,7 @@ from   ostap.utils.progress_bar     import progress_bar
 from   ostap.logger.pretty          import pretty_float, pretty_row, nice_print   
 from   ostap.logger.symbols         import cabinet, weight_lifter, times, ellipsis, sum_symbol, fixed_width 
 from   ostap.logger.colorized       import allright
-from   ostap.utils.random_seed      import random_PYTHON as random_seed 
+from   ostap.utils.random_seed      import RandomSeed
 import ostap.logger.table           as     T
 import ostap.fitting.variables  
 import ostap.fitting.roocollections
@@ -1061,7 +1061,7 @@ def _rds_unique_entries_ ( dataset           ,
     minv   = criterium and choice in ( 'min' , 'minimal' , 'minimum' )
     maxv   = criterium and choice in ( 'max' , 'maximal' , 'maximum' )
 
-    with random_seed ( seed ) :
+    with RandomSeed ( seed ) :
 
         cnt    = SE ()
         unique = 0 
