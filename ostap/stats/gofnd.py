@@ -203,6 +203,12 @@ class GoF(AGoF,Config) :
         return self.gof.parallel
     
     @property
+    def symbol ( self ) :
+        """`symbol` : symbol, associated with the actual GoF-method 
+        """
+        return self.gof.symbol 
+    
+    @property
     def method ( self ) :
         """`method` : the actual GoF-method 
         """
@@ -3068,8 +3074,7 @@ class GoodnessOfFitTest2 (GoodnessOfFitTest1) :
                                      data       = data )
             
         ## use permutations to get the p-values 
-        from ostap.stats.pvalue import NTOYS as RESAMPLER
-        
+        from ostap.stats.pvalue import NTOYS as RESAMPLER   
         resampler         = RESAMPLER     ( gofs        = self.gofs        ,
                                             t_values    = tvalues          ,
                                             pdf         = pdf              ,

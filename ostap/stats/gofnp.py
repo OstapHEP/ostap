@@ -53,35 +53,44 @@ class GoFnp (AGoFnp,Config) :
     """ A base class for numpy-related family of methods to probe Goodness-of-Fit/Two-Samples-Test
     """
     def __init__ ( self               , * , 
-                   nToys     = 100    ,
-                   silent    = True   , 
-                   parallel  = True   ,
-                   progress  = True   ,
-                   normalize = True   , **params ) : 
+                   nToys       = 100  ,
+                   silent      = True , 
+                   parallel    = True ,
+                   progress    = True ,                   
+                   normalize   = True ,
+                   random_seed = None , **params ) : 
         
         if not isinstance ( nToys   , int ) : raise TypeError  ( "Invalid type  for `nToys`  : %s" % typename ( nToys   ) )
         if not 0 <= nToys                   : raise ValueError ( "Invalid value for `nToys`  : %d" %            nToys     )
         
-        self.__nToys    = nToys
+        self.__nToys       = nToys
         ## 
-        self.__parallel  = True if parallel  else False
-        self.__progress  = True if progress  else False
-        self.__normalize = True if normalize else False 
+        self.__parallel    = True if parallel  else False
+        self.__progress    = True if progress  else False
+        self.__normalize   = True if normalize else False 
         ##
         ## Empirical CDF for t-value distribution from permutations/toys"""
         ## 
-        self.__t_ecdf    = None ## Empirical complementary CDF for t-values 
-        self.__p_counter = None ## p-value (efficiency) counter 
-        self.__t_counter = None ## t-values statistic counter 
-        self.__t_value   = None ## observed t-value 
-        self.__p_value   = None ## p-value 
-        ## 
+        self.__t_ecdf      = None ## Empirical complementary CDF for t-values 
+        self.__p_counter   = None ## p-value (efficiency) counter 
+        self.__t_counter   = None ## t-values statistic counter 
+        self.__t_value     = None ## observed t-value 
+        self.__p_value     = None ## p-value 
+        ##
+
+        if self.__parallel and isinstance ( random_seed ,int ) :
+            logger.warning ( "GoF: Re-set random seed to None for parallel proceessing!" )
+            random_seed = None
+            
+        self.__random_seed = random_seed
+        
         if self.__parallel :
             mratio = memory_enough ()  
             if mratio <= 1 :
                 logger.warning ( 'Available/used memory ratio: %.1f; switch-off parallel processing' % mratio )                
                 ## self.__parallel = False
 
+        
         ## initialize the base
         Config.__init__ ( self , silent = silent , **params ) 
                 
@@ -99,6 +108,7 @@ class GoFnp (AGoFnp,Config) :
         conf = {} 
         conf.update ( super().config  )        
         conf [ 'nToys'                      ] = self.nToys
+        conf [ 'random_seed'                ] = self.random_seed         
         conf [ 'progress'                   ] = self.progress
         conf [ 'parallel'                   ] = self.parallel
         conf [ 'normalize'                  ] = self.normalize
@@ -114,14 +124,20 @@ class GoFnp (AGoFnp,Config) :
     def nToys ( self ) :
         """`nToys` : number of permutations/toys used for permutation/toys test"""
         return self.__nToys
-
+ 
+    # =========================================================================
+    @property
+    def random_seed ( self ) :
+        """`random_seed` : random seed to be used for pseudoexperimens"""
+        return self.__random_seed
+    
     # =========================================================================
     @property
     def parallel ( self ) :
         """`parallel` : parallel processing where/when/if possible?"""
         return self.__parallel
     
-    # ========================================================================
+   # ========================================================================
     @property
     def progress ( self ) :
         """`progress` : show progress bar?"""
@@ -230,12 +246,13 @@ class GoFnp (AGoFnp,Config) :
         ## use permutations to get the p-value
         from ostap.stats.pvalue import PERMUTATOR as RESAMPLER 
         ## from ostap.stats.pvalue import BOOTSTRAPPER as RESAMPLER 
-        resampler = RESAMPLER ( gof     = self         ,
-                                t_value = t_value      , 
-                                data1   = uds1         ,
-                                data2   = uds2         ,
-                                weight1 = weight1      ,
-                                weight2 = weight2      ) ;
+        resampler = RESAMPLER ( gof         = self             ,
+                                t_value     = t_value          , 
+                                data1       = uds1             ,
+                                data2       = uds2             ,
+                                weight1     = weight1          ,                                 
+                                weight2     = weight2          ,
+                                random_seed = self.random_seed ) ;
 
         ## run permutations 
         result = resampler.run ( self.nToys               ,
@@ -911,8 +928,7 @@ class TwoSamplesTest2 (TwoSamplesTestBase) :
                                      importance = True      )
             
         ## use permutations to get the p-values 
-        from ostap.stats.pvalue import PERMUTATORS as RESAMPLER
-        
+        from ostap.stats.pvalue import PERMUTATORS as RESAMPLER        
         resampler = RESAMPLER ( gofs        = self.gofs        ,
                                 t_values    = tvalues          , 
                                 data1       = uds1             ,

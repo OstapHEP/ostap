@@ -1,10 +1,11 @@
 ## New features
 
   1. slight improvements in the treatment of random numbers
+  1. more improvements in the treatment of random numbers
   
 ## Bug fixes 
 
-## Backward incompartible
+## Backward incompatible
 
 # v3.8.6.38
 
@@ -14,17 +15,17 @@
   
 ## Bug fixes 
 
-## Backward incompartible
+## Backward incompatible
 
 # v3.8.6.36
 
 ## New features
 
-  1. more polishing and extended test/example  for GoF 3 SimFit
+  1. more polishing and extended test/example  for GoF-SimFit
   
 ## Bug fixes 
 
-## Backward incompartible
+## Backward incompatible
 
 # v3.8.6.34
 
@@ -36,7 +37,7 @@
   
 ## Bug fixes 
 
-## Backward incompartible
+## Backward incompatible
 
 # v3.8.6.32
 
@@ -50,7 +51,7 @@
    1. Fix some sad typos in `Ostap/Kinematics.h` & `Ostap/Dalitz.h`
    1. Fix long standing problem with analytic symmetric 3-body phase space  
  
-## Backward incompartible
+## Backward incompatible
 
 
 # v3.8.6.30
@@ -61,7 +62,7 @@
 
   1. Fix warnings and compilatr errors for MacOS
   
-## Backward incompartible
+## Backward incompatible
 
 # v3.8.6.28
 

@@ -254,7 +254,10 @@ class PVALUE_BASE(abc.ABC) :
         """`random_seed` :  random seed fo toys/permuattinos/bootstrapping
         """
         return self.__random_seed 
-    
+    @random_seed.setter
+    def random_seed ( self , value ) : 
+        self.__random_seed = value 
+
     # =========================================================================
     ## Serialize the object for multiprocessing
     def __getstate__ ( self ) :
@@ -311,7 +314,7 @@ class PVALUE_BASE(abc.ABC) :
     #  result = toys.run_toys ( 1000 ) 
     #  @endcode 
     @abc.abstractmethod 
-    def run_toys ( self, N , jobid = None , silent = True , progress = False ) :
+    def run_toys ( self, N , silent = True , progress = False ) :
         """ Run N toys/permutations/bootstrappings/...
         >>> toys   = ....
         >>> result = toys.run_toys ( 1000 ) 
@@ -380,19 +383,20 @@ class PVALUE (PVALUE_BASE) :
     #  toys = ....
     #  result = toys.toys ( 1000 ) 
     #  @endcode     
-    def run ( self , N , * , jobid = None , parallel = True , silent = False , progress  = True ) :
+    def run ( self , N , * , parallel = True , silent = False , progress  = True ) :
         """ Execute toys/permutations/bootstrap in parallel using ostap' WorkManager
         >>> toys   = ....
         >>> result = toys.run ( 1000 ) 
         """        
-        #
-
+        if parallel and isinstance ( self.random_seed , int ) :
+            logger.warning ( "%s: Re-set random-seed to None for parallel proceessing!" % typename ( self ) )
+            self.random_seed = None
+            
         # =====================================================================
         ## SEQUENTIAL processing
         # =====================================================================
         if not parallel : 
             return self.run_toys ( N        = N        ,
-                                   jobid    = None     , 
                                    silent   = silent   ,
                                    progress = progress )
         
@@ -406,7 +410,7 @@ class PVALUE (PVALUE_BASE) :
         ## 
         me       = math.floor ( memory_enough() ) + 1 
         njobs    = 5 * numcpu () + 1 
-        the_list = [ ( n , i ) for n in enumerate ( splitter ( N , njobs ) , start = 1 ) ] 
+        the_list = [ n for n in splitter ( N , njobs ) ]
         njobs    = len ( the_list ) 
 
         if not silent :
@@ -490,19 +494,19 @@ class RESAMPLER(PVALUE) :
     #  toys = ....
     #  result = toys.run_toys ( 1000 ) 
     #  @endcode     
-    def run_toys ( self, N , jobid = None , silent = True , progress = False ) :
+    def run_toys ( self, N , * ,  silent = True , progress = False ) :
         """ Run N resampling/permutations/boostrappings
         >>> toys = ....
         >>> result = toys.run_toys ( 1000 )         
         """
-
+        
         ## use random seed 
-        random_seed = RS.random_python ( self.random_seed , jobid ) 
+        random_seed = RS.seed_for_NUMPY ( self.random_seed ) 
         
         ## efficiency counter (p-value) 
-        p_counter = EffCounter ()
+        p_counter   = EffCounter ()
         ## observed t-value 
-        t_value   = self.t_value
+        t_value     = self.t_value
 
         tvalues   = []
         
@@ -683,13 +687,15 @@ class PVALUES(PVALUE_BASE) :
         >>> toys               = ....
         >>> results , combined = toys.run ( 1000 ) 
         """        
-        #
+        if parallel and isinstance ( self.random_seed , int ) :
+            logger.warning ( "%s: Re-set random-seed to None for parallel proceessing!" % typename ( self ) )
+            self.random_seed = None
+        
         # =====================================================================
         ## SEQUENTIAL processing
         # =====================================================================
         if not parallel : 
             return self.run_toys ( N        = N        ,
-                                   jobid    = None     , 
                                    silent   = silent   ,
                                    progress = progress )
         
@@ -703,7 +709,7 @@ class PVALUES(PVALUE_BASE) :
         ## 
         me       = math.floor ( memory_enough() ) + 1 
         njobs    = 5 * numcpu () + 1 
-        the_list = [ ( n , i ) for n in enumerate ( splitter ( N , njobs ) , start = 1 ) ] 
+        the_list = [ n for n in splitter ( N , njobs ) ]
         njobs    = len ( the_list ) 
 
         if not silent :
@@ -772,14 +778,14 @@ class PVALUES(PVALUE_BASE) :
     #  toys               = ....
     #  results , combined = toys.run_toys ( 1000 ) 
     #  @endcode     
-    def run_toys ( self, N , jobid = None , silent = True , progress = False ) :
+    def run_toys ( self, N , * , silent = True , progress = False ) :
         """ Run N presampling (permutations/boostrappings)
         >>> toys               = ....
         >>> results , combined = toys.run_toys ( 1000 )         
         """
         
         ## use random seed 
-        random_seed = RS.random_python ( self.random_seed , jobid ) 
+        random_seed = RS.seed_for_NUMPY ( self.random_seed ) 
         
         ## global p-value
         p_counter  = EffCounter ()
@@ -1043,15 +1049,17 @@ class TOYS (TOYS_BASE) :
         >>> toys   = ....
         >>> result = toys.run ( 1000 ) 
         """        
-        #
-
+        # 
+        if parallel and isinstance ( self.random_seed , int ) :
+            logger.warning ( "%s: Re-set random-seed to None for parallel proceessing!" % typename ( self ) )
+            self.random_seed = None
+       
         # =====================================================================
         ## SEQUENTIAL processing
         # =====================================================================
         if not parallel : 
             ## keep consistency
             return self.run_toys ( N        =  N       ,
-                                   jobid    = None     , 
                                    silent   = silent   ,
                                    progress = progress )
         
@@ -1065,7 +1073,7 @@ class TOYS (TOYS_BASE) :
         ## 
         me       = math.floor ( memory_enough() ) + 1 
         njobs    = 5 * numcpu () + 1 
-        the_list = [ ( n , i )  for n in enumerate ( splitter ( N , njobs ) , start = 1 ) ] 
+        the_list = [ n for n in splitter ( N , njobs ) ]
         njobs    = len ( the_list ) 
 
         if not silent :
@@ -1106,14 +1114,14 @@ class TOYS (TOYS_BASE) :
     #  toys = ....
     #  result = toys.run_toys ( 1000 ) 
     #  @endcode     
-    def run_toys ( self , N , jobid = None , silent = True , progress = False ) :
+    def run_toys ( self , N , * , silent = True , progress = False ) :
         """ Run N-toys
         >>> toys   = ....
         >>> result = toys.run_toys ( 1000 )         
         """
         
         ## use random seed 
-        random_seed = RS.random_root ( self.random_seed , jobid ) 
+        RS.random_RANDOM  ( self.random_seed ) 
 
         import ROOT
         import ostap.fitting.dataset    
@@ -1256,13 +1264,16 @@ class NTOYS (TOYS_BASE) :
         """ Execute toys
         >>> toys   = ....
         >>> result = toys.run ( 1000 ) 
-        """        
+        """
+        if parallel and isinstance ( self.random_seed , int ) :
+            logger.warning ( "%s: Re-set random-seed to None for parallel proceessing!" % typename ( self ) )
+            self.random_seed = None
+        
         # =====================================================================
         ## SEQUENTIAL processing
         # =====================================================================
         if not parallel : 
             return self.run_toys ( N        = N        ,
-                                   jobid    = None     ,
                                    silent   = silent   ,
                                    progress = progress )
         
@@ -1276,7 +1287,7 @@ class NTOYS (TOYS_BASE) :
         ## 
         me       = math.floor ( memory_enough() ) + 1 
         njobs    = 5 * numcpu () + 1 
-        the_list = [ ( n , i )  for  i , n in enumerate ( splitter ( N , njobs ) , start = 1 ) ] 
+        the_list = [ n for n in splitter ( N , njobs ) ]
         njobs    = len ( the_list ) 
 
         if not silent :
@@ -1339,18 +1350,18 @@ class NTOYS (TOYS_BASE) :
     #  toys = ....
     #  result = toys.run_toys ( 1000 ) 
     #  @endcode     
-    def run_toys ( self , N , jobid = None , silent = True , progress = False ) :
+    def run_toys ( self , N , * , silent = True , progress = False ) :
         """ Run N-toys
         >>> toys   = ....
         >>> result = toys.run_toys ( 1000 )         
         """
         
-        RS.random_root ( self.random_seed , jobid ) 
+        RS.random_RANDOM ( self.random_seed ) 
         
         import ROOT
         import ostap.fitting.dataset    
-        from   ostap.parallel.utils import random_root
-        
+        from   ostap.fitting.fithelpers import SETPARS
+
         ## global efficiency counter (p-value) 
         p_counter = EffCounter ()
         
@@ -1360,19 +1371,22 @@ class NTOYS (TOYS_BASE) :
         for i in safe_loop ( progress_bar ( N ,
                                             description = self.description ,
                                             silent       = not progress    ) ) : 
+
             
-            ## for consistency
-            self.pdf.load_params ( self.parameters , silent = True )
-            
-            dset      = self.pdf.generate ( self.N_data , sample = self.sample )
+            with SETPARS ( self.pdf , set_pars = self.parameters ) :
+                
+                dset = self.pdf.generate ( self.N_data , sample = self.sample )
 
             at_least_one = False 
             for gof , item, t_value  in zip ( self.gofs , statistics , self.t_values ) :
-                           
-                tv        = float ( gof.tvalue ( self.pdf , dset ) )
                 
-                ok        = t_value <= tv
-
+                with SETPARS ( self.pdf , set_pars = self.parameters ) :
+                    
+                    tv = gof.tvalue ( self.pdf , dset ) 
+                    tv = float ( tv ) 
+                
+                ok  = t_value <= tv
+                
                 ## accumulate efficiency counter
                 pc  = item.p_counter 
                 pc += ok
@@ -1381,7 +1395,7 @@ class NTOYS (TOYS_BASE) :
                 item.t_values  .append ( tv )
                 
                 if ok : at_least_one = True 
-                          
+                
             ## accumulate the efficiency counter (p-value) 
             p_counter += at_least_one 
 

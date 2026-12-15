@@ -60,9 +60,8 @@ class GoFTask (Task) :
         """ Initialize the remote task, treat the random numbers  
         """
         ## 
-        import ROOT
-        from ostap.utils.random_seed import random_root
-        random_root ( seed = None , jobid = jobid )
+        from ostap.utils.random_seed import random_RANDOM 
+        random_RANDOM ( seed = None , jobid = jobid )
         ## 
         if main_process () : return       
         return self.initialize_local() 

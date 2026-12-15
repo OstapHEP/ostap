@@ -35,7 +35,6 @@ from   ostap.core.ostap_types       import ( integer_types , string_types   ,
                                              ordered_dict  )
 from   ostap.utils.core             import typename            
 from   ostap.math.math_base         import std, evt_range, FIRST_ENTRY, LAST_ENTRY, isint, isequal   
-from   ostap.utils.random_seed      import random_seed
 from   ostap.fitting.variables      import valid_formula, make_formula 
 from   ostap.trees.cuts             import expression_types, vars_and_cuts, order_warning
 from   ostap.stats.statvars         import data_decorate, data_range 
@@ -45,6 +44,7 @@ from   ostap.utils.progress_bar     import progress_bar
 from   ostap.logger.pretty          import pretty_float, pretty_row, nice_print   
 from   ostap.logger.symbols         import cabinet, weight_lifter, times, ellipsis, sum_symbol, fixed_width 
 from   ostap.logger.colorized       import allright
+from   ostap.utils.random_seed      import random_PYTHON as random_seed 
 import ostap.logger.table           as     T
 import ostap.fitting.variables  
 import ostap.fitting.roocollections
