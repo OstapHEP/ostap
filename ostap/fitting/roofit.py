@@ -32,6 +32,7 @@ import ostap.fitting.roocollections
 import ostap.fitting.roofitresult
 import ostap.fitting.printable
 import ostap.fitting.roocmdarg   
+import ostap.fitting.variables 
 import ostap.fitting.rooreduce 
 import ROOT, random, math, copy  
 # =============================================================================

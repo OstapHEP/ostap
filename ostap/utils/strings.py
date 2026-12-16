@@ -23,7 +23,7 @@ __all__     = (
     'has_symbol'           , ## Has any of the symbols?
     'is_formula'           , ## Is this string expression represent math formula?
     ##
-    'rootify'              , ## conver expression to "good" ROOT name 
+    'rootify'              , ## convert expression to "good" ROOT name 
     'truncate_middle'      , ## truncate long string from the mddle 
     # =========================================================================
 ) # ===========================================================================
@@ -188,7 +188,7 @@ _bad_symbols = " ~`!@#$%^&*/()-+={}[]|\\;:\"\'<>?,./\n\t\v\r'"
 #  replacing of all problematic or empty-space symbol with "_"
 #  @param name input expression
 #  @return good name or empty string
-#  @see Ostap::rooftify 
+#  @see Ostap::rootify 
 def rootify ( name ) :
     """ Convert the name to something that can be used as good ROOT-name,
      replacing of all problematic or empty-space symbol with "_"

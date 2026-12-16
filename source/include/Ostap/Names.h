@@ -16,7 +16,7 @@ class TNamed ; // ROOT
 namespace  Ostap
 {
   // ==========================================================================
-  /** Generate some valid (ranodm) name
+  /** Generate some valid (random) name
    *  @param prefix (INPUT) prefix 
    *  @param name   (INPUT) the base name 
    *  @param named  (INPUT) the TNNamed object 
@@ -68,10 +68,13 @@ namespace  Ostap
   // ==========================================================================
   /// remove all leading and trailing whitespaces
   std::string strip   ( const std::string& name ) ;
+  // ==========================================================================
   /// convert to lower case
   std::string tolower ( const std::string& name ) ;
+  // ==========================================================================
   /// convert to upper case 
   std::string toupper ( const std::string& name ) ;
+  // ==========================================================================
   /** Convert the name to something that can be used as good ROOT-name,
    *  replacing of all problematic or empty-space symbol with "_"
    *  @param name input expression
