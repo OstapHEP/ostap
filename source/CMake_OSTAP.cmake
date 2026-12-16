@@ -146,6 +146,7 @@ add_library(ostap SHARED src/format.cpp
                          src/ValueWithError.cpp
                          src/Vector3DWithError.cpp
                          src/Voigt.cpp
+                         src/WEffEntity.cpp
                          src/Workspace.cpp    
                          src/WStatEntity.cpp 
                          src/Zeta.cpp   

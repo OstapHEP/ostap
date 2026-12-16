@@ -40,6 +40,10 @@ Ostap::EffEntity::EffEntity
   , m_rejected ( rejected )
 {}
 // ============================================================================
+// reset  the context
+// ============================================================================
+void Ostap::EffEntity::reset ()  { m_accepted = 0 ; m_rejected = 0 ; } 
+// ============================================================================
 /* convert counter to binomial efficiency
  *  - evaluate the binomial efficiency for Bernulli scheme    
  *  @see Ostap::Math::ValueWithError 

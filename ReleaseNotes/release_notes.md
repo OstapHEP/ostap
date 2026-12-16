@@ -1,7 +1,8 @@
 ## New features 
 
   1. `ostap.utils.core` : add three new function `ensure`, `requite` and `verify` 
-
+  1. Add `Ostap::WEffEntity` - weighted analogue of `Ostap::EffEntity`
+  
 ## Bug fixes 
 
 ## Backward incompatible

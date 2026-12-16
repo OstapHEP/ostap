@@ -12,15 +12,16 @@
 // ============================================================================
 // Ostap
 // ============================================================================
+#include "Ostap/Statistic.h"
 #include "Ostap/ValueWithError.h"
 // ============================================================================
 namespace Ostap
 {
   // ========================================================================
   /** @class EffEntity Ostap/EffEntity.h
-   *  Trivial efficency counter 
+   *  Trivial efficiency counter 
    */
-  class EffEntity 
+  class EffEntity : public Ostap::Math::Statistic 
   {
   public:
     // ======================================================================
@@ -36,8 +37,8 @@ namespace Ostap
      *  @param rejected number of rejected events 
      */
     EffEntity
-      ( const size_type accepted = 0 ,
-	const size_type rejected = 0 ) ;
+    ( const size_type accepted = 0 ,
+	    const size_type rejected = 0 ) ;
     // ======================================================================
   public: // the basic accessors 
     // ======================================================================
@@ -46,7 +47,9 @@ namespace Ostap
     /// number of rejected events 
     inline size_type rejected () const { return m_rejected ; }
     /// total numebr of events: accepted + rejected 
-    inline size_type total    () const { return m_accepted + m_rejected ; }    
+    inline size_type total    () const { return m_accepted + m_rejected ; }   
+     /// total numebr of events: accepted + rejected 
+    inline size_type nEntries () const { return m_accepted + m_rejected ; }   
     // ======================================================================
     /// empty counter? No entries 
     inline bool      empty    () const
@@ -174,7 +177,7 @@ namespace Ostap
   public:
     // ======================================================================
     /// update the counter 
-    EffEntity& add ( const bool value )
+    inline EffEntity& add ( const bool value )
     {
       if ( value ) { ++m_accepted ; }
       else         { ++m_rejected ; }
@@ -189,10 +192,17 @@ namespace Ostap
     }
     // ======================================================================
     /// update the counter 
-    EffEntity& operator+= ( const bool        value ) { return add ( value ) ; }
+    inline EffEntity& operator+= ( const bool        value ) { return add ( value ) ; }
     /// update the counter 
-    EffEntity& operator+= ( const EffEntity&  value ) { return add ( value ) ; }
+    inline EffEntity& operator+= ( const EffEntity&  value ) { return add ( value ) ; }
     // ======================================================================    
+    public: // Statistics interface
+    // ======================================================================
+    /// add new value to the counter
+    void update ( const double x ) override { add ( 0 != x ) ; }
+    /// reset  the context
+    void reset  () override ;
+    // ======================================================================  
   private :
     // ======================================================================
     /// number of accepted events 
