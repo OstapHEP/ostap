@@ -1,4 +1,14 @@
+## New features 
+
+  1. `ostap.utils.core` : add three new function `ensure`, `requite` and `verify` 
+
+## Bug fixes 
+
+## Backward incompatible
+
 # v3.8.7.0
+
+## New features 
 
   1. Come back  to the regular versioning scheme
 
