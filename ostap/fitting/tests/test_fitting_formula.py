@@ -51,8 +51,12 @@ def test_formulae () :
         fun1 = pickle.loads ( r1 )
         fun2 = pickle.loads ( r2 )
 
-        logger.info ( 'f1=%s fun1=%s' % ( f1 , fun1 ) )
-        logger.info ( 'f2=%s fun2=%s' % ( f2 , fun2 ) ) 
+        for f in ( f1 , fun1 ) :            
+            logger.info ( 'f=%s name=%s title=%s e=%s' % ( f , f.name , f.title , f.expression () ) )
+            
+        for f in ( f2 , fun2 ) :            
+            logger.info ( 'f=%s name=%s title=%s e=%s' % ( f , f.name , f.title , f.expression () ) )
+            
         
 # =============================================================================
 if '__main__' == __name__ :
