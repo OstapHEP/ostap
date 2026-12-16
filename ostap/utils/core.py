@@ -23,9 +23,14 @@ __all__     = (
     'ismethod'     , ## is it a method? (taked frmo inspecr)
     #
     'classprop'    , ## decorator to get (READ-ONLY) class property 
+    #
+    'ensure'       , ## ensure  that a condition is met
+    'require'      , ## require that a value satisfies a predicate  
+    'verify'       , ## verify  that a condition is met
     # =========================================================================
 ) # ===========================================================================
 # =============================================================================
+import inspect
 from   types   import FunctionType, LambdaType
 from   inspect import ismethod
 import cppyy, functools, sys 
@@ -116,6 +121,90 @@ def typename ( o ) :
     if qname and qname != 'CPPOverload': return qname
     return getattr ( o , '__name__'  , None ) or getattr ( to , '__name__' ) 
 
+# =============================================================================
+## Verify that the condition evaluates to True. 
+#  Unlike the built-in `assert` statement, 
+#  this check is never stripped when running with `python -O`.
+#  @code
+#  ensure ( x > 0 , "x must be positive" )
+#  @endcode
+def ensure ( condition , 
+             message   = "Check failed" , 
+             exc_type  = AssertionError ) :
+    """ Verify that the condition evaluates to True. 
+    Unlike the built-in `assert` statement, this check is never stripped when running with `python -O`.
+    
+    >>> ensure ( x > 0 , "x must be positive" )
+    """
+    if not condition:
+        # Raise the specified exception class (defaults to AssertionError).
+        # A custom exception type such as ValueError or RuntimeError can be passed.
+        raise exc_type ( message )
+
+# =============================================================================
+## Validate `value` using the provided predicate function 
+#  (defaults to `bool`, which checks truthiness). 
+#  Any callable or lambda can be passed, e.g. `lambda x: x > 0`.
+#  @code
+#  positive = require ( number , lambda x: x > 0, "Value must be positive")  # Passes
+#  @endcode
+def require ( value     , 
+              predicate = bool            , 
+              message   = "Invalid value" , 
+              exc_type  = AssertionError  ):
+    """ Validate `value` using the provided predicate function 
+    (defaults to `bool`, which checks truthiness). 
+    
+    Any callable or lambda can be passed, e.g. `lambda x: x > 0`.
+    
+    >>> positive = require ( number , lambda x: x > 0, "Value must be positive")  # Passes
+    """
+    if not predicate(value):
+        # Include the repr of `value` (`!r`) in the error message so the exact
+        # offending value (e.g., '', None, or NaN) is immediately visible in tracebacks.
+        raise exc_type(f"{message}: {value!r}")
+
+# =============================================================================
+## Verify that the condition evaluates to True.
+#  Unlike the built-in `assert` statement, this check is never stripped when running with `python -O`.
+#
+#  If the condition fails, it raises the specified exception type (defaults to AssertionError).
+#  @code
+#  verify ( x > 0 , "x must be positive" )
+#  @endcode
+def verify ( condition , 
+             message   = None           , 
+             exc_type  = AssertionError ) :
+    """ Verify that the condition evaluates to True.
+    Unlike the built-in `assert` statement, this check is never stripped when running with `python -O`.
+    
+    If the condition fails, it raises the specified exception type (defaults to AssertionError).   
+    
+    >>> verify ( x > 0 , "x must be positive" )  
+    """
+    # Fast-path: exit immediately when the condition holds, avoiding the overhead
+    # of inspecting call frames on the happy path.
+    if condition: return
+
+    if message is None:
+        # Walk one step up the call stack to locate the caller's frame.
+        frame = inspect.currentframe()
+        caller = frame.f_back if frame is not None else None
+        try:
+            if caller is not None:
+                # Extract source location and the exact line of code that failed
+                # (similar to how standard `assert` displays the failing expression).
+                info = inspect.getframeinfo(caller)
+                code_line = info.code_context[0].strip() if info.code_context else "<unavailable>"
+                message = f"Verification failed at {info.filename}:{info.lineno} -> {code_line}"
+            else:
+                message = "Verification failed at <unknown location>"
+        finally:
+            # Explicitly break reference cycles involving frame objects to prevent
+            # delayed garbage collection in CPython.
+            del frame, caller
+
+    raise exc_type( message )
 
 # =============================================================================
 if ( 3 , 12 ) <= sys.version_info : # =========================================
