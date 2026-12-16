@@ -30,6 +30,7 @@ from   ostap.stats.tools        import ( hasLightGBM , hasXGBoost ,
                                          hasCatBoost , hasSkLearn , 
                                          hasPyTorch  )
 from   ostap.fitting.fithelpers import SETPARS
+from   ostap.utils.utils4tests  import light_tests, active_test 
 import ostap.stats.gofnd        as     GnD 
 import ostap.fitting.models     as     M 
 import ostap.logger.table       as     T 
@@ -40,6 +41,12 @@ if '__main__' ==  __name__ : logger = getLogger ( 'tests_stats_gofnd' )
 else                       : logger = getLogger ( __name__            )
 # ==============================================================================
 batch_env ( logger ) 
+# =============================================================================
+light , weak = light_tests ()
+random_freq  = 0.25
+# =============================================================================
+if   light : logger.warning ( "CONTINUOUS_INTEGRATION: run *LIGHT* version of tests" ) 
+elif weak  : logger.warning ( "Machine is not powerful enough: reduce some tests" )
 # =============================================================================
 
 xvar   = ROOT.RooRealVar ( 'x', '', 0, 10)
@@ -122,21 +129,12 @@ def test_GOF () :
     
     to_test = []
 
-    small = numcpu () <= 8
-
-    ## small = True
-    
-    ## very small number of toys     
-
-    nToys = 20 if small else 500
-    nToys = 20
-    
-    ## nToys = 400 
+    nToys = 20 if ( light or weak )  else 100
     
     tconf = { 'nToys' : nToys , 'parallel' : True , 'silent' : True }
 
     gof_list = [
-        GnD.Chi2              ( binning = (30,30) , **tconf ) ,
+        GnD.Chi2              ( binning =  ( 30 , 30 ) , **tconf ) ,
         GnD.KullbackLeibler   ( **tconf ) ,
         GnD.Jeffrey           ( **tconf ) ,
         GnD.JensenShannon     ( **tconf ) ,
@@ -156,15 +154,16 @@ def test_GOF () :
     entry = mix , mix 
     to_test.append ( entry )
 
+    
     for conf in ( { 'psi' : 'linear'     } ,
                   { 'psi' : 'logarithm'  } ,
                   { 'psi' : 'chebyshev'  } ,   
                   { 'psi' : 'coulomb'    } ,
                   ##
-                  ## { 'psi' : 'inverse2'   } ,   
-                  ## { 'psi' : 'squared'    } ,   
-                  ## { 'psi' : 'cosine'     } ,   
-                  ## { 'psi' : 'canberra'   } ,
+                  { 'psi' : 'inverse2'   } ,   
+                  { 'psi' : 'squared'    } ,   
+                  { 'psi' : 'cosine'     } ,   
+                  { 'psi' : 'canberra'   } ,
                   ## 
                   { 'psi' : 'braycurtis' } ,   
                   { 'psi' : 'cityblock'  } ,
@@ -189,7 +188,8 @@ def test_GOF () :
     # ===========================================================================
     ## DNN 
     # ===========================================================================
-    
+
+    """
     for algo in uniformity_algos  : 
         dnn   = GnD.DNN ( nToys = nToys , histo = 50  , algorithm = algo )
         entry = dnn , dnn
@@ -313,18 +313,18 @@ def test_GOF () :
     entry    = aic_good , aic_bad 
     to_test.append ( entry )
 
+    """
+    
     # ===========================================================================
-    ## Bayesial IC 
+    ## Bayesian IC 
     # ===========================================================================
     bic_good = GnD.BayesianIC ( nToys = nToys , fitresult = rgood , parallel = True )
     bic_bad  = GnD.BayesianIC ( nToys = nToys , fitresult = rbad  , parallel = True )
     entry    = bic_good , bic_bad 
     to_test.append ( entry )
-
-
-
-    N = len ( to_test ) 
-    to_test   = random.sample ( to_test , k = math.ceil ( 0.25 * N ) ) 
+    
+    ## prescale the tests 
+    if light or weak : to_test = random.sample ( to_test , k = math.ceil ( random_freq * len ( to_test ) ) ) 
     
     # ===========================================================================
     ## Run the test and build the table
@@ -336,7 +336,7 @@ def test_GOF () :
                 'GOOD-FIT:#%s' % greek_lower_sigma ,
                 'BAD-FIT:#%s'  % greek_lower_sigma , 'time [s]' ) ] 
 
-    for item in [] : ## to_test :
+    for item in to_test :
         if 1 == len ( item )  : item = item [ 0 ] , item [ 0 ]
         tag = item [ 0 ].method 
         with timing ( 'Processing GoF/%s' % tag , logger = logger ) as timer :
@@ -348,7 +348,6 @@ def test_GOF () :
         table = T.remove_empty_columns ( rows )     
         table = T.table ( table , title = title , prefix = '# ' , alignment = 'llcccccccccccccccc' )
         logger.info ( '%s:\n%s' % ( title , table ) )
-
 
     # ===========================================================================
     ## Run several tests at once 

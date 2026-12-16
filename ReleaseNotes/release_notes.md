@@ -1,3 +1,11 @@
+# v3.8.7.0
+
+  1. Come back  to the regular versioning scheme
+
+## Bug fixes 
+
+## Backward incompatible
+
 # v3.8.6.40
 
 ## New features

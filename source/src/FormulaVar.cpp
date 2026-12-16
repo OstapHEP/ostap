@@ -447,6 +447,7 @@ std::string Ostap::FormulaVar::expression () const
   // ==========================================================================
   /// FIX ME!!!! @see https://github.com/root-project/root/commit/a470a3d85e8b5c93917d3e84c39e9d5f0066da97
   return GetTitle ()  ;
+  // return RooFormula::expression () ;
   // ==========================================================================
 #endif 
 } 
