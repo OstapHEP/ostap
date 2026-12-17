@@ -1,3 +1,5 @@
+# v3.8.8.0
+
 ## New features 
 
   1. `ostap.utils.core` : add three new function `ensure`, `requite` and `verify` 
