@@ -65,6 +65,7 @@ __all__     = (
     'document'            , ## 🗎️
     ## 
     'efficiency'          , ## ε
+    'eff_symbol'          , ## ε    
     'ellipsis'            , ## …
     'enough'              , ## ∃
     'equivalent'          , ## ≡
@@ -624,7 +625,8 @@ subscript_A           = 'ᴀ' if show else 'A'
 subscript_C           = 'ᴄ' if show else 'C'
 subscript_K           = 'ᴋ' if show else 'K'
 
-efficiency       = greek_lower_epsilon if show else 'eff'
+efficiency            = greek_lower_epsilon if show else 'eff'
+eff_symbol            = efficiency 
 
 toys                  = '🧸'  if show else 'toys'
 repeat                = '🔁'  if show else ''     

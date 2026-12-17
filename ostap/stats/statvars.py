@@ -11,13 +11,15 @@
 - data_the_moment      - get colleciton of moment  
 - data_moment          - get the moment  (with uncertainty) 
 - data_ECDF            - get the emptipical cumulative distribution function 
+- data_eff             - get the efficiency for certain requirement/selection 
+- data_efficiency      - get the efficiency for certain requirement/selection 
 - data_statistics      - get statistics ast StatEntity/WStatEntity objects 
 - data_minmax          = get min/max 
 - data_range           - get suitable rangess for drawing 
 - data_covariance      - get the covariaces 
 - data_statvector      - get the covariaces 
 - data_sun             - get the sum 
-- data_nEff            - get umber of effective entries 
+- data_nEff            - get number of effective entries 
 - data_mean            - get the mean              (with uncertainty)
 - data_variance        - get the variance          (with uncertainty)
 - data_dispersion      - get the dispersion        (with uncertainty)
@@ -49,7 +51,9 @@ __date__    = "2014-06-06"
 __all__     = (
     'data_get_stat'        , ## generic statistics 
     'data_the_moment'      , ## get colleciton of moment  
-    'data_ECDF'            , ## get the emptipical cumulative distribution function 
+    'data_ECDF'            , ## get the emptipical cumulative distribution function
+    'data_eff'             , ## get the efficiency for certain requirement/selection     
+    'data_efficiency'      , ## get the efficiency for certain requirement/selection     
     'data_statistic'       , ## get statistic ast StatEntity/WStatEntity objects 
     'data_minmax'          , ## get min/max 
     'data_range'           , ## get suitable rangess for drawing 
@@ -58,7 +62,7 @@ __all__     = (
     'data_statvct'         , ## get the stat-vector 
     'data_moment'          , ## get the moment  (with uncertainty)     
     'data_sum'             , ## get the sum 
-    'data_nEff'            , ## get umber of effective entries 
+    'data_nEff'            , ## get number of effective entries 
     'data_mean'            , ## get the mean              (with uncertainty)
     'data_variance'        , ## get the variance          (with uncertainty)
     'data_dispersion'      , ## get the dispersion        (with uncertainty)
@@ -98,8 +102,8 @@ from   ostap.core.ostap_types          import ( string_types   , integer_types  
                                                 num_types      , dictlike_types ,
                                                 sequence_types )
 from   ostap.trees.cuts                import expression_types, vars_and_cuts
-from   ostap.stats.counters            import SE, WSE, ECDF, WECDF  
-from   ostap.utils.core                import typename
+from   ostap.stats.counters            import SE, WSE, ECDF, WECDF, EE, WEE   
+from   ostap.utils.core                import typename 
 from   ostap.utils.basic               import numcpu
 from   ostap.utils.progress_conf       import progress_conf
 import ostap.frames.frames             as     F 
@@ -143,7 +147,7 @@ def check_prescale ( prescale ) :
     return True 
     
 # =============================================================================
-## Good for provcssing via frames?
+## Good for processing via frames?
 def good_for_frame    ( data       ,
                         first      = FIRST_ENTRY ,
                         last       = LAST_ENTRY  ,                        
@@ -191,7 +195,8 @@ StatVar = Ostap.StatVar
 # =============================================================================
 ## reset the target 
 def target_reset ( obj ) :
-    """ Reset the target """
+    """ Reset the target
+    """
     if instance ( obj , ROOT.TH1 ) :
         obj.Reset()
         if not obj.GetSumw2() : obj.Sumw2()
@@ -200,7 +205,8 @@ def target_reset ( obj ) :
 # =============================================================================    
 ## Copy target 
 def target_copy ( self , obj ) :
-    """ Copy target """
+    """ Copy target
+    """
     if instance ( obj , ROOT.TH1 ) :
         newoj = obj.Clone ()
         newobj.Reset()
@@ -522,8 +528,6 @@ def data_size ( data               ,
         return sv.size ( data , cuts , first , last )
     
 # =============================================================================
-
-# =============================================================================
 ## get the moment (with uncertainty) of order 'order' 
 #  @code
 #  data =  ...
@@ -595,7 +599,7 @@ def data_ECDF ( data               ,
     _ , cuts , _  = vars_and_cuts ( expression , cuts )
     
     weighted = isinstance ( data , ROOT.RooAbsData ) or ( cuts and as_weight )
-    statobj = WECDF () if weighted else ECDF  ()
+    statobj  = WECDF () if weighted else ECDF  ()
         
     return data_get_stat ( data                  ,
                            statobj               ,
@@ -607,6 +611,51 @@ def data_ECDF ( data               ,
                            progress  = progress  , 
                            use_frame = use_frame , 
                            parallel  = parallel  )
+
+# =============================================================================
+## Get the efficiency of certain cut/requirement
+#  @code
+#  data =  ...
+#  eff  = data_eff ( data , 'pt>1' ,  cuts = 'MASS>2') 
+#  @endcode
+#  @see Ostap::EffEntity
+#  @see Ostap::WEffEntity
+def data_eff ( data               ,
+               expression         ,
+               cuts       = ''    , * ,
+               first      = FIRST_ENTRY ,
+               last       =  LAST_ENTRY ,                 
+               cut_range  = ''    ,
+               progress   = False , 
+               as_weight  = True  , ## interpret cuts as weight
+               use_frame  = False ,
+               parallel   = False ) :     
+    """ Get the efficiency of certain cut/requirement
+    >>> data =  ...
+    >>> eff  = data_eff ( data , 'PT>1'  ) 
+    - see `Ostap.EffEntity`
+    - see `Ostap.WEffEntity`
+    """
+    
+    ## (1) decode expressions & cuts
+    _ , cuts , _  = vars_and_cuts ( expression , cuts )
+    
+    weighted = isinstance ( data , ROOT.RooAbsData ) or ( cuts and as_weight )
+    statobj  = WEE () if weighted else EE ()
+    
+    counter  = data_get_stat ( data                  ,
+                               statobj               ,
+                               expression            , 
+                               cuts      = cuts      ,
+                               first     = first     ,
+                               last      = last      ,                                                       
+                               cut_range = cut_range ,
+                               progress  = progress  , 
+                               use_frame = use_frame , 
+                               parallel  = parallel  )
+    
+    return counter.efficiency() 
+
 
 # ==============================================================================
 ## Get the statistic from data
@@ -2817,7 +2866,8 @@ def data_decorate ( klass ) :
     if hasattr ( klass , 'precision'      ) : klass.orig_precision      = klass.precision
     
     if hasattr ( klass , 'efficiency'     ) : klass.orig_efficiency     = klass.efficiency 
-
+    if hasattr ( klass , 'eff'            ) : klass.orig_eff            = klass.eff
+    
     
     klass.get_moment      = data_the_moment
     klass.the_moment      = data_the_moment
@@ -2870,6 +2920,7 @@ def data_decorate ( klass ) :
     klass.precision       = data_precision
     
     klass.efficiency      = data_efficiency 
+    klass.eff             = data_eff 
 
     if hasattr ( klass , 'var_minmax'      ) : klass.orig_var_minmax      = klass.var_minmax 
     if hasattr ( klass , 'var_range'       ) : klass.orig_var_range       = klass.var_range 

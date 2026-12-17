@@ -38,7 +38,7 @@ namespace Ostap
      */
     EffEntity
     ( const size_type accepted = 0 ,
-	    const size_type rejected = 0 ) ;
+      const size_type rejected = 0 ) ;
     // ======================================================================
   public: // the basic accessors 
     // ======================================================================
@@ -48,12 +48,28 @@ namespace Ostap
     inline size_type rejected () const { return m_rejected ; }
     /// total numebr of events: accepted + rejected 
     inline size_type total    () const { return m_accepted + m_rejected ; }   
-     /// total numebr of events: accepted + rejected 
+     /// total number of events: accepted + rejected 
     inline size_type nEntries () const { return m_accepted + m_rejected ; }   
     // ======================================================================
     /// empty counter? No entries 
     inline bool      empty    () const
     { return 0 == m_accepted && 0 == m_rejected ; }
+    // ======================================================================
+  public: // as conuetrs 
+    // ======================================================================
+    /// number of accepted events 
+    inline size_type accepted_counter () const { return m_accepted ; }
+    /// number of rejected events 
+    inline size_type rejected_counter () const { return m_rejected ; }    
+    // ======================================================================
+  public: // as sums 
+    // ======================================================================
+    /// number of accepted events 
+    inline size_type accepted_sum     () const { return m_accepted ; }
+    /// number of rejected events 
+    inline size_type rejected_sum     () const { return m_rejected ; }    
+    /// total number of events 
+    inline size_type total_sum        () const { return m_accepted + m_rejected ; }    
     // ======================================================================
   public: // the main method 
     // ======================================================================
@@ -65,6 +81,8 @@ namespace Ostap
      */
     inline Ostap::Math::ValueWithError efficiency () const
     { return binomEff () ; }
+    // ======================================================================
+  public: 
     // ======================================================================
     /** convert counter to binomial efficiency
      *  - evaluate the binomial efficiency for Bernulli scheme    
@@ -196,13 +214,25 @@ namespace Ostap
     /// update the counter 
     inline EffEntity& operator+= ( const EffEntity&  value ) { return add ( value ) ; }
     // ======================================================================    
-    public: // Statistics interface
+  public: // Statistics interface
     // ======================================================================
     /// add new value to the counter
     void update ( const double x ) override { add ( 0 != x ) ; }
-    /// reset  the context
+    /// reset counter 
     void reset  () override ;
-    // ======================================================================  
+    // ======================================================================
+  public : 
+    // ======================================================================
+    /** is it ok ?
+     *  - counter is not empty
+     */
+    inline bool ok () const { return !empty () ; } 
+    // ======================================================================
+  public:
+    // ======================================================================
+    /// swap two counters
+    void swap ( EffEntity& right ) ;
+    // ======================================================================    
   private :
     // ======================================================================
     /// number of accepted events 
@@ -214,15 +244,18 @@ namespace Ostap
   // ========================================================================
   /// add two counters 
   inline EffEntity operator+( const EffEntity& a , const EffEntity& b )
-  { EffEntity c{ a } ; c+= b ; return c ; }
+  { EffEntity c { a } ; c += b ; return c ; }
   // ========================================================================
   /// add two counters 
   inline EffEntity operator+( const EffEntity& a , const bool       b )
-  { EffEntity c { a } ; c+= b ; return c ; }
+  { EffEntity c { a } ; c += b ; return c ; }
   // ========================================================================
   /// add two counters 
   inline EffEntity operator+( const bool       b , const EffEntity& a ) 
-  { EffEntity c { a } ; c+= b ; return c ; }
+  { EffEntity c { a } ; c += b ; return c ; }
+  // ========================================================================
+  /// swap two counters 
+  inline void swap ( EffEntity&  a , EffEntity&  b  ) { a.swap ( b ) ; }
   // ========================================================================
 } //                                               The end of namespace Ostap 
 // ==========================================================================

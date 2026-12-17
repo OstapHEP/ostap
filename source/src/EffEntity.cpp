@@ -44,6 +44,15 @@ Ostap::EffEntity::EffEntity
 // ============================================================================
 void Ostap::EffEntity::reset ()  { m_accepted = 0 ; m_rejected = 0 ; } 
 // ============================================================================
+// swap two counters
+// ============================================================================
+void Ostap::EffEntity::swap
+( Ostap::EffEntity& right )
+{
+  std::swap ( m_accepted , right. m_accepted ) ;
+  std::swap ( m_rejected , right. m_rejected ) ;  
+}
+// ============================================================================
 /* convert counter to binomial efficiency
  *  - evaluate the binomial efficiency for Bernulli scheme    
  *  @see Ostap::Math::ValueWithError 

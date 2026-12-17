@@ -1,8 +1,10 @@
 ## New features 
 
   1. `ostap.utils.core` : add three new function `ensure`, `requite` and `verify` 
-  1. Add `Ostap::WEffEntity` - weighted analogue of `Ostap::EffEntity`
-  
+  1. Add `Ostap::WEffEntity` - weighted analogue of `Ostap::EffEntity`	 
+  1. Polishing of `Ostap::WEffEntity` and unification with `Ostap::EffEntity`
+  1. Add `data_eff` function to `ostap.stats.statvars` to get the efficiency of the certain cut/requirement
+
 ## Bug fixes 
 
 ## Backward incompatible

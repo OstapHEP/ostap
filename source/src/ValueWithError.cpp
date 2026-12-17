@@ -1071,7 +1071,7 @@ Ostap::Math::ValueWithError Ostap::Math::abs
 ( const Ostap::Math::ValueWithError& a )
 { return ValueWithError ( std::fabs ( a.value() ) , a.cov2() ) ; }
 // ============================================================================
-/* evaluate the binomial efficiency for Bernulli scheme with
+/*  Evaluate the binomial efficiency for Bernulli scheme with
  *  @param n (INPUT) number of 'success'
  *  @param N (INPUT) total number
  *  @return the binomial efficiency
@@ -1184,7 +1184,7 @@ Ostap::Math::binomEff2
   const bool zeroA = _zero ( vA      ) ;
   const bool zeroR = _zero ( vR      ) ;
   //
-  if      ( zeroA && zeroR ) { return ValueWithError  ( 1 , -1 ) ; }
+  if      ( zeroA && zeroR ) { return ValueWithError  ( 1 , 1 ) ; }
   else if ( zeroA          ) { return 1.0 - binomEff2 ( nRejected , nAccepted ) ; }
   //
   return 1.0 / ( 1.0 + ( nRejected / nAccepted ) ) ;

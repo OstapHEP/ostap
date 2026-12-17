@@ -123,7 +123,7 @@ namespace Ostap
      *  @return status code 
      *  @see Ostap::Math::WStatistics
      *  @attention selection is treated as boolean 
-     *  @attention for weighted datasets, the weigth is treated as boolean! 
+     *  @attention for weighted datasets, the weight is treated as boolean! 
      */
     Ostap::StatusCode get_stat
     ( const RooAbsData*         data                           ,
@@ -160,7 +160,7 @@ namespace Ostap
       const Ostap::EventIndex   last       = Ostap::LastEvent  , 
       const Ostap::DataType     xmin       = Ostap::MinValue   ,
       const Ostap::DataType     xmax       = Ostap::MaxValue   ) const ;
-   // ========================================================================    
+    // ========================================================================    
   public:  // Statistics2 & WStatistics2 
     // ========================================================================
     /** Fill/update statistical counter 

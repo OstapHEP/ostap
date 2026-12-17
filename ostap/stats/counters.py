@@ -16,10 +16,11 @@ __date__    = "2009-09-12"
 __version__ = ""
 # =============================================================================
 __all__     = (
-    'SE'             , ## simple smart counter (1-bi histo)    C++ Ostap::StatEntity 
-    'WSE'            , ## simple smart counter with weight :   C++ Ostap::WStatEntity 
-    'NSE'            , ## simple smart running counter     :   c++ Ostap::NStatEntity
-    'EE'             , ## simple (binomial) efficiency counter C++ Ostap::EffEntity
+    'SE'             , ## simple smart counter (1-bi histo)      C++ Ostap::StatEntity 
+    'WSE'            , ## simple smart counter with weight :     C++ Ostap::WStatEntity 
+    'NSE'            , ## simple smart running counter     :     C++ Ostap::NStatEntity
+    'EE'             , ## simple (binomial)   efficiency counter C++ Ostap::EffEntity
+    'WEE'            , ## weighted versiso of efficiency counter C++ Ostap::WEffEntity
     ## 
     'EffCounter'     , ## simple counter for efficiency
     'ECDF'           , ##          empirical cumulative distribution function 
@@ -42,6 +43,7 @@ SE    = Ostap.StatEntity
 WSE   = Ostap.WStatEntity 
 NSE   = Ostap.NStatEntity 
 EE    = Ostap.EffEntity
+WEE   = Ostap.WEffEntity
 
 # =============================================================================
 # minor decoration for StatEntity 
@@ -372,29 +374,33 @@ NSE  .__str__  = lambda s : table_counters ( { '' : s } , title = 'Counter' )
 # ============================================================================
 
 # ============================================================================
-## nice print for EffEntity 
+## nice print for Ostap::EffEntity 
 def _ee_table_ ( cnt              ,
                  title     = ''   ,
                  prefix    = ''   ,
                  precision = 4    ,
                  width     = 6    ,
                  style     = None ) :
-    """ Nice print for EffEntity 
+    """ Nice print for Ostap.EffEntity 
     """
-    rows = [ ( '#accepted' , '#rejected' , 'eff [%]' , '' ) ]
+    from   ostap.logger.symbols  import sum_symbol, eff_symbol        
+    rows = [ ( '#' , '%s accepted' % sum_symbol , '%s rejected' % sum_symbol , '%s [%%]' % eff_symbol , '' ) ]
     
-    e = cnt.efficiency() * 100
-    e , expo = e.pretty_print ( width     = width     ,
-                                precision = precision )
+    e        = cnt.efficiency () * 100
+    accepted = cnt.accepted   ()
+    rejected = cnt.rejected   ()
     
-    if expo : row  = '%s' % cnt.accepted() , '%s' % cnt.rejected() , e , '%s10^%+d' % ( times , expo ) 
-    else    : row  = '%s' % cnt.accepted() , '%s' % cnt.rejected() , e 
+    e , expo = e.pretty_print ( width = width , precision = precision , parentheses = False )
+    n = '%d' % cnt.nEntries   ()
+    
+    from ostap.logger.pretty import format_pow10 
+    row  = n , '%s' % accepted , '%s' % rejected , e , ( '[%s]' % format_pow10  ( expo ) ) if expo else '' 
     rows.append ( row )
 
     import ostap.logger.table as T
     rows = T.remove_empty_columns ( rows ) 
     if not title : title = 'Efficiency counter' 
-    table = T.table ( rows , prefix = prefix , title = title , alignment = "cccc" , style = style )
+    table = T.table ( rows , prefix = prefix , title = title , alignment = "cccccc" , style = style )
     #
     return table 
 
@@ -403,32 +409,83 @@ EE.__str__  = _ee_table_
 EE.__repr__ = _ee_table_
 
 # ============================================================================
-## Binomial efficiency for Ostap::EffEntity (as python property)
-#  @code
-#  cnt = ...
-#  cnt.eff
-#  @endcode
-#  @see Ostap::EffEntity::efficiency
-def _ee_eff_ ( counter ) :
-    """ Binomial efficiency for `Ostap.EffEntity` (as python property)
-    >>> cnt = ...
-    >>> cnt.eff
-    - see `Ostap.EffEntity.efficiency`
+## nice print for Ostap::WEffEntity 
+def _wee_table_ ( cnt              ,
+                  title     = ''   ,
+                  prefix    = ''   ,
+                  precision = 4    ,
+                  width     = 6    ,
+                  style     = None ) :
+    """ Nice print for Ostap.WEffEntity 
     """
-    return counter.efficiency () 
+    from   ostap.logger.symbols  import sum_symbol, eff_symbol 
+    rows = [ ( '#' , '%s accepted' % sum_symbol , '' ,
+               '%s rejected' % sum_symbol , '' ,  '%s [%%]' % eff_symbol , '' ) ]
+    
+    efficiency = cnt.efficiency   () * 100
+    accepted   = cnt.accepted_sum ()
+    rejected   = cnt.rejected_sum ()
+    
+    e , expo_e = efficiency.pretty_print ( width = width , precision = precision , parentheses = False )
+    a , expo_a = accepted  .pretty_print ( width = width , precision = precision , parentheses = False )
+    r , expo_r = rejected  .pretty_print ( width = width , precision = precision , parentheses = False )
 
-EE.eff      = property ( _ee_eff_  , None , None , _ee_eff_.__doc__ )
+    from ostap.logger.pretty import format_pow10 
+    expo_e = '[%s]' % format_pow10 ( expo_e ) if expo_e else ''
+    expo_a = '[%s]' % format_pow10 ( expo_a ) if expo_a else ''
+    expo_r = '[%s]' % format_pow10 ( expo_r ) if expo_r else ''
+
+    n   = '%d' % cnt.nEntries () 
+    row = n , a , expo_a , r , expo_r , e , expo_e
+    rows.append ( row )
+
+    import ostap.logger.table as T
+    rows = T.remove_empty_columns ( rows ) 
+    if not title : title = '(W)Efficiency counter' 
+    table = T.table ( rows , prefix = prefix , title = title , alignment = "cccccccccccc" , style = style )
+    #
+    return table 
+
+WEE.table    = _wee_table_
+WEE.__str__  = _wee_table_
+WEE.__repr__ = _wee_table_
 
 _new_methods_ += [
     SE    .__repr__   ,
     SE    .__str__    ,
     NSE   .__repr__   ,
     NSE   .__str__    ,
-    table_counters ,
+    table_counters    ,
     EE    . table     ,
     EE    .__repr__   ,
     EE    .__str__    , 
-    EE    .eff        ]
+    WEE   .table      , 
+    WEE   .__str__    , 
+    WEE   .__repr__   ]
+    
+# ============================================================================
+## Efficiency for Ostap::(W)EffEntity (as python property)
+#  @code
+#  cnt = ...
+#  cnt.eff
+#  @endcode
+#  @see Ostap::EffEntity::efficiency
+#  @see Ostap::EEffEntity::efficiency
+def _ee_eff_ ( counter ) :
+    """ Efficiency for `Ostap.(W)EffEntity` (as python property)
+    >>> cnt = ...
+    >>> cnt.eff
+    - see `Ostap.EffEntity.efficiency`
+    - see `Ostap.WEffEntity.efficiency`
+    """
+    return counter.efficiency () 
+
+EE .eff     = property ( _ee_eff_  , None , None , _ee_eff_.__doc__ )
+WEE.eff     = property ( _ee_eff_  , None , None , _ee_eff_.__doc__ )
+
+_new_methods_ += [
+    EE    .eff        , 
+    WEE   .eff        ]
     ## 
 
 # =============================================================================
@@ -452,7 +509,7 @@ _new_methods_ += [
 
 # ==============================================================================
 ## @class EffCounter
-#  A primitive "effciciency" counter
+#  A primitive "efficiency" counter
 #  - It keeps number of `accepted` and `rejected` entries
 #  and allows to calcuale the (binomial) efficiency
 #  @code
@@ -464,7 +521,7 @@ _new_methods_ += [
 #  eff = cnt.eff 
 #  @endcode 
 class EffCounter(object):
-    """ A primitive `effciency' counter
+    """ A primitive `efficiency' counter
     - It keeps number of `accepted` and `rejected` entries
     and allows to calcuale the (binomial) efficiency
 
@@ -531,7 +588,7 @@ class EffCounter(object):
     def __iadd__  ( self , other ) :
         """ Increment the counter
         """
-        if isinstance ( other , EffCounter ) :
+        if isinstance   ( other , EffCounter ) :
             self.__A += other.accepted
             self.__R += other.rejected
             return self
@@ -577,7 +634,6 @@ class EffCounter(object):
         """
         self.__A = 0
         self.__R = 0
-        
         return self
     
 # ============================================================================
@@ -591,19 +647,23 @@ def _ec_table_ ( cnt              ,
     """ Nice print for EffCounter  
     """
     rows = [ ( '#accepted' , '#rejected' , 'eff [%]' , '' ) ]
-    
-    e = 100 * cnt.efficiency 
-    e , expo = e.pretty_print ( width     = width     ,
-                                precision = precision )
-    
-    if expo : row  = '%s' % cnt.accepted , '%s' % cnt.rejected , e , '%s10^%+d' % ( times , expo ) 
-    else    : row  = '%s' % cnt.accepted , '%s' % cnt.rejected , e 
-    rows.append ( row )
 
+    efficinecy = cnt.efficiency * 100
+    accepted   = cnt.accepted
+    rejected   = cnt.rejected 
+    
+    e , expo_e = efficiency.pretty_print ( width = width , precision = precision , parentheses = False )
+
+    n = '%d' % cnt.total
+    
+    from ostap.logger.pretty import format_pow10     
+    row  = n , '%s' % accepted , '%s' % rejected , e , ( '[%s]' % format_pow10  ( expo ) ) if expo else '' 
+    rows.append ( row )
+    
     import ostap.logger.table as T
     rows = T.remove_empty_columns ( rows ) 
-    if not title : title = 'Effficiency counter'
-    table = T.table ( rows , prefix = prefix , title = title , alignment = "cccc" , style = style )
+    if not title : title = 'Efficiency counter'
+    table = T.table ( rows , prefix = prefix , title = title , alignment = "ccccccc" , style = style )
     #
     return table 
 
@@ -690,6 +750,18 @@ _new_methods_ += [
     Ostap.Math.WCovariances.__repr__ ,
 ]
 
+
+# ==============================================================================
+## Update WEffCounter 
+def _wee_iadd_ ( wee , other ) :
+    """ Update WEffCounter
+    """
+    if isinstance ( other , EffCounter ) :
+        other = EE ( other.accepted , other.rejected )
+    return wee.add ( other ) 
+
+WEE.__iadd__ = _wee_iadd_
+
 # ==============================================================================
 ## REDUCE 
 # ==============================================================================
@@ -733,21 +805,23 @@ WSE.__reduce__ = _wse_reduce_
 NSE.__reduce__ = _nse_reduce_
 
 # =============================================================================
-## Reduce Ostap::EffEntity 
+## Reduce Ostap::(W)EffEntity 
 def _ee_reduce_ ( cnt ) :
-    """ Reduce `Ostap.EffEntity` object
+    """ Reduce `Ostap.(W)EffEntity` object
     """
-    return  root_factory , ( type ( cnt )    ,
-                             cnt.accepted () ,
-                             cnt.rejected () )
+    return  root_factory , ( type ( cnt )            ,
+                             cnt.accepted_counter () ,
+                             cnt.rejected_counter () )
 
-EE .__reduce__ =  _ee_reduce_
+EE  .__reduce__ =  _ee_reduce_
+WEE .__reduce__ =  _ee_reduce_
 
 _new_methods_ += [
-    SE .__reduce__ , 
-    WSE.__reduce__ , 
-    NSE.__reduce__ , 
-    EE .__reduce__ , 
+    SE  .__reduce__ , 
+    WSE .__reduce__ , 
+    NSE .__reduce__ , 
+    EE  .__reduce__ , 
+    WEE .__reduce__ , 
 ]
 
 # ==============================================================================
