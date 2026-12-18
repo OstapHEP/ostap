@@ -66,8 +66,7 @@ import ostap.math.models
 import ROOT, math
 # =============================================================================
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.wide' )
-else                       : logger = getLogger ( __name__             )
+logger = getLogger ( 'ostap.fitting.wide' )
 # =============================================================================
 models = [] 
 # =============================================================================

@@ -42,8 +42,7 @@ import ROOT, array, math
 # logging
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.histos.axes' )
-else                       : logger = getLogger( __name__          )
+logger = getLogger ( 'ostap.histos.axes' )
 # =============================================================================
 logger.debug ( "Decoration of histogram' axes")
 # =============================================================================

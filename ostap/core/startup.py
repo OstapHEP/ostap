@@ -21,8 +21,7 @@ from ostap.utils.basic import with_ipython
 ## logging
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' == __name__ : logger = getLogger ( 'ostap.core.startup' )
-else                      : logger = getLogger ( __name__ )
+logger = getLogger ( 'ostap.core.startup' )
 # =============================================================================
 ## check if the file is actually "empty"
 def _empty_ ( fname ) :

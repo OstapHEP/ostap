@@ -49,8 +49,7 @@ import sys
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.logger.graphics' )
-else                       : logger = getLogger( __name__                )
+logger = getLogger( 'ostap.logger.graphics' )
 # =============================================================================
 if 'win32' == sys.platform : # ================================================
     # =========================================================================

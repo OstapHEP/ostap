@@ -115,8 +115,7 @@ import ostap.io.root_file
 import ROOT
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' == __name__ : logger = getLogger ( 'ostap.io.dump_root' )
-else                      : logger = getLogger ( __name__             )
+logger = getLogger ( 'ostap.io.dump_root' )
 # =============================================================================
 # dump list of objects into ROOT-file 
 def dump_root ( objects , rfile  = '' ) :

@@ -25,8 +25,7 @@ from   ostap.fitting.pdfbasic  import PDF1, make_pdf
 import ROOT
 # =============================================================================
 from   ostap.logger.logger     import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.transform_pdf' )
-else                       : logger = getLogger ( __name__                      )
+logger = getLogger ( 'ostap.fitting.transform_pdf' )
 # =============================================================================
 ## @class TrPDF
 #  PDF of the transformed variable.

@@ -29,8 +29,7 @@ import ROOT
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.histos.roc' )
-else                       : logger = getLogger( __name__           )
+logger = getLogger ( 'ostap.histos.roc' )
 # =============================================================================
 ## symbols to indicate the efficiency
 _effs = ( 'e' , 'eff' , 'effs'   , 'effic'     , 'efficiency' )

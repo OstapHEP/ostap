@@ -145,8 +145,7 @@ from   ostap.fitting.fithelpers import ( ShiftAndScale , Shift    , Scale   ,
 import ROOT, math
 # =============================================================================
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.distributions' )
-else                       : logger = getLogger ( __name__                      )
+logger = getLogger ( 'ostap.fitting.distributions' )
 # =============================================================================
 models  = []
 # =============================================================================

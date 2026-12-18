@@ -29,8 +29,7 @@ import ROOT, os, sys
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.frames.tree_reduce' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.frames.tree_reduce' )
 # =============================================================================
 logger.debug ( "`Reduce' TTree using ROOT::RDataFrame object")
 # =============================================================================

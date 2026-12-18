@@ -21,8 +21,7 @@ import ostap.fitting.roofit
 import ROOT, random, time, sys, datetime  
 # ============================================================================= 
 from   ostap.logger.logger      import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'test_fitting_in_range_2d' )
-else                       : logger = getLogger ( __name__  )
+logger = getLogger ( 'ostap.fitting.test_fitting_in_range_2d' )
 # ============================================================================= 
 ## set batch from environment 
 batch_env ( logger )

@@ -19,8 +19,7 @@ import ROOT, random, sys, ipyparallel
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' == __name__  : logger = getLogger ( 'test_parallel_parallel_ipyparallel' )
-else                       : logger = getLogger ( __name__ )
+logger = getLogger ( 'ostap.test_parallel_parallel_ipyparallel' )
 # =============================================================================
 batch_env ( logger ) 
 # =============================================================================

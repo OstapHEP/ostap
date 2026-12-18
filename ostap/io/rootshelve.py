@@ -123,8 +123,7 @@ from   ostap.core.core         import Ostap
 import ROOT, shelve, zlib, os, ctypes, cppyy, cppyy.ll 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' == __name__ : logger = getLogger ( 'ostap.io.rootshelve' )
-else                      : logger = getLogger ( __name__              )
+logger = getLogger ( 'ostap.io.rootshelve' )
 # =============================================================================
 logger.debug ( "Simple generic ROOT-based shelve-like-database" )
 # =============================================================================

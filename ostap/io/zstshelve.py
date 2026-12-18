@@ -144,8 +144,7 @@ from   ostap.io.dbase           import TmpDB
 import shelve
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' == __name__ : logger = getLogger ( 'ostap.io.zstshelve' )
-else                      : logger = getLogger ( __name__             )
+logger = getLogger ( 'ostap.io.zstshelve' )
 # =============================================================================
 logger.debug ( "Simple generic (c)Pickle-based `ZST'-database"    )
 # =============================================================================

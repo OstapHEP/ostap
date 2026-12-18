@@ -82,8 +82,7 @@ import ostap.histos.axes
 import ROOT, sys, random, math
 # =============================================================================
 from   ostap.logger.logger   import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.fithelpers')
-else                       : logger = getLogger ( __name__                  )
+logger = getLogger ( 'ostap.fitting.fithelpers')
 # =============================================================================
 try                : from string import            ascii_letters
 except ImportError : from string import letters as ascii_letters
@@ -91,7 +90,6 @@ except ImportError : from string import letters as ascii_letters
 ## possible numerical types for variables 
 numvar_types = num_types + ( VE , )
 # =============================================================================
-
 
 # =============================================================================
 ## @class NameDuplicates

@@ -144,8 +144,7 @@ from   ostap.io.dbase           import TmpDB
 import shelve, bz2 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' == __name__ : logger = getLogger ( 'ostap.io.bz2shelve' )
-else                      : logger = getLogger ( __name__             )
+logger = getLogger ( 'ostap.io.bz2shelve' )
 # =============================================================================
 logger.debug ( "Simple generic (c)Pickle-based ``bzip2''-database"    )
 # =============================================================================

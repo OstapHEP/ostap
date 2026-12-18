@@ -28,8 +28,7 @@ import ostap.fitting.variables
 import ROOT, math, abc 
 # =============================================================================
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.pypdf' )
-else                       : logger = getLogger ( __name__              )
+logger = getLogger ( 'ostap.fitting.pypdf' )
 # =============================================================================
 # @class PyPDF
 # Very simple "Pythonic" PDF

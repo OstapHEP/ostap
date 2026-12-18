@@ -23,8 +23,7 @@ import ROOT, math, ctypes
 # logging 
 # =============================================================================
 from ostap.logger.logger      import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.fitting.minuit' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.fitting.minuit' )
 # =============================================================================
 logger.debug ( 'Some useful decorations for (T)Minuit functions')
 # =============================================================================

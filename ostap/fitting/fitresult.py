@@ -21,8 +21,7 @@ import ROOT
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.fitting.fitresult' )
-else                       : logger = getLogger( __name__                  )
+logger = getLogger( 'ostap.fitting.fitresult' )
 # =============================================================================
 logger.debug ( 'Tiny decoration for ROOT.FitResult object')
 # =============================================================================

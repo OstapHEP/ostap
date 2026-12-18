@@ -44,8 +44,7 @@ import ostap.fitting.fit2d
 import ROOT 
 # =============================================================================
 from   ostap.logger.logger     import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.models_2d' )
-else                       : logger = getLogger ( __name__                  )
+logger = getLogger ( 'ostap.fitting.models_2d' )
 # =============================================================================
 models = []
 # =============================================================================

@@ -144,8 +144,7 @@ from   ostap.io.compress_shelve import CompressShelf, HIGHEST_PROTOCOL
 from   ostap.io.dbase           import TmpDB 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' == __name__ : logger = getLogger ( 'ostap.io.lzshelve' )
-else                      : logger = getLogger ( __name__             )
+logger = getLogger ( 'ostap.io.lzshelve' )
 # =============================================================================
 logger.debug ( "Simple generic (c)pickle-based `LZMA'-database" )
 # =============================================================================

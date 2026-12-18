@@ -254,8 +254,7 @@ __all__ = (
     )
 # =============================================================================
 from   ostap.logger.logger          import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.models' )
-else                       : logger = getLogger ( __name__               )
+logger = getLogger ( 'ostap.fitting.models' )
 # =============================================================================
 from ostap.fitting.pdfbasic      import *
 logger.debug ("Import 1D-fit machinery            from 'fit1d'"         )

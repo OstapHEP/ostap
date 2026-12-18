@@ -31,8 +31,7 @@ import ROOT
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.fitting.efficiency' )
-else                       : logger = getLogger( __name__                   )
+logger = getLogger ( 'ostap.fitting.efficiency' )
 # ==============================================================================
 logger.debug ( 'Utilities to get efficiency using RooFit machinery')
 # ==============================================================================

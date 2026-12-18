@@ -62,8 +62,7 @@ import ostap.fitting.roofit
 import ROOT, abc, sys  
 # ==============================================================================
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.roostats' )
-else                       : logger = getLogger ( __name__                 )
+logger = getLogger ( 'ostap.fitting.roostats' )
 # ==============================================================================
 _new_methods_ = []
 # ==============================================================================

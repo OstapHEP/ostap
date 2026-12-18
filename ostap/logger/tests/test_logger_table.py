@@ -12,8 +12,7 @@ import ROOT
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'test_logger_table'  )
-else                       : logger = getLogger ( __name__             )
+logger = getLogger ( 'ostap.test_logger_table'  )
 # =============================================================================
 import ostap.logger.table as T
 

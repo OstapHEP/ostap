@@ -31,7 +31,7 @@ import ROOT, array, os, random, math
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-logger = getLogger ( 'ostap.test_tools_tmva2' )
+logger = getLogger ( 'ostap.tools.test_tools_tmva2' )
 # ==============================================================================
 ## set batch from environment 
 batch_env ( logger )

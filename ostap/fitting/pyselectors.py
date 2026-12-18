@@ -121,8 +121,7 @@ import ROOT, os, cppyy, math, sys
 # =============================================================================
 from   ostap.logger.logger      import getLogger
 from   ostap.logger.colorized   import attention, allright
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.pyselectors' )
-else                       : logger = getLogger ( __name__          )
+logger = getLogger ( 'ostap.fitting.pyselectors' )
 # =============================================================================
 _new_methods_ = []
 # =============================================================================

@@ -28,8 +28,7 @@ import ostap.logger.table       as     T
 import ROOT, math
 # =============================================================================
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.convolution' )
-else                       : logger = getLogger ( __name__         )
+logger = getLogger ( 'ostap.fitting.convolution' )
 # =============================================================================
 ## helper class to keep convolution configuration
 class CnvConfig(object) :

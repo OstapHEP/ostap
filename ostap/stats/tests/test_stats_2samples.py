@@ -16,7 +16,7 @@ import ostap.logger.table      as     T
 import random, array    
 # ==============================================================================
 from   ostap.logger.logger import getLogger 
-logger = getLogger ( 'ostap.tests_stats_2samples' )
+logger = getLogger ( 'ostap.stats.tests_stats_2samples' )
 # ==============================================================================
 batch_env ( logger ) 
 # =============================================================================

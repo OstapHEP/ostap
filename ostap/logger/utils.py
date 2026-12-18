@@ -61,9 +61,7 @@ import time, os, sys, math  ## attention here!!
 # logging 
 # =============================================================================
 from   ostap.logger.logger    import getLogger, logColor, logNoColor 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.logger.utils' )
-else                       : logger = getLogger( __name__ )
-del getLogger 
+logger = getLogger ( 'ostap.logger.utils' )
 # =============================================================================
 ## format list of strings into multicolumn string
 #  @code 
@@ -298,7 +296,7 @@ if '__main__' == __name__ :
 
     from ostap.utils.docme import docme
     docme ( __name__ , logger = logger )
-        
+    
 # =============================================================================
 ##                                                                     The END 
 # =============================================================================

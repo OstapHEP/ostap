@@ -40,8 +40,7 @@ import ROOT, numpy
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.fitting.ds2numpy' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.fitting.ds2numpy' )
 # =============================================================================
 logger.debug( 'Convert RooDataSet into numpy array')
 # =============================================================================

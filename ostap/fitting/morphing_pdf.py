@@ -27,8 +27,7 @@ from   ostap.core.ostap_types import integer_types
 import ROOT
 # =============================================================================
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.morphing_pdf' )
-else                       : logger = getLogger ( __name__                     )
+logger = getLogger ( 'ostap.fitting.morphing_pdf' )
 # =============================================================================
 ## @class LinearMorph_pdf
 #  Wrapper for <code>RooIntegralMorth</code> PDF

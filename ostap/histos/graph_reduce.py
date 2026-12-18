@@ -31,7 +31,7 @@ def graph_factory ( klass     ,
                     attmarker , 
                     xvalues   ,
                     yvalues   ) :
-    """Reconstruct/deserialize/unpickle `ROOT.TGraph` object
+    """ Reconstruct/deserialize/unpickle `ROOT.TGraph` object
     -see `ROOT.TGraph`
     """
     graph = klass ()

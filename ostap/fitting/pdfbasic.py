@@ -89,8 +89,7 @@ import ostap.fitting.roocollections
 import ROOT, numpy, math,  random, sys, abc, warnings   
 # =============================================================================
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.basic' )
-else                       : logger = getLogger ( __name__              )
+logger = getLogger ( 'ostap.fitting.pdfbasic' )
 # =============================================================================
 ## @var bkg_types
 #  shortcuts for predefined backgroud types 

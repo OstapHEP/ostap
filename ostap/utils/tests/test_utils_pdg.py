@@ -16,8 +16,7 @@ import ostap.logger.table     as     T
 # logging 
 # ============================================================================= 
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'test_utils_pdg' )
-else                       : logger = getLogger ( __name__  )
+logger = getLogger ( 'ostap.utils.test_utils_pdg' )
 # =============================================================================
 
 def test_pdg ():

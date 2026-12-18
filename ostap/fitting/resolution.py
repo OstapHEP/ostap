@@ -97,8 +97,7 @@ from   ostap.fitting.fit1d      import RESOLUTION, CheckMean
 import ROOT, math 
 # =============================================================================    
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.resolution' )
-else                       : logger = getLogger ( __name__                   )
+logger = getLogger ( 'ostap.fitting.resolution' )
 # =============================================================================
 models = set()
 # =============================================================================

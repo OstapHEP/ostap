@@ -45,8 +45,7 @@ import ostap.fitting.roocollections
 import ROOT, math, random 
 # =============================================================================
 from   ostap.logger.logger     import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.utils' )
-else                       : logger = getLogger ( __name__              )
+logger = getLogger ( 'ostap.fitting.utils' )
 # =============================================================================
 ZERO = ROOT.RooFit.RooConst ( 0 ) 
 ONE  = ROOT.RooFit.RooConst ( 1 ) 

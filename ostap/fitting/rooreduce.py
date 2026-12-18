@@ -32,8 +32,7 @@ import ROOT, array, ctypes, math
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.fitting.rooreduce' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.fitting.rooreduce' )
 # =============================================================================
 logger.debug( 'Some useful decorations for RooFit variables')
 # =============================================================================

@@ -78,8 +78,7 @@ import ROOT, sys, math, ctypes, array, numpy
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.histos.histos' )
-else                       : logger = getLogger( __name__          )
+logger = getLogger ( 'ostap.histos.histos' )
 # =============================================================================
 logger.debug ( 'Decoration of historams')
 # =============================================================================

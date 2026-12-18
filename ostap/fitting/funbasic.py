@@ -57,8 +57,7 @@ import ostap.fitting.roocollections
 import ROOT, numpy, math, sys, abc  
 # =============================================================================
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.funbasic' )
-else                       : logger = getLogger ( __name__                 )
+logger = getLogger ( 'ostap.fitting.funbasic' )
 # =============================================================================
 constant_types = num_types + ( ROOT.RooConstVar , ) 
 # =============================================================================

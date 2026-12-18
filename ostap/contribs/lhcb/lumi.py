@@ -17,7 +17,7 @@
 #  @author Vanya BELYAEV Ivan.Belyaev@itep.ru
 #  @date   2012-10-16
 # =============================================================================
-"""Helper function to extract luminosity (LHCb specific)
+""" Helper function to extract luminosity (LHCb specific)
 
 Get lumi :
 
@@ -45,8 +45,7 @@ import ROOT, os
 # logging 
 # =============================================================================
 from ostap.logger.logger   import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.contribs.lhcb.lumi' )
-else                       : logger = getLogger ( __name__        )
+logger = getLogger ( 'ostap.contribs.lhcb.lumi' )
 # ==============================================================================
 lumi_tree = 'GetIntegratedLuminosity/LumiTuple'
 lumi      = 'IntegratedLuminosity'

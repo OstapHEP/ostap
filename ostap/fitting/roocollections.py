@@ -804,7 +804,7 @@ if '__main__' == __name__ :
     
     # ========================================================================
     from ostap.logger.logger import getLogger 
-    logger = getLogger( 'ostap.fitting.roocollections' )
+    logger = getLogger ( 'ostap.fitting.roocollections' )
 
     from ostap.utils.docme import docme
     docme ( __name__ , logger = logger )

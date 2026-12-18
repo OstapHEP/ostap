@@ -34,8 +34,7 @@ import ROOT
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.histos.compare' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.histos.compare' )
 # =============================================================================
 logger.debug ( "Specific comparison of histograms" ) 
 # =============================================================================

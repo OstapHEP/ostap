@@ -16,8 +16,7 @@ import ostap.logger.table     as     T
 import random, math 
 # =============================================================================
 from   ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'tests_stats_average' )
-else                       : logger = getLogger ( __name__              )
+logger = getLogger ( 'ostap.stats.tests_stats_average' )
 # =============================================================================
 batch_env ( logger ) 
 # =============================================================================

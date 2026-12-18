@@ -22,8 +22,7 @@ import ostap.fitting.roocollections
 import ROOT 
 # =============================================================================
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.constraint' )
-else                       : logger = getLogger ( __name__                   )
+logger = getLogger ( 'ostap.fitting.constraint' )
 # =============================================================================
 ## make constrained PDF 
 def make_constrained ( pdf , *constraints ) :

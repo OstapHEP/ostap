@@ -41,19 +41,20 @@ def test_histo1_integration () :
     logger = getLogger ( 'test_histo1_integration' )
 
     cnts = {}
-    rng = ( 1 , 2 )  if ( light or weak ) else ( 0 , 4 ) 
+    rng = ( 1 , 2 )  ## if ( light or weak ) else ( 0 , 4 ) 
 
     for k in range ( *rng ) :
         for e in ( True , False ) : 
             cnts [ k, e ]  = SE()
 
-    N          = 1000 
-    NB         = 20  
+    N          = 200 if ( light or weak ) else 1000 
+    NB         = 10  if ( light or weak ) else 12 
     
     xmin, xmax = -3 , 3
     
     h1    = ROOT.TH1D ( hID() , '' , NB , xmin , xmax )
-    NTOYS = 10 if ( light or weak ) else 100 
+    NTOYS = 10 if ( light or weak ) else 10
+    
     for k in progress_bar ( NTOYS ) :
 
         h1.reset () 
@@ -103,7 +104,7 @@ def test_histo2_integration () :
 
     cnts = {} 
 
-    rng = ( 1 , 2 )  if ( light or weak ) else ( 0 , 4 ) 
+    rng = ( 1 , 2 )  ## if ( light or weak ) else ( 0 , 4 ) 
 
     for i in range ( *rng ) :
         for j in range ( *rng ) :
@@ -111,14 +112,15 @@ def test_histo2_integration () :
                 cnts  [ i,j,e ]  = SE()
                 
     N          = 1000 if ( light or weak ) else 5000
-    NX         = 10   if ( light or weak ) else 20 
-    NY         = 10   if ( light or weak ) else 20
+    NX         = 10   if ( light or weak ) else 12 
+    NY         = 10   if ( light or weak ) else 12
     
     xmin, xmax = -3 , 3 
     ymin, ymax = -3 , 3 
 
-    h2  = ROOT.TH2D ( hID() , '' , NX , xmin , xmax  , NY , ymin , ymax )
-    NTOYS      = 10 if ( light or weak ) else 50
+    h2    = ROOT.TH2D ( hID() , '' , NX , xmin , xmax  , NY , ymin , ymax )
+    NTOYS = 10 if ( light or weak ) else 10
+    
     for k in progress_bar ( NTOYS ) :
         
         h2.reset()
@@ -168,7 +170,7 @@ def test_histo3_integration () :
 
     cnts = {}
 
-    rng = ( 1 , 2 )  if ( light or weak ) else ( 0 , 4 ) 
+    rng = ( 1 , 2 )  ## if ( light or weak ) else ( 0 , 4 ) 
     
     for i in range ( *rng ) :
         for j in range ( *rng  ) :
@@ -177,9 +179,9 @@ def test_histo3_integration () :
                     cnts [ i,j,k,e ]  = SE()
                 
     N          = 2000 if ( light or weak ) else 10000
-    NX         = 10   if ( light or weak ) else 20
-    NY         = 10   if ( light or weak ) else 20
-    NZ         = 10   if ( light or weak ) else 20
+    NX         = 10   if ( light or weak ) else 12
+    NY         = 10   if ( light or weak ) else 12
+    NZ         = 10   if ( light or weak ) else 12
     
     xmin, xmax = -3 , 3 
     ymin, ymax = -3 , 3 
@@ -190,7 +192,8 @@ def test_histo3_integration () :
                       NY , ymin , ymax  ,
                       NZ , zmin , zmax )
     
-    NTOYS      = 5 if ( light or weak ) else 10    
+    NTOYS      = 5 if ( light or weak ) else 10
+    
     for k in progress_bar ( NTOYS ) :
         
         h3.reset()

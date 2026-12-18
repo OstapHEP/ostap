@@ -24,8 +24,7 @@ import ROOT, ctypes
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.fitting.funcs' )
-else                       : logger = getLogger( __name__              )
+logger = getLogger ( 'ostap.fitting.funcs' )
 # =============================================================================
 logger.debug ( 'Tiny decoration for ROOT.TF(1,2,3) objects')
 # =============================================================================

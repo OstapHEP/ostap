@@ -65,8 +65,7 @@ __all__     = (
 # =============================================================================
 from ostap.logger.logger import getLogger 
 logger = getLogger( __name__ )
-if '__main__' == __name__ : logger = getLogger ( 'ostap.core.pyrouts' )
-else                      : logger = getLogger ( __name__             )
+logger = getLogger ( 'ostap.core.pyrouts' )
 # =============================================================================
 logger.debug ( 'Zillions of decorations for ROOT/RooFit objects')
 # =============================================================================

@@ -42,8 +42,7 @@ import math
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.histos.histo_dump' )
-else                       : logger = getLogger( __name__                  )
+logger = getLogger ( 'ostap.histos.histo_dump' )
 # =============================================================================
 logger.debug ( "ASCII/Unicode 1D histogram renderer" )
 # =============================================================================

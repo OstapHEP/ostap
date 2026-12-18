@@ -36,8 +36,7 @@ import ROOT, cppyy, math, random, array
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'test_trees_addbranch' )
-else                       : logger = getLogger ( __name__               )
+logger = getLogger ( 'ostap.trees.test_trees_addbranch' )
 # =============================================================================
 batch_env ( logger ) 
 # =============================================================================

@@ -14,8 +14,7 @@ import ROOT
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'test_trees_cuts' )
-else                       : logger = getLogger ( __name__          )
+logger = getLogger ( 'ostap.trees.test_trees_cuts' )
 # ============================================================================= 
 batch_env ( logger ) 
 # =============================================================================

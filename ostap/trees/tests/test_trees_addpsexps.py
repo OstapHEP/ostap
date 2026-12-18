@@ -20,8 +20,7 @@ import ROOT, math, random
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'test_trees_addpexps' )
-else                       : logger = getLogger ( __name__              )
+logger = getLogger ( 'ostap.trees.test_trees_addpexps' )
 # =============================================================================
 batch_env ( logger ) 
 # =============================================================================

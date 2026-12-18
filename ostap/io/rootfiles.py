@@ -16,8 +16,7 @@ import ROOT
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.io.rootfiles' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger( 'ostap.io.rootfiles' )
 # =============================================================================
 ## @class RootFiles
 #  Some specialzation of gheneric class Files for ROOT files

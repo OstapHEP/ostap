@@ -36,8 +36,7 @@ from   ostap.fitting.pdfbasic import APDF1, PDF1, PDF2, PDF3
 import ROOT
 # =============================================================================
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.pdf_ops' )
-else                       : logger = getLogger ( __name__                )
+logger = getLogger ( 'ostap.fitting.pdf_ops' )
 # ========================================================================
 ## @class Prod1D_pdf
 #  Simple product of two pdfs

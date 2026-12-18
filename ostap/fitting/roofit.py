@@ -39,8 +39,7 @@ import ROOT, random, math, copy
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.fitting.rootfit' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.fitting.rootfit' )
 # =============================================================================
 logger.debug( 'Some useful decorations for RooFit objects')
 # =============================================================================

@@ -35,8 +35,7 @@ from   ostap.logger.pretty      import fmt_pretty_values
 import ROOT, math,  random
 # =============================================================================
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.basic' )
-else                       : logger = getLogger ( __name__              )
+logger = getLogger ( 'ostap.fitting.fit1d' )
 # =============================================================================
 ##  helper utilities to implement resolution models.
 # =============================================================================

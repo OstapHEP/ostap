@@ -68,8 +68,7 @@ import ostap.histos.histos
 import ROOT, math, array
 # =============================================================================
 from   ostap.logger.logger          import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.roofuncs' )
-else                       : logger = getLogger ( __name__                 )
+logger = getLogger ( 'ostap.fitting.roofuncs' )
 # =============================================================================
 ## @class BernsteinPoly
 #  Polynomial in Bernstein form

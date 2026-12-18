@@ -137,8 +137,7 @@ from   ostap.io.dbase           import TmpDB
 import shelve, zlib 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' == __name__ : logger = getLogger ( 'ostap.io.zipshelve' )
-else                      : logger = getLogger ( __name__             )
+logger = getLogger ( 'ostap.io.zipshelve' )
 # =============================================================================
 logger.debug ( "Simple generic (c)Pickle-based ``zipped''-database"   )
 # =============================================================================

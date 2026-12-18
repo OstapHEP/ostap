@@ -17,8 +17,7 @@ from   ostap.utils.root_utils import batch_env
 import ROOT, random, math  
 # =============================================================================
 from   ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'tests_stats_ustat' )
-else                       : logger = getLogger ( __name__            )
+logger = getLogger ( 'ostap.stats.tests_stats_ustat' )
 # ==============================================================================
 batch_env ( logger ) 
 # =============================================================================

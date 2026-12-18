@@ -83,8 +83,7 @@ import ROOT, math
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.frames.frames' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.frames.frames' )
 # =============================================================================
 logger.debug ( 'Some useful decorations for ROOT::RDataFrame objects')
 # =============================================================================

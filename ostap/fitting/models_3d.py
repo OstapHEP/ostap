@@ -38,8 +38,7 @@ import ostap.fitting.fit3d
 import ROOT, math
 # =============================================================================
 from   ostap.logger.logger     import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.models_3d' )
-else                       : logger = getLogger ( __name__                  )
+logger = getLogger ( 'ostap.fitting.models_3d' )
 # =============================================================================
 models = []
 # =============================================================================

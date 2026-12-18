@@ -17,8 +17,7 @@ import ROOT,random
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'test_stats_moment' )
-else                       : logger = getLogger ( __name__            )
+logger = getLogger ( 'ostap.stats.test_stats_moment' )
 # =============================================================================
 batch_env ( logger ) 
 # =============================================================================

@@ -44,8 +44,7 @@ import os, io, shutil, hashlib
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.io.duckdbdict' )
-else                       : logger = getLogger( __name__     )
+logger = getLogger( 'ostap.io.duckdbdict' )
 # =============================================================================
 duckdb     = None 
 RWFileLock = None

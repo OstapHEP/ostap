@@ -63,8 +63,7 @@ from ostap.logger.symbols     import folder     as folder_symbol
 # logging 
 # =============================================================================
 from   ostap.logger.logger    import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.contribs.lhcb.data' )
-else                       : logger = getLogger ( __name__     )
+logger = getLogger ( 'ostap.contribs.lhcb.data' )
 # =============================================================================
 ## @class  Lumi
 #  Simple utility to collect luministy information form the standard trees 

@@ -84,8 +84,7 @@ import ROOT, array
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.fitting.variables' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.fitting.variables' )
 # =============================================================================
 logger.debug( 'Some useful decorations for RooFit variables')
 # =============================================================================

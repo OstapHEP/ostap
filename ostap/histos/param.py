@@ -157,8 +157,7 @@ import ROOT, math
 # =============================================================================
 from ostap.logger.logger    import getLogger 
 # =============================================================================
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.histos.param' )
-else                       : logger = getLogger( __name__             )
+logger = getLogger ( 'ostap.histos.param' )
 # =============================================================================
 logger.debug ( 'Some parameterization utilities for Histo objects')
 # =============================================================================

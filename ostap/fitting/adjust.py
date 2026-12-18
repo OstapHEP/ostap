@@ -24,8 +24,7 @@ from   ostap.fitting.pdfbasic   import ( Sum1D , Flat1D ,
                                          Sum3D , Flat3D ) 
 # =============================================================================
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.adjust' )
-else                       : logger = getLogger ( __name__               )
+logger = getLogger ( 'ostap.fitting.adjust' )
 # =============================================================================
 ## @class Adjust1D_pdf
 #  Create adjusted PDF

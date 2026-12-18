@@ -77,8 +77,7 @@ import ROOT, os
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.io.root_file' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.io.root_file' )
 # =============================================================================
 ## @class ROOTCWD
 #  context manager to preserve current directory (rather confusing stuff in ROOT)

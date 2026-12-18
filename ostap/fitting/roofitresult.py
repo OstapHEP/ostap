@@ -33,8 +33,7 @@ import ostap.fitting.printable
 import ROOT, math, sys, ctypes  
 # =============================================================================
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.roofitresult' )
-else                       : logger = getLogger ( __name__                     )
+logger = getLogger ( 'ostap.fitting.roofitresult' )
 # =============================================================================        
 _new_methods_ = []
 

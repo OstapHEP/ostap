@@ -54,8 +54,7 @@ import ROOT, ctypes
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.histos.graphs' )
-else                       : logger = getLogger( __name__              )
+logger = getLogger ( 'ostap.histos.graphs' )
 # =============================================================================
 logger.debug ( '(T)Graph-related decorations')
 _new_methods_       = () 

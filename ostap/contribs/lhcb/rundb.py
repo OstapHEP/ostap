@@ -31,8 +31,7 @@ __all__     = (
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.contrib.lhcb.rundb' )
-else                       : logger = getLogger ( __name__           )
+logger = getLogger ( 'ostap.contrib.lhcb.rundb' )
 # =============================================================================
 logger.debug ( 'Collection of utilities to deal with LHCb RunDB')
 # =============================================================================

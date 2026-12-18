@@ -24,8 +24,7 @@ from   ostap.fitting.pdfbasic import PDF1 , Generic1D_pdf
 import ROOT, math
 # =============================================================================
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.modifiers' )
-else                       : logger = getLogger ( __name__                  )
+logger = getLogger ( 'ostap.fitting.modifiers' )
 # =============================================================================
 models = []
 # =============================================================================

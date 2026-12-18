@@ -98,8 +98,7 @@ import ROOT, cppyy, ctypes, math, sys, os, re
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.core.core' )
-else                       : logger = getLogger( __name__     )
+logger = getLogger ( 'ostap.core.core' )
 # =============================================================================
 logger.debug ( 'Core objects/classes/functions for Ostap')
 # =============================================================================

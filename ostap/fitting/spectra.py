@@ -28,8 +28,7 @@ from   ostap.fitting.pdfbasic      import PDF1, PDF2
 import ROOT, math
 # =============================================================================
 from   ostap.logger.logger     import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.spectra' )
-else                       : logger = getLogger ( __name__           )
+logger = getLogger ( 'ostap.fitting.spectra' )
 # =============================================================================
 models = []
 # =============================================================================

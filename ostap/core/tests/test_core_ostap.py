@@ -12,8 +12,7 @@ import ostap
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'test_core_ostap' )
-else                       : logger = getLogger ( __name__          )
+logger = getLogger ( 'ostap.core.test_core_ostap' )
 # =============================================================================
 
 # =============================================================================

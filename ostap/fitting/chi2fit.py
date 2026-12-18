@@ -24,8 +24,7 @@ import ROOT, cppyy
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.chi2fit' )
-else                       : logger = getLogger ( __name__                )
+logger = getLogger ( 'ostap.fitting.chi2fit' )
 # =============================================================================
 C2FIT = Ostap.Math.Chi2Fit
 

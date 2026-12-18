@@ -29,8 +29,7 @@ from   ostap.fitting.pdfbasic   import PDF2, PDF3, Generic3D_pdf, Flat1D
 import ROOT
 # =============================================================================
 from   ostap.logger.logger  import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.fit3d' )
-else                       : logger = getLogger ( __name__              )
+logger = getLogger ( 'ostap.fitting.fit3d' )
 # =============================================================================
 ## @class Model3D
 #  Trivial class to construct 3D model as a product of split 1D-models

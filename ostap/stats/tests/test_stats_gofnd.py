@@ -37,13 +37,12 @@ import ostap.logger.table       as     T
 import ROOT, random, math    
 # ==============================================================================
 from   ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'tests_stats_gofnd' )
-else                       : logger = getLogger ( __name__            )
+logger = getLogger ( 'tests_stats_gofnd' )
 # ==============================================================================
 batch_env ( logger ) 
 # =============================================================================
 light , weak = light_tests ()
-random_freq  = 0.25
+random_freq  = 0.15
 # =============================================================================
 if   light : logger.warning ( "CONTINUOUS_INTEGRATION: run *LIGHT* version of tests" ) 
 elif weak  : logger.warning ( "Machine is not powerful enough: reduce some tests" )
@@ -189,7 +188,6 @@ def test_GOF () :
     ## DNN 
     # ===========================================================================
 
-    """
     for algo in uniformity_algos  : 
         dnn   = GnD.DNN ( nToys = nToys , histo = 50  , algorithm = algo )
         entry = dnn , dnn
@@ -246,8 +244,7 @@ def test_GOF () :
         gof    = GOF ( **config )
         test   = gof , gof 
         ## 
-        if not small : to_test.append ( test )
-        else         : logger.warning ( "skip HistGradientBoost" )            
+        to_test.append ( test )
 
     # ==========================================================================
     if hasSkLearn () : # =======================================================
@@ -258,8 +255,7 @@ def test_GOF () :
         gof    = GOF ( **config )
         test   = gof , gof 
         ## 
-        if not small : to_test.append ( test ) 
-        else         : logger.warning ( "skip GradientBoost" )
+        to_test.append ( test )
         
     # ==========================================================================
     if hasSkLearn () : # =======================================================
@@ -270,8 +266,7 @@ def test_GOF () :
         gof    = GOF (  **config   )
         test   = gof , gof 
         ##
-        if not small : to_test.append ( test ) 
-        else         : logger.warning ( "skip RandomForest" )
+        to_test.append ( test )
 
     # ==========================================================================
     if hasPyTorch () : # =======================================================
@@ -279,10 +274,12 @@ def test_GOF () :
         from   ostap.stats.gofnd import ADVAL_PyTorch_Adam as GOF 
         ##
         config [ 'parallel' ] = False 
-        config [ 'n_splits' ] =  2 ## ATTENTION !! 
-        config [ 'nToys'    ] = 20 ## ATTENTION !!  
+        config [ 'n_splits' ] =  1 ## ATTENTION !! 
+        config [ 'nToys'    ] = 20 ## ATTENTION !!
+        ##
         gof    = GOF ( **config )
-        test   = gof , gof 
+        test   = gof , gof
+        ##
         to_test.append ( test ) 
 
     # ==========================================================================
@@ -290,9 +287,11 @@ def test_GOF () :
         # ======================================================================
         from   ostap.stats.gofnd import ADVAL_PyTorch_LBFGS as GOF 
         ##
-        config [ 'parallel' ] = False 
-        config [ 'n_splits' ] =  2 ## ATTENTION !! 
-        config [ 'nToys'    ] = 20 ## ATTENTION !!  
+        config [ 'parallel' ] = False
+        ##
+        config [ 'n_splits' ] =  1 ## ATTENTION !! 
+        config [ 'nToys'    ] = 20 ## ATTENTION !!
+        ##
         gof    = GOF ( **config )
         test   = gof , gof 
         to_test.append ( test ) 
@@ -313,8 +312,6 @@ def test_GOF () :
     entry    = aic_good , aic_bad 
     to_test.append ( entry )
 
-    """
-    
     # ===========================================================================
     ## Bayesian IC 
     # ===========================================================================

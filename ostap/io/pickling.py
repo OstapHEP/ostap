@@ -23,7 +23,7 @@ __all__ = (
     'dumps'               ,
     'loads'               ,
     ## 
-    'pickle_dependencies' , ## inspect pickeld stream 
+    'pickle_dependencies' , ## inspect pickled stream 
 )
 # =============================================================================
 import pickle 
@@ -33,8 +33,7 @@ from   ostap.core.reduce import cpptype_reduce, CPP_META
 import sys, array, pickletools, re, cppyy 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' == __name__ : logger = getLogger ( 'ostap.io.pickling' )
-else                      : logger = getLogger ( __name__               )
+logger = getLogger ( 'ostap.io.pickling' )
 # =============================================================================
 DEFAULT_PROTOCOL = pickle.DEFAULT_PROTOCOL
 HIGHEST_PROTOCOL = pickle.HIGHEST_PROTOCOL
@@ -56,7 +55,6 @@ loads            = pickle.loads
 Unpickler        = pickle.Unpickler
 Pickler          = pickle.Pickler
 
-    
 # =============================================================================
 if CPP_META : # ===============================================================
     # =========================================================================

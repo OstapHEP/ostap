@@ -36,8 +36,7 @@ __all__     = ()   ## nothing to import
 import shelve 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.io.shelve_ext' )
-else                       : logger = getLogger( __name__ )
+logger = getLogger( 'ostap.io.shelve_ext' )
 # =============================================================================
 # 
 _old_shelve_open_ = shelve.open

@@ -14,8 +14,7 @@ __all__ = (
 import pickle, array, sys
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' == __name__ : logger = getLogger ( 'ostap.io.checker' )
-else                      : logger = getLogger ( __name__               )
+logger = getLogger ( 'ostap.io.checker' )
 # =============================================================================
 ## the basic pickle-types that for sure always can be pickled/unpickled 
 PICKLE_TYPES = frozenset ( [ type ( None ) , bool, int, float, str, bytes, bytearray, array.array ] )

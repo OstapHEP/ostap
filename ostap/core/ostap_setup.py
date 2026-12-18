@@ -39,8 +39,7 @@ import ostap.utils.cleanup
 import ROOT, math, os, sys, ctypes, runpy     
 # =============================================================================
 from ostap.logger.logger import getLogger, enabledInfo, enabledDebug  
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.core.ostap_setup' )
-else                       : logger = getLogger( __name__                )
+logger = getLogger ( 'ostap.core.ostap_setup' )
 # =============================================================================
 if not '.' in sys.path :
     logger.debug('Prepend sys.path with $PWD')

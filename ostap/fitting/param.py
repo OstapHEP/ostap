@@ -31,8 +31,7 @@ import ROOT, abc
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger 
-if '__main__' ==  __name__ : logger = getLogger ( 'ostap.fitting.param' )
-else                       : logger = getLogger ( __name__              )
+logger = getLogger ( 'ostap.fitting.param' )
 # =============================================================================
 logger.debug ( 'Auxillary utilities for Histogram parameterisation')
 # =============================================================================

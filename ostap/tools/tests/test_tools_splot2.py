@@ -35,8 +35,7 @@ import ROOT, math, random, array
 # logging 
 # =============================================================================
 from ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger ( 'test_tools_splot2' )
-else                       : logger = getLogger ( __name__            )
+logger = getLogger ( 'ostap.tools.test_tools_splot2' )
 # =============================================================================
 ## set batch from environment 
 batch_env ( logger )

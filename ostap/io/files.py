@@ -36,8 +36,7 @@ import ostap.logger.table     as     T
 import os, glob, random, math   
 # =============================================================================
 from   ostap.logger.logger import getLogger
-if '__main__' ==  __name__ : logger = getLogger( 'ostap.io.files' )
-else                       : logger = getLogger( __name__         )
+logger = getLogger ( 'ostap.io.files' )
 del getLogger
 # =============================================================================
 ## @class TreatFileTask

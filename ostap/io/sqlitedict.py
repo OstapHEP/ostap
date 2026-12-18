@@ -37,7 +37,7 @@ from   ostap.io.pickling                import dumps, loads, HIGHEST_PROTOCOL as
 import sys, os, io, sqlite3, traceback, logging 
 # =============================================================================# 
 from ostap.logger.logger import getLogger
-logger = getLogger( __name__ )
+logger = getLogger ( 'ostap.io.sqlitedict' )
 # =============================================================================
 ## Is it a sqlite3 file?
 #  @code
