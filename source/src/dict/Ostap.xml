@@ -60,7 +60,13 @@
   <class name = "Ostap::IFuncData"  />
   
   <exclusion>
-     
+
+    <class name    = "std::forward_iterator_tag"       />
+    <class name    = "std::input_iterator_tag"         />
+    <class name    = "std::output_iterator_tag"        />
+    <class name    = "std::bidirectional_iterator_tag" />
+    <class name    = "std::random_access_iterator_tag" />
+
     <class pattern = "std::array<*>"      />
     
     <class name    = "Ostap::StatVar::Interval"     />
