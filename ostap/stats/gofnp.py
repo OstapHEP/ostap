@@ -746,8 +746,6 @@ class TwoSamplesTest1 (TwoSamplesTestBase) :
         >>> gof               = 
         >>> results, combined = gof.run ( data1 = ... , data2 = ... ) 
         """
-        print ( 'RUN/1' )
-        
         self.results  = () 
         self.combined = () 
         
@@ -755,13 +753,9 @@ class TwoSamplesTest1 (TwoSamplesTestBase) :
             if not weight_trivial ( weight1 ) : raise ValueError ( "weight1 must be *trivial*" ) 
             if not weight_trivial ( weight2 ) : raise ValueError ( "weight2 must be *trivial*" )
 
-        print ( 'RUN/2' )
-        
         ## transform ?
         uds1 , uds2 = GoFnp.unpack ( data1 , data2 ) 
 
-        print ( 'RUN/3' )
-        
         ## check validity and consitency of input parameters 
         check_all ( uds1 , uds2 , weight1 , weight2 , typename ( self ) ) 
 
@@ -774,8 +768,6 @@ class TwoSamplesTest1 (TwoSamplesTestBase) :
                                                    weight2 = weight2 )
             normalize = False 
             
-        print ( 'RUN/4' )
-
         # =====================================================================
         # check vector of t-values 
         # =====================================================================
@@ -792,24 +784,18 @@ class TwoSamplesTest1 (TwoSamplesTestBase) :
                                      normalize  = normalize ,
                                      importance = True      )
 
-
-        print ( 'RUN/5' )
-        
         results = [] 
         # =====================================================================
         ## run ALL estimators sequentially one-by-one
         # =====================================================================
         for gof , tvalue in safe_loop ( zip ( self.gofs , tvalues ) ) :
 
-            print ( 'RUN/6-1', gof.symbol )
-
             tv , pv = gof.pvalue  ( data1   = uds1    ,
                                     data2   = uds2    ,
                                     weight1 = weight1 , 
                                     weight2 = weight2 ,
                                     tvalue  = tvalue  )
-            
-            print ( 'RUN/6-2', gof.symbol )
+
             result = ComparisonResult ( symbol    = gof.symbol ,
                                         method    = gof.method ,
                                         t_value   = tv         ,
@@ -826,7 +812,7 @@ class TwoSamplesTest1 (TwoSamplesTestBase) :
         
         # =====================================================================
         ## collect all p-values from all individual
-        if self.results : 
+        if 1 < len ( self.results ) : 
             
             pvs = tuple ( [ r.p_value for r in self.results ] )
             for method in PVS.combine_methods :
@@ -949,7 +935,7 @@ class TwoSamplesTest2 (TwoSamplesTestBase) :
         combined = [ combined ]
         
         ## collect all p-values from all individual results
-        if results :             
+        if 1 < len ( results ) :             
             pvs = tuple ( [ r.p_value for r in results ] )            
             for method in PVS.combine_methods :            
                 pv  = PVS.combine_pvalues ( pvs , method )

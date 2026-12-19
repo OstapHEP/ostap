@@ -36,6 +36,7 @@ from   ostap.stats.utils        import full_header
 from   ostap.stats.tools        import ( hasLightGBM , hasXGBoost ,
                                          hasCatBoost , hasSkLearn ,
                                          hasPyTorch  , hasHepML   )
+from   ostap.stats.gof_utils    import format_result 
 from   ostap.utils.utils4tests  import light_tests, active_test 
 import ostap.io.zipshelve       as     DBASE
 import ostap.logger.table       as     T 
@@ -54,7 +55,7 @@ logger.info ( 'Test for 3D-Reweighting machinery')
 batch_env ( logger )
 # =============================================================================
 light , weak = light_tests ()
-random_freq  = 0.10
+random_freq  = 0.15
 
 # =============================================================================
 if   light : logger.warning ( "CONTINUOUS_INTEGRATION: run *LIGHT* version of tests" ) 
@@ -343,7 +344,7 @@ comparators = tuple ( comparators )
 ## The table of global comparison statistics 
 header    = ( '#%s' % iteration , '#eff' , 'Comparator' ) + full_header 
 glob_stat = [ header ]
-alignment = 'lcll' + 'c' * len ( comparators )           
+alignment = 'lcccccccccccccccccccccccccccccccc'
 
 # =============================================================================
 ## Read data from DB
@@ -530,7 +531,8 @@ for iter in range ( 1 , maxIter + 1 ) :
             n_eff  = mcds.nEff () 
             neff   = nice_print ( n_eff , precision = 2 , with_sign = False , strip = True )  
             for r in results :
-                row = ( '%d' % iter , neff , r.method ) + r.table_row
+                _ , row = format_result ( r ) 
+                row = ( '%d' % iter , neff , r.method ) + row 
                 glob_stat.append  ( row ) 
 
             title = 'Global DATA/MC similarity %s' % p_value_percent_expr
@@ -829,7 +831,8 @@ for weight in weights :
     n_eff  = mctree.nEff ( weight ) 
     neff   = nice_print ( n_eff , precision = 2 , with_sign = False , strip = True  ) 
     for r in results :
-        row = ( weight , neff , r.symbol , r.method )  + r.table_row 
+        _ , row = format_result ( r ) 
+        row = ( weight , neff , r.symbol , r.method ) + row 
         glob_stat.append ( row  )
     
     title = 'Global DATA/MC similarity: %s' % p_value_percent_expr

@@ -490,7 +490,7 @@ TORCH_HIDDEN_LAYERS   = ( 256 , 256 ) ## single  hiddle layer with 32 nodes
 TORCH_MAX_BATCH_SIZE  = 2 ** 16       ## maximal batch size
 TORCH_LEARNING_RATE   = 1e-4     
 TORCH_WEIGHT_DECAY    = 1e-5     
-TORCH_LBFGS_CHUNK     = 200_000
+TORCH_LBFGS_CHUNK     = 500_000
 TORCH_EPOCHS          = 1000    
 
 # =============================================================================

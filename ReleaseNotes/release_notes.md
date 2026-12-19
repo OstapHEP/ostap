@@ -1,7 +1,10 @@
 ## New features 
+  
+## Bug fixes
 
-## Bug fixes 
-
+  1. remove debug prints..
+  1. `test_tools_reweigth3` : fix bugged table format 
+  
 ## Backward incompatible
 
 # v3.8.8.0

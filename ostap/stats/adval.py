@@ -1382,9 +1382,9 @@ class ADVAL_TORCH_LBFGS ( ADVAL_TORCH_base ) :
         else :
             x_opt , y_opt , w_opt = X_tr_t , Y_tr_t , W_tr_t
             
-        optimizer = Torch.optim.LBFGS ( model.parameters () ,
-                                        lr             = lr ,
-                                        max_iter       = max_iter ,
+        optimizer = Torch.optim.LBFGS ( model.parameters ()             ,
+                                        lr             = lr             ,
+                                        max_iter       = max_iter       ,
                                         line_search_fn = 'strong_wolfe' )
         
         def closure () :
@@ -1415,7 +1415,7 @@ if '__main__' == __name__ :
     if not hasLightGBM ( False ) : logger.warning  ( "No LightGBM available!" ) 
     if not hasXGBoost  ( False ) : logger.warning  ( "No XGBoost  available!" ) 
     if not hasCatBoost ( False ) : logger.warning  ( "No CatBoost available!" ) 
-    if not hasSkLearn  ( False ) : logger.warning  ( "No sklearn  available!" ) 
+    if not hasSkLearn  ( False ) : logger.warning  ( "No SkLearn  available!" ) 
     if not hasPyTorch  ( False ) : logger.warning  ( "No PyTorch  available!" ) 
   
 # =============================================================================
