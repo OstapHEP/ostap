@@ -233,7 +233,7 @@ class ADVAL_base (GoFnp):
                  weight2    = None  ,
                  normalize  = True  ,
                  importance = False ) :
-        
+
         data1, data2 = self.unpack ( data1 , data2 )
 
         ## check input data 
@@ -264,7 +264,7 @@ class ADVAL_base (GoFnp):
         w1_trivial = weight_trivial ( weight1 )
         w2_trivial = weight_trivial ( weight2 )
 
-        if w1_trivial and w2_trivial:
+        if w1_trivial and w2_trivial:            
             weights = False
             W       = None
         else:
@@ -309,7 +309,7 @@ class ADVAL_base (GoFnp):
                 importances += fold_importances
 
         if importance and importances is not None and 0 < numpy.sum ( importances ) :
-            imp_sum = numpy.sum ( importances )
+            imp_sum      = numpy.sum ( importances )
             importances *= 100.0 / imp_sum
             
             feature_names = [f'f{i}' for i in range(X.shape[1])]

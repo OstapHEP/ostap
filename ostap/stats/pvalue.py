@@ -27,7 +27,9 @@ __all__     = (
 ) # ===========================================================================
 # =============================================================================
 from   collections              import namedtuple
-from   ostap.core.ostap_types   import sequence_types 
+from   dataclasses              import dataclass
+from   ostap.core.meta_info     import python_info 
+from   ostap.core.ostap_types   import sequence_types
 from   ostap.utils.core         import typename
 from   ostap.utils.basic        import safe_loop
 from   ostap.math.math_base     import data2vct 
@@ -53,14 +55,29 @@ logger = getLogger ( 'ostap.stats.pvalue' )
 # =============================================================================
 logger.debug ( 'Utilities to get p-values for Two-Samples & Goodness-of-Fit tests' ) 
 # =============================================================================
+from dataclasses import dataclass, field
+kw = {"slots": True} if ( 3, 10 ) <= python_info else {} 
+# =============================================================================
 ## helper structures for Goodness-of-Fit/Two-Samples-Test 
-StatItem1 = namedtuple ( 'StatItem1'   , ( 'p_counter' ,   ## p-counter (efficiency counter) 
-                                           't_values'  ) , ## collection of t-values 
-                         defaults = ( EffCounter() , list () ) )
+@dataclass ( **kw )  
+class StatItem1:
+    """ Helper structures for Goodness-of-Fit/Two-Samples-Test
+    """
+    p_counter : EffCounter  = field ( default_factory = EffCounter  )
+    t_values  : list[float] = field ( default_factory = list        )
+    def __iter__ ( self ) :
+        yield self.p_counter
+        yield self.t_values
 ## helper structures for Goodness-of-Fit/Two-Samples-Test 
-StatItem2 = namedtuple ( 'StatItem2'   , ( 'p_counter' ,   ## p-counter (efficiency counter) 
-                                           't_ecdf'    ) , ## ecdfs for t-values 
-                         defaults = ( EffCounter() , ECDF ( True ) ) )
+@dataclass ( **kw )
+class StatItem2:
+    """ Helper structures for Goodness-of-Fit/Two-Samples-Test
+    """
+    p_counter : EffCounter = field ( default_factory = EffCounter            )
+    t_ecdf    : ECDF       = field ( default_factory = lambda: ECDF ( True ) )       
+    def __iter__ ( self ) :
+        yield self.p_counter
+        yield self.t_ecdf
 # =============================================================================
 ## Sampling without replacement (Permutations)
 def _permutations ( rng , n1 , n2  ) :
@@ -263,8 +280,7 @@ class PVALUE_BASE(abc.ABC) :
     def __getstate__ ( self ) :
         """ Serialize state dictionary without redundant original ds2
         """
-        return { 't_value'     : self.t_value     , 
-                 'data1'       : self.data1       ,   
+        return { 'data1'       : self.data1       ,   
                  'data2'       : self.data2       ,   
                  'weight1'     : self.weight1     ,
                  'weight2'     : self.weight2     ,
@@ -608,7 +624,6 @@ class PVALUES(PVALUE_BASE) :
         
         if not gofs or any ( not isinstance ( gof , AGoFnp ) or not gof.two_samples for gof in gofs ) :
             raise TypeError ( "Invalid `gofs' type: [%s]" %  ( ', '.join ( typename ( g ) for g in gofs ) ) ) 
-
             
         self.__gofs     = tuple ( gofs      ) 
         self.__N        = len   ( self.gofs )
@@ -620,7 +635,6 @@ class PVALUES(PVALUE_BASE) :
             raise TypeError ( "Invalid `t_values' length: %s" % len ( t_values ) )
 
         self.__t_values = tuple ( t_values  ) 
-        
 
         ## initialize the base class 
         super().__init__ ( data1       = data1       ,
@@ -662,7 +676,7 @@ class PVALUES(PVALUE_BASE) :
     def __setstate__ ( self , state ) :
         """ Restore object state from dictionary
         """
-        self.__gofs     = state.pop ( 'gofs' )
+        self.__gofs     = state.pop ( 'gofs'     )
         self.__t_values = state.pop ( 't_values' )               
         self.__N        = len ( self.gofs ) 
         super().__setstate__ ( state )
@@ -690,7 +704,7 @@ class PVALUES(PVALUE_BASE) :
         if parallel and isinstance ( self.random_seed , int ) :
             logger.warning ( "%s: Re-set random-seed to None for parallel proceessing!" % typename ( self ) )
             self.random_seed = None
-        
+
         # =====================================================================
         ## SEQUENTIAL processing
         # =====================================================================
@@ -711,26 +725,24 @@ class PVALUES(PVALUE_BASE) :
         njobs    = 5 * numcpu () + 1 
         the_list = [ n for n in splitter ( N , njobs ) ]
         njobs    = len ( the_list ) 
-
-        if not silent :
-            logger.info ( 'GoF %s : #%d parallel subjobs to run' % ( S.p_value_expr , njobs ) )
-
+        
+        if not silent : logger.info ( 'TwoSamplesTest %s : #%d parallel subjobs to run' % ( S.p_value_expr , njobs ) )
+        
         ## efficiency counter (p-value) 
         p_counter = EffCounter ()
         
         ## collector of statistics from toys
-        statistics = [ StatItem2 ( EffCounter() , ECDF ( True ) ) for _ in range ( self.N ) ]
+        statistics = [ StatItem2 () for _ in range ( self.N ) ]
         
         from ostap.parallel.parallel import WorkManager
-        with WorkManager ( silent = silent ) as manager : 
+        with WorkManager ( silent = silent ) as manager :
             for outputs, result in manager.execute ( self.run_toys ,
                                                      the_list      ,
                                                      block_size    = min ( me , 2 * numcpu() ) , 
                                                      progress      = progress         ,
                                                      njobs         = njobs            ,
                                                      description   = self.description ) :
-
-                for s,o in zip ( statistics , outputs ) :
+                for s , o in zip ( statistics , outputs ) :
                     s.p_counter += o.p_counter
                     s.t_ecdf    += o.t_ecdf 
                                     
@@ -739,12 +751,12 @@ class PVALUES(PVALUE_BASE) :
 
         # =====================================================================
         results = []
-        for gof, item, t_value  in zip ( self.gofs , statistics , self.t_valeus ) :
+        for gof, item, t_value  in zip ( self.gofs , statistics , self.t_values ) :
             
             t_ecdf    = item.t_ecdf
             p_counter = item.p_counter
             p_value   = p_counter.eff
-            t_counter = ecdf.counter() 
+            t_counter = t_ecdf.counter() 
             
             results.append ( ComparisonResult ( symbol    = gof.symbol   ,
                                                 method    = gof.method   ,
@@ -763,14 +775,13 @@ class PVALUES(PVALUE_BASE) :
         results  = tuple ( results )
         
         p_value  = p_counter.eff
-        combined = ComparisionResult ( symbol    = symbol_COMBINE , 
-                                       method    = method_COMBINE ,
-                                       t_value   = t_value   ,
-                                       p_value   = p_value   ,
-                                       p_counter = p_counter ) 
+        combined = ComparisonResult ( symbol    = symbol_COMBINE , 
+                                      method    = method_COMBINE ,
+                                      p_value   = p_value        ,
+                                      p_counter = p_counter      ) 
         
         del statistics        
-        return resuls, combined 
+        return results, combined 
 
     # =========================================================================
     ## Run N  resamplings  (permutations/boostrappings)
@@ -794,7 +805,7 @@ class PVALUES(PVALUE_BASE) :
         resampler = self.resampler
         
         ## collector of statistics from toys
-        statistics = [ StatItem1 ( EffCounter() , list() ) for _  in range ( self.N ) ]
+        statistics = [ StatItem1 () for _  in range ( self.N ) ]
         
         for data1 , data2 , weight1 , weight2 in resampler ( N ,
                                                              self.data1                     ,
@@ -841,7 +852,6 @@ class PVALUES(PVALUE_BASE) :
             
             ## complementary ECDF 
             t_ecdf    = ECDF  ( data2vct ( item.t_values ) , True ) 
-
             t_counter = t_ecdf.counter()
             p_counter = item.p_counter
             p_value   = p_counter.eff 
@@ -859,13 +869,13 @@ class PVALUES(PVALUE_BASE) :
         p_value  = p_counter.eff        
         combined = ComparisonResult ( symbol    = symbol_COMBINE , 
                                       method    = method_COMBINE , 
-                                      p_value   = p_value   ,
-                                      p_counter = p_counter ) 
+                                      p_value   = p_value        ,
+                                      p_counter = p_counter      ) 
     
         del statistics 
         gc.collect()
         
-        return results , combined 
+        return results, combined 
 
 
 # =============================================================================
@@ -1297,7 +1307,7 @@ class NTOYS (TOYS_BASE) :
         p_counter = EffCounter ()
         
         ## collector of statistics from toys
-        statistics = [ StatItem2 ( EffCounter() , ECDF ( True ) ) for _ in range ( self.N ) ]
+        statistics = [ StatItem2 () for _ in range ( self.N ) ]
 
         from ostap.parallel.parallel import WorkManager
         with WorkManager ( silent = silent ) as manager : 
@@ -1338,8 +1348,8 @@ class NTOYS (TOYS_BASE) :
         p_value  = p_counter.eff
         combined = ComparisonResult ( symbol    = symbol_COMBINE , 
                                       method    = method_COMBINE , 
-                                      p_value   = p_value   ,
-                                      p_counter = p_counter ) 
+                                      p_value   = p_value        ,
+                                      p_counter = p_counter      ) 
         
         del statistics        
         return resuls, combined 
@@ -1366,7 +1376,7 @@ class NTOYS (TOYS_BASE) :
         p_counter = EffCounter ()
         
         ## collector of statistics from toys
-        statistics = [ StatItem1 ( EffCounter() , list() ) for _  in range ( self.N ) ]
+        statistics = [ StatItem1 () for _  in range ( self.N ) ]
         
         for i in safe_loop ( progress_bar ( N ,
                                             description = self.description ,

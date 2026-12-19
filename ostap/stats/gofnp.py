@@ -77,9 +77,9 @@ class GoFnp (AGoFnp,Config) :
         self.__t_value     = None ## observed t-value 
         self.__p_value     = None ## p-value 
         ##
-
-        if self.__parallel and isinstance ( random_seed ,int ) :
-            logger.warning ( "GoF: Re-set random seed to None for parallel proceessing!" )
+        
+        if self.__parallel and isinstance ( random_seed , int ) :
+            logger.warning ( "%s: Re-set random seed to None for parallel proceessing!" % typename ( self ) )
             random_seed = None
             
         self.__random_seed = random_seed
@@ -226,7 +226,7 @@ class GoFnp (AGoFnp,Config) :
         ## transform ?
         uds1 , uds2 = GoFnp.unpack ( data1 , data2 ) 
     
-        ## check vaildity and consitency of input parameters 
+        ## check validity and consitency of input parameters 
         check_all ( uds1 , uds2 , weight1 , weight2 , typename ( self ) ) 
 
         ## normalize ? 
@@ -242,7 +242,8 @@ class GoFnp (AGoFnp,Config) :
                                                                      weight1    = weight1 ,
                                                                      weight2    = weight2 ,
                                                                      normalize  = False   ,
-                                                                     importance = True    )        
+                                                                     ## importance = True    )        
+                                                                     importance = False  )        
         ## use permutations to get the p-value
         from ostap.stats.pvalue import PERMUTATOR as RESAMPLER 
         ## from ostap.stats.pvalue import BOOTSTRAPPER as RESAMPLER 
@@ -487,7 +488,7 @@ class TwoSamplesTestBase (abc.ABC,Config) :
                     gofs                , ## estimators
                     silent      = False ,
                     progress    = True  ,
-                    parallel    = False , 
+                    parallel    = None  , 
                     random_seed = None  ) : 
 
         if     isinstance ( gofs , AGoFnp         ) : gofs = gofs ,        
@@ -501,8 +502,16 @@ class TwoSamplesTestBase (abc.ABC,Config) :
         self.__N           = len ( self.gofs ) 
         
         self.__progress    = True if progress else False
-        self.__parallel    = all ( gof.parallel for gof in self.gofs ) if parallel else False
         
+        if   parallel is True  : self.__parallel = True 
+        elif parallel is False : self.__parallel = False
+        else                   : self.__parallel = all ( gof.parallel for gof in self.gofs )
+
+        
+        if self.__parallel and isinstance ( random_seed , int ) :
+            logger.warning ( "%s: Re-set random seed to None for parallel proceessing!" % typename ( self ) )
+            random_seed = None
+                    
         self.__random_seed = random_seed
 
         ## weight supported ? 
@@ -661,7 +670,6 @@ class TwoSamplesTestBase (abc.ABC,Config) :
             self.__importance_features = []
             
             for gof in self.gofs :
-                
                 tvalues.append ( gof.tvalue ( data1      = data1      ,
                                               data2      = data2      ,
                                               weight1    = weight1    , 
@@ -669,16 +677,30 @@ class TwoSamplesTestBase (abc.ABC,Config) :
                                               normalize  = normalize  ,
                                               importance = importance ) )
                 self.__importance_features.append ( gof.importance_features )
-                ## 
-                return tuple ( tvalues ) 
+            ## 
+            return tuple ( tvalues ) 
+        
+        tvalues = []
+        
+        for gof in self.gofs :
+            print ( ' %s TVALUES %s ' % ( typename ( self ) , gof.method ) ) 
+            tv = gof.tvalue ( data1      = data1      ,
+                              data2      = data2        ,
+                              weight1    = weight1    , 
+                              weight2    = weight2    ,
+                              normalize  = normalize  ,
+                              importance = importance )
+            tvalues.append ( tv )
             
-        return tuple ( gof.tvalue ( data1      = data1      ,
-                                    data2      = data2      ,
-                                    weight1    = weight1    , 
-                                    weight2    = weight2    ,
-                                    normalize  = normalize  ,
-                                    importance = importance ) for gof in self.gofs )
+        return tuple ( tvalues )
     
+    ## return tuple ( gof.tvalue ( data1      = data1      ,
+    ## data2      = data2      ,
+    ## weight1    = weight1    , 
+    ## weight2    = weight2    ,
+    ## normalize  = normalize  ,
+    ## importance = importance ) for gof in self.gofs )
+
     # =========================================================================
     ## Prepare the summary table  
     def make_table ( self          ,
@@ -782,7 +804,8 @@ class TwoSamplesTest1 (TwoSamplesTestBase) :
                                      weight1    = weight1   ,
                                      weight2    = weight2   ,
                                      normalize  = normalize ,
-                                     importance = True      )
+                                     ## importance = True   )
+                                     importance = False     )
 
         results = [] 
         # =====================================================================
@@ -872,10 +895,14 @@ class TwoSamplesTest2 (TwoSamplesTestBase) :
         >>> gof               = 
         >>> results, combined = gof.run ( data1 = ... , data2 = ... ) 
         """
-                    
+
+        print ( '%s RUN/1' % typename ( self ) )
+        
         self.results  = ()
         self.combined = ()
-                    
+
+        print ( '%s RUN/2' % typename ( self ) )
+        
         if any ( not gof.weights_supported for gof in self.gofs ) : 
             if not weight_trivial ( weight1 ) : raise ValueError ( "weight1 must be *trivial*" ) 
             if not weight_trivial ( weight2 ) : raise ValueError ( "weight2 must be *trivial*" )
@@ -890,13 +917,17 @@ class TwoSamplesTest2 (TwoSamplesTestBase) :
 
         normalize = True
         
+        print ( '%s RUN/3' % typename ( self ) )
+
         if all ( gof.normalize for gof in self.gofs ) :
             uds1 , uds2 = GoFnp.normalize_pooled ( data1   = uds1    ,
                                                    data2   = uds2    ,
                                                    weight1 = weight1 ,
                                                    weight2 = weight2 )
             normalize = False 
+
             
+        print ( '%s RUN/4' % typename ( self ) )
         # =====================================================================
         # check vector of t-values 
         # =====================================================================
@@ -904,15 +935,19 @@ class TwoSamplesTest2 (TwoSamplesTestBase) :
            not tvalues     or \
            not isinstance ( tvalues , sequence_types ) or \
            not len ( tvalues ) == self.N               or \
-           not all ( isinstance ( t , num_types ) for t in tvalues ) : 
+           not all ( isinstance ( t , num_types ) for t in tvalues ) :
             
+            print ( '%s RUN/5' % typename ( self ) )            
             tvalues = self.tvalues ( data1      = uds1      ,
                                      data2      = uds2      ,
                                      weight1    = weight1   ,
                                      weight2    = weight2   ,
                                      normalize  = normalize ,
-                                     importance = True      )
+                                     ## importance = True      )
+                                     importance = False      )
             
+        print ( '%s RUN/6' % typename ( self ) )
+        
         ## use permutations to get the p-values 
         from ostap.stats.pvalue import PERMUTATORS as RESAMPLER        
         resampler = RESAMPLER ( gofs        = self.gofs        ,
@@ -923,6 +958,7 @@ class TwoSamplesTest2 (TwoSamplesTestBase) :
                                 weight2     = weight2          ,
                                 random_seed = self.random_seed )
         
+        print ( '%s RUN/7' % typename ( self ) )
         results, combined = resampler.run ( self.nToys               ,
                                             parallel = self.parallel ,
                                             silent   = self.silent   ,

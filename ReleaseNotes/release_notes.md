@@ -2,9 +2,11 @@
   
 ## Bug fixes
 
-  1. remove debug prints..
+  1. Remove debug prints..
   1. `test_tools_reweigth3` : fix bugged table format 
-  
+  1. Fix a bug in `TwoSamplesTestBase.tvalues`
+  1. More fixes in `TwoSamplesTest1/2`
+
 ## Backward incompatible
 
 # v3.8.8.0

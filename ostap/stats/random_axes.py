@@ -91,8 +91,8 @@ logger = getLogger ( 'ostap.stats.random_axes' )
 # =============================================================================
 logger.debug ( 'Implement Random Axes/Cramer-Wold Two-Samples Test' )
 # =============================================================================
-# Memory threshold for dense projection matrices (200 MB)
-MAX_PROJECTION_BYTES = 200 * 1024 * 1024
+# Memory threshold for dense projection matrices (500 MB)
+MAX_PROJECTION_BYTES = 500 * 1024 * 1024
 # =============================================================================
 ## @class RandomAxes
 # Two-Sample Test based on the Cramer-Wold theorem
@@ -150,7 +150,8 @@ class RandomAxes(AGoFnp,Config) :
                    nToys        =  100  ,
                    nAxes        =   50  , 
                    silent       = True  ,
-                   progress     = True  , 
+                   progress     = True  ,
+                   parallel     = False , 
                    random_state = None  , **params ) :
 
         if not isinstance ( nToys   , int ) : raise TypeError  ( "Invalid type  for `nToys` : %s" % typename ( nToys   ) )
@@ -160,17 +161,22 @@ class RandomAxes(AGoFnp,Config) :
         
         self.__nToys        = nToys
         self.__nAxes        = nAxes 
-        self.__random_state = random_state 
+        self.__parallel     = True if parallel else False
+
+        if self.__parallel and isinstance ( random_seed , int ) :
+            logger.warning ( "%s: Re-set random seed to None for parallel proceessing!" % typename ( self ) )
+            random_seed = None
         
         # Lazy cache of unit projection axes of shape (nAxes, nDim)
         self.__axes         = None   
         self.__rng          = numpy.random.default_rng ( random_state )
 
         if not isinstance ( comparators , sequence_types ) : comparators = [ comparators ] 
-            
-        self.__comparators  = tuple ( c for c in comparators if isinstance ( c , AGoFnp ) and  c.two_samples )
-        if not self.comparators : raise TypeError ( "No valid comparators are provided!")
-
+        
+        bad = tuple ( c for c in comparators if  not isinstance ( c , AGoFnp ) or not c.two_samples )
+        if bad : raise TypeError ( "Bad comparators are provided: [%s]" % ', '.join ( typename ( b ) for b in bad ) )
+        
+        self.__comparators       = tuple ( c for c in comparators if not c in bad )
         self.__weights_supported = all ( c.weights_supported  for c in self.comparators )
         
         self.__t_counters = tuple ( EffCounter () for _ in range ( self.nComps ) )
@@ -184,7 +190,10 @@ class RandomAxes(AGoFnp,Config) :
                           silent       = silent          , 
                           progress     = self.__progress , 
                           random_state = random_state    ) 
+
+        if not self.silent : pass
         
+            
     # =========================================================================
     ## Symbol/tag associated with this estimator
     @classprop
@@ -249,6 +258,14 @@ class RandomAxes(AGoFnp,Config) :
         """`nToys`: number of toys/permutations to get the p-value
         """
         return self.__nToys
+    
+    # =========================================================================
+    ## parallel processig ?
+    @property
+    def parallel ( self ) : 
+        """`parallel`: parallel processing?
+        """
+        return self.__parallel 
     
     # =========================================================================
     ## Number of random axes/projections to probe
@@ -406,13 +423,13 @@ class RandomAxes(AGoFnp,Config) :
     #  ds1 , ds2 = ...
     #  t_matrix  = gof.tvalue ( ds1 , ds2 , normalize = True )
     #  @endcode
-    def tvalue ( self      ,
-                 data1     ,
-                 data2     , *     ,
-                 weight1   = None  ,
-                 weight2   = None  , 
-                 normalize = True  ,
-                 importace = False ) :
+    def tvalue ( self       ,
+                 data1      ,
+                 data2      , *     ,
+                 weight1    = None  ,
+                 weight2    = None  , 
+                 normalize  = True  ,
+                 importance = False ) :
         """ Calculate the t-value
         >>> gof = ...
         >>> ds1 , ds2 = ...
@@ -523,7 +540,7 @@ class RandomAxes(AGoFnp,Config) :
                                           self.axes.dtype )
         
         dense_proj  = self.use_dense_projections ( len ( data1 ) , len ( data2 ) , na , proj_dtype )
-
+        
         if dense_proj :
             # Precompute full projection matrices once when memory budget allows
             proj1 = numpy.dot ( data1 , self.axes.T )
@@ -531,31 +548,30 @@ class RandomAxes(AGoFnp,Config) :
             perm_data1 , perm_data2 = proj1 , proj2
         else :
             # Keep original feature matrices and project per axis inside each toy
-            proj1  = proj2 = None
+            proj1 = None
+            proj2 = None 
             perm_data1 , perm_data2 = data1 , data2
-
+            
         ## make permutations with LoopGC over toy stream
         for ds1, ds2, w1 , w2 in LoopGC ( make_permutations ( self.nToys  ,
-                                                              data1       = perm_data1      , 
-                                                              data2       = perm_data2      , 
-                                                              weight1     = weight1         , 
-                                                              weight2     = weight2         , 
+                                                              data1       = perm_data1        , 
+                                                              data2       = perm_data2        , 
+                                                              weight1     = weight1           , 
+                                                              weight2     = weight2           , 
                                                               progress    = self.progress     , 
                                                               random_seed = self.random_state ,
                                                               description = description       ) ) : 
             
             ## get new matrix of t-values 
-            if dense_proj :
-                tmatrix = self.t_matrix_from_proj ( proj1   = ds1 ,
-                                                    proj2   = ds2 , 
-                                                    weight1 = w1  , 
-                                                    weight2 = w2  )
-            else :
-                tmatrix = self.t_matrix_on_the_fly ( data1   = ds1 ,
-                                                     data2   = ds2 ,
-                                                     weight1 = w1  ,
-                                                     weight2 = w2  )
-                
+            if dense_proj : tmatrix = self.t_matrix_from_proj  ( proj1   = ds1 ,
+                                                                 proj2   = ds2 , 
+                                                                 weight1 = w1  , 
+                                                                 weight2 = w2  )
+            else          : tmatrix = self.t_matrix_on_the_fly ( data1   = ds1 ,
+                                                                 data2   = ds2 ,
+                                                                 weight1 = w1  ,
+                                                                 weight2 = w2  )
+            
             tm_max = numpy.max ( tmatrix , axis = 1 )
 
             exceeds = tv_max <= tm_max
