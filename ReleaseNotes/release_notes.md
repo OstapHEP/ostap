@@ -6,6 +6,8 @@
   1. `test_tools_reweigth3` : fix bugged table format 
   1. Fix a bug in `TwoSamplesTestBase.tvalues`
   1. More fixes in `TwoSamplesTest1/2`
+  1. Add parallel processing for `RandomAxes`  Two-Samples-Test
+
 
 ## Backward incompatible
 

@@ -2623,19 +2623,18 @@ class Chi2(GoF) :
 class GoodnessOfFitTestBase (abc.ABC,Config) :
     """ Helper class to use several Goodness-Of-Fit estimators
     """
-    def __init__  ( self                ,
-                    gofs                , ## estimators
-                    silent      = False ,
-                    progress    = True  ,
-                    parallel    = False ,
-                    parameters  = {}    , 
-                    random_seed = None  ) : 
+    def __init__  ( self                 ,
+                    gofs                 , ## estimators
+                    silent       = False ,
+                    progress     = True  ,
+                    parallel     = False ,
+                    parameters   = {}    , 
+                    random_state = None  ) : 
 
         if     isinstance ( gofs , AGoF           ) : gofs = gofs ,        
         if not isinstance ( gofs , sequence_types ) :
             raise TypeError ( "Invalid `gofs' type: %s" % typename ( gofs ) )
 
-        
         if not gofs or any ( not isinstance ( gof , AGoF ) for gof in gofs ) :
             raise TypeError ( "Invalid `gofs' type: [%s]" %  ( ', '.join ( typename ( g ) for g in gofs ) ) ) 
 
@@ -2644,8 +2643,12 @@ class GoodnessOfFitTestBase (abc.ABC,Config) :
         
         self.__progress    = True if progress else False
         self.__parallel    = all ( gof.parallel for gof in self.gofs ) if parallel else False
-        
-        self.__random_seed = random_seed
+
+        if self.__parallel and isinstance ( random_state , int ) :
+            logger.warning ( "%s: Re-set random state to `None' for parallel proceessing!" % typename ( self ) )
+            random_state = None
+            
+        self.__random_state = random_state
 
         ## weight supported ? 
         self.__weights_supported = all ( gof.weights_supported for gof in self.gofs )
@@ -2664,12 +2667,12 @@ class GoodnessOfFitTestBase (abc.ABC,Config) :
         self.__combined    = ()
         
         ## initialize the base 
-        super().__init__ ( silent      = True if silent else False ,
-                           progress    = self.progress   ,
-                           parallel    = self.parallel   ,
-                           parameters  = self.parameters , 
-                           N           = self.N          ,
-                           random_seed = random_seed     )
+        super().__init__ ( silent       = True if silent else False ,
+                           progress     = self.progress   ,
+                           parallel     = self.parallel   ,
+                           parameters   = self.parameters , 
+                           N            = self.N          ,
+                           random_state = random_state    )
 
     # =======================================================================
     ## get all configration parameters
@@ -2699,12 +2702,12 @@ class GoodnessOfFitTestBase (abc.ABC,Config) :
         return self.__parallel 
 
     # =========================================================================
-    ## use this random seed
+    ## use this random state
     @property
-    def random_seed ( self  ) :
-        """`random_seed`: use this random seed
+    def random_state ( self  ) :
+        """`random_state`: use this random state 
         """
-        return self.__random_seed
+        return self.__random_state
 
     # =========================================================================
     ## Are weights supported by this GoF estimator?
@@ -2993,24 +2996,24 @@ class GoodnessOfFitTest1 (GoodnessOfFitTestBase) :
 class GoodnessOfFitTest2 (GoodnessOfFitTest1) :
     """ Helper class to use several Two-Samples-Test estimators
     """
-    def __init__  ( self                ,
-                    gofs                , ## estimators
-                    nToys       = None  ,
-                    silent      = False ,
-                    progress    = True  ,
-                    parallel    = False , 
-                    random_seed = None  ) :
+    def __init__  ( self                 ,
+                    gofs                 , ## estimators
+                    nToys        = None  ,
+                    silent       = False ,
+                    progress     = True  ,
+                    parallel     = False , 
+                    random_state = None  ) :
 
         self.__nToys  = None
         self.__sample = False  
         
         ## initiailze the base 
-        super() .__init__ (  gofs                , ## estimators
-                             silent      = False ,
-                             progress    = True  ,
-                             parallel    = False , 
-                             random_seed = None  )
-
+        super() .__init__ (  gofs                 , ## estimators
+                             silent       = False ,
+                             progress     = True  ,
+                             parallel     = False , 
+                             random_state = None  )
+        
         if     isinstance ( nToys , integer_types ) and 1 < nToys : self.__nToys = nToys
         else : self.__nToys  = min ( ( g.nToys for g in self.gofs if hasattr ( g , 'nToys' ) and 1 < g.nToys ) , default = 100 )
 
@@ -3075,13 +3078,13 @@ class GoodnessOfFitTest2 (GoodnessOfFitTest1) :
             
         ## use permutations to get the p-values 
         from ostap.stats.pvalue import NTOYS as RESAMPLER   
-        resampler         = RESAMPLER     ( gofs        = self.gofs        ,
-                                            t_values    = tvalues          ,
-                                            pdf         = pdf              ,
-                                            N_data      = len ( data )     ,
-                                            sample      = self.sample      ,
-                                            parameters  = self.parameters  , 
-                                            random_seed = self.random_seed )
+        resampler         = RESAMPLER     ( gofs         = self.gofs         ,
+                                            t_values     = tvalues           ,
+                                            pdf          = pdf               ,
+                                            N_data       = len ( data )      ,
+                                            sample       = self.sample       ,
+                                            parameters   = self.parameters   , 
+                                            random_state = self.random_state )
         
         results, combined = resampler.run ( self.nToys               ,
                                             parallel = self.parallel ,
@@ -3116,31 +3119,31 @@ class GoodnessOfFitTest2 (GoodnessOfFitTest1) :
 class GoodnessOfFitTest3 (GoodnessOfFitTest2) :
     """ Helper class to use several Two-Samples-Test estimators
     """
-    def __init__  ( self                ,
-                    gofs                , ## estimators
-                    nToys       = None  ,
-                    silent      = False ,
-                    progress    = True  ,
-                    parallel    = False , 
-                    random_seed = None  ) :
+    def __init__  ( self                 ,
+                    gofs                 , ## estimators
+                    nToys        = None  ,
+                    silent       = False ,
+                    progress     = True  ,
+                    parallel     = False , 
+                    random_state = None  ) :
 
         ## initiailze the base 
         super() .__init__ (  gofs                , ## estimators
-                             nToys       = nToys ,
-                             silent      = False ,
-                             progress    = True  ,
-                             parallel    = False , 
-                             random_seed = None  )
+                             nToys        = nToys ,
+                             silent       = False ,
+                             progress     = True  ,
+                             parallel     = False , 
+                             random_state = None  )
 
         
         ok             = lambda gof : gof.two_samples and hasattr ( gof , 'transform' ) and hasattr ( gof , 'gof' )
         self.__my_gofs = tuple ( gof for gof in self.gofs if ok ( gof ) )        
         self.__tstest  = TwoSamplesTest2 ( tuple ( gof.gof for gof in self.__my_gofs )  , 
-                                           nToys       = self.nToys       ,
-                                           silent      = self.silent      ,
-                                           progress    = self.progress    ,
-                                           parallel    = self.parallel    ,
-                                           random_seed = self.random_seed )
+                                           nToys        = self.nToys        ,
+                                           silent       = self.silent       ,
+                                           progress     = self.progress     ,
+                                           parallel     = self.parallel     ,
+                                           random_state = self.random_state )
 
     @property
     def tstest   ( self ) : return self.__tstest

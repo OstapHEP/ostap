@@ -38,20 +38,21 @@ __all__     = (
     'ADVAL_TORCH_LBFGS' , 
 )
 # =============================================================================
-from   collections            import defaultdict 
-from   ostap.core.ostap_types import string_types, sequence_types, integer_types 
-from   ostap.utils.core       import typename
-from   ostap.utils.basic      import classprop 
-from   ostap.stats.utils      import ( weight_trivial , nEff         , 
-                                       num_samples    , num_features ,
-                                       check_all      ,
-                                       optimal_batch_size            )
-from   ostap.utils.basic      import num_jobs, run_parallel 
-from   ostap.stats.gof_np     import GoFnp
-from   ostap.logger.pretty    import nice_print 
-from   ostap.stats.tools      import hasSkLearn 
-## 
-import ostap.stats.utils      as     U
+from   collections             import defaultdict 
+from   ostap.core.ostap_types  import string_types, sequence_types, integer_types 
+from   ostap.utils.core        import typename
+from   ostap.utils.basic       import classprop 
+from   ostap.stats.utils       import ( weight_trivial , nEff         , 
+                                        num_samples    , num_features ,
+                                        check_all      ,
+                                        optimal_batch_size            )
+from   ostap.utils.basic       import num_jobs, run_parallel
+from   ostap.utils.random_seed import seed_for_NUMPY 
+from   ostap.stats.gof_np      import GoFnp
+from   ostap.logger.pretty     import nice_print 
+from   ostap.stats.tools       import hasSkLearn 
+##  
+import ostap.stats.utils       as     U
 import numpy, abc
 # =============================================================================
 # Logging setup 
@@ -100,12 +101,12 @@ def transform_weights_and_targets ( Y , W ) :
 class ADVAL_base (GoFnp):
     """ Base class for Adversarial Validation (regression mode) for weighted datasets
     """
-    def __init__ ( self               ,
-                   nToys      = 400   ,
-                   parallel   = True  ,
-                   normalize  = True  ,
-                   importance = False , 
-                   n_splits   = 5     , **params ) :
+    def __init__ ( self                 ,
+                   nToys        = 400   ,
+                   parallel     = True  ,
+                   normalize    = True  ,
+                   importance   = False , 
+                   n_splits     = 5     , **params ) :
 
         # =====================================================================
         if   not isinstance ( n_splits , int ) : raise TypeError ( "Invalid `n_splits` type  : %s" % typename ( n_splits ) )
@@ -122,14 +123,12 @@ class ADVAL_base (GoFnp):
         self.__n_splits            = n_splits 
 
         ## (re)define n_jobs     
-        params [ 'n_jobs'     ] = 1 if parallel else num_jobs ( params )
-        
-        params [ 'parallel'   ] = parallel
-        params [ 'normalize'  ] = True if normalize  else False 
+        params [ 'n_jobs'       ] = 1 if parallel else num_jobs ( params )        
+        params [ 'parallel'     ] = parallel
+        params [ 'normalize'    ] = True if normalize  else False 
 
         self.__importance_features = {}
-        
-        self.__importance       = True if importance else False 
+        self.__importance          = True if importance else False 
 
         GoFnp.__init__ ( self            ,
                          nToys  = nToys  , **params )                
@@ -146,8 +145,8 @@ class ADVAL_base (GoFnp):
         """`config`: Get all configuration parameters"""
         conf = {}
         conf.update ( super().config ) 
-        conf [ 'n_splits'    ] = self.n_splits
-        conf [ 'importance'  ] = self.importance 
+        conf [ 'n_splits'      ] = self.n_splits
+        conf [ 'importance'    ] = self.importance
         return conf
     
     @property 
@@ -278,7 +277,10 @@ class ADVAL_base (GoFnp):
                         
             W       = numpy.concatenate ( [ w1 , w2 ] )
 
+        ## 
         random_state = self.params.get ( 'random_state' , None )
+        random_state = seed_for_NUMPY  ( random_state   ) 
+        
         
         oof_preds    = numpy.zeros ( N , dtype = numpy.float32 )
         importances  = numpy.zeros ( X.shape [ 1 ] , dtype = numpy.float32 ) if importance else None
@@ -560,11 +562,7 @@ class ADVAL_CATB (ADVAL_base) :
                     'bootstrap_type'        : 'Bernoulli',
                     'verbose'               : False
             }
-
         
-        if   'random_seed'  in params : pass
-        elif 'random_state' in params : params [ 'random_seed' ] = params.pop ( 'random_state' , None  )
-
         if 'num_boost_round' in config : config [ 'n_estimators' ] = config.pop ( 'num_boost_round' , DEFAULT_ESTIMATORS ) 
         if 'iterations'      in config : config [ 'n_estimators' ] = config.pop ( 'iterations'      , DEFAULT_ESTIMATORS ) 
         if 'max_iter'        in config : config [ 'n_estimators' ] = config.pop ( 'max_iter'        , DEFAULT_ESTIMATORS ) 

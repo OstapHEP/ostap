@@ -238,7 +238,6 @@ def run_reweight ( n_dim       = 3     ,
     reweighters = [ None ]
     reweighters = [] 
 
-    """
     if active_test ( random_freq ) and hasCatBoost () :
         
         from ostap.tools.reweighters  import CatBoostDensityReweighter as CATB
@@ -250,7 +249,7 @@ def run_reweight ( n_dim       = 3     ,
             rw = CATB ( target   = target      , 
                         original = original1   )                           
             reweighters.append ( rw )
-        
+
     if active_test ( random_freq ) and hasCatBoost () :
         
         from ostap.tools.reweighters  import CatBoostIterativeReweighter as CATB
@@ -262,7 +261,6 @@ def run_reweight ( n_dim       = 3     ,
             rw = CATB ( target   = target    , 
                         original = original1 )        
             reweighters.append ( rw )
-
     
     if active_test ( random_freq ) and hasLightGBM () :
         
@@ -276,7 +274,6 @@ def run_reweight ( n_dim       = 3     ,
                         original              = original1 )
             
             reweighters.append ( rw )
-    """
     
     if active_test ( random_freq ) and hasLightGBM () :
         
@@ -292,7 +289,6 @@ def run_reweight ( n_dim       = 3     ,
             
             reweighters.append ( rw )
 
-    """
     if active_test ( random_freq ) and hasXGBoost  () :
         
         from ostap.tools.reweighters  import XGBoostDensityReweighter as  XGB 
@@ -322,7 +318,7 @@ def run_reweight ( n_dim       = 3     ,
             
             reweighters.append ( rw )
 
-    if active_test ( random_freq ) and hasPyTorch () :
+    if False and active_test ( random_freq ) and hasPyTorch () :
 
         from ostap.tools.reweighters  import PyTorchAdamDensityReweighter as TORCH
         what = "Use PyTorchAdamDensityReweighter" 
@@ -338,7 +334,7 @@ def run_reweight ( n_dim       = 3     ,
             
             reweighters.append ( rw )
         
-    if active_test ( random_freq ) and hasPyTorch () :
+    if False and active_test ( random_freq ) and hasPyTorch () :
 
         from ostap.tools.reweighters  import PyTorchLBFGSDensityReweighter as TORCH
         what = "Use PyTorchLBFGSDensityReweighter" 
@@ -353,7 +349,7 @@ def run_reweight ( n_dim       = 3     ,
                          hidden_layers = ( 128 , 128 ) )                       
             reweighters.append ( rw )
 
-    if active_test ( random_freq ) and hasPyTorch () :
+    if False and active_test ( random_freq ) and hasPyTorch () :
 
         from ostap.tools.reweighters  import PyTorchAdamIterativeReweighter as TORCH
         what = "Use PyTorchAdamIterativeReweighter" 
@@ -371,7 +367,7 @@ def run_reweight ( n_dim       = 3     ,
             
             reweighters.append ( rw )
             
-    if active_test ( random_freq ) and hasPyTorch () :
+    if False and active_test ( random_freq ) and hasPyTorch () :
 
         from ostap.tools.reweighters  import PyTorchLBFGSIterativeReweighter as TORCH
         what = "Use PyTorchLBFGSterativeReweighter" 
@@ -437,7 +433,6 @@ def run_reweight ( n_dim       = 3     ,
                            original = original1 )
             reweighters.append ( rw )
 
-    """ 
     # =========================================================================
     ## A bit special comparator: Random Axes 
     # =========================================================================
@@ -464,7 +459,8 @@ def run_reweight ( n_dim       = 3     ,
                               G1D.EppsSingleton     () ) ,
               nAxes    =  8 if ( light or weak ) else 15 ,
               nToys    = 25 if ( light or weak ) else 64 ,              
-              progress = True ) 
+              progress = True ,
+              parallel = True ) 
     
     # =========================================================================
     ## Summary table 
@@ -472,7 +468,6 @@ def run_reweight ( n_dim       = 3     ,
     
     header    = [] 
     rows      = []  
-
     
     originals = ( original2 , ) if ( light or weak ) else ( original2 , ) 
     
@@ -494,7 +489,6 @@ def run_reweight ( n_dim       = 3     ,
                 wmin , wmax = ww
                 wunit       =  ( '[%s]' % format_pow10 ( expo ) ) if expo else '' 
 
-            """
             for c in comparators :
                 
                 tv , pv = c.pvalue ( data1   = target          ,
@@ -516,15 +510,14 @@ def run_reweight ( n_dim       = 3     ,
             table = T.remove_empty_columns ( rows ) 
             table = T.table ( table , title = title , prefix = '# ' , alignment = 'clclccccccccccccccccccccccccc' )
             logger.info ( '%s\n%s' % ( title , table ) )
-            """
-            
+
             ## Random Axes comparator:
             _ , pv = ra.pvalue ( data1   = target   ,
                                  data2   = original ,
                                  weight2 = original_weight ) 
 
             title = '%s Random Axes/%s #axes=%d #comps=%d' % ( ra.symbol, ra.method , ra.nAxes, ra.nComps ) 
-            logger.info ( '%s:\n%s' % ( title , ra.report ( pvalue = pv , title = title , prefix = '# ' ) ) ) 
+            logger.info ( '%s:\n%s' % ( title , ra.report ( title = title , prefix = '# ' ) ) ) 
             
         
 # =============================================================================

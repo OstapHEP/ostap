@@ -72,17 +72,19 @@ __all__     = (
     'RandomAxes' , ## Random Axes Cramer-Wold Two-Samples Tests 
 ) 
 # =============================================================================
-from   ostap.core.ostap_types import sequence_types 
-from   ostap.utils.core       import typename 
-from   ostap.utils.basic      import classprop, LoopGC
-from   ostap.stats.pvalue     import make_permutations
-from   ostap.utils.config     import Config
-from   ostap.stats.gof        import AGoFnp
-from   ostap.stats.counters   import SE, EffCounter
-from   ostap.stats.pvalues    import combine_methods , combine_pvalues
-import ostap.stats.utils      as     U
-import ostap.logger.symbols   as     S 
-import numpy
+from   ostap.core.ostap_types  import sequence_types 
+from   ostap.utils.core        import typename 
+from   ostap.utils.basic       import classprop, LoopGC
+from   ostap.stats.pvalue      import make_permutations
+from   ostap.utils.config      import Config
+from   ostap.stats.gof         import AGoFnp
+from   ostap.stats.counters    import SE, EffCounter
+from   ostap.stats.pvalues     import combine_methods , combine_pvalues
+from   ostap.stats.gof_utils   import format_row
+from   ostap.utils.random_seed import seed_for_NUMPY 
+import ostap.stats.utils       as     U
+import ostap.logger.symbols    as     S 
+import math, numpy
 # =============================================================================
 # Logging setup
 # =============================================================================
@@ -91,8 +93,8 @@ logger = getLogger ( 'ostap.stats.random_axes' )
 # =============================================================================
 logger.debug ( 'Implement Random Axes/Cramer-Wold Two-Samples Test' )
 # =============================================================================
-# Memory threshold for dense projection matrices (500 MB)
-MAX_PROJECTION_BYTES = 500 * 1024 * 1024
+# Memory threshold for dense projection matrices (200 MB)
+MAX_PROJECTION_BYTES = 200 * 1024 * 1024
 # =============================================================================
 ## @class RandomAxes
 # Two-Sample Test based on the Cramer-Wold theorem
@@ -163,9 +165,11 @@ class RandomAxes(AGoFnp,Config) :
         self.__nAxes        = nAxes 
         self.__parallel     = True if parallel else False
 
-        if self.__parallel and isinstance ( random_seed , int ) :
-            logger.warning ( "%s: Re-set random seed to None for parallel proceessing!" % typename ( self ) )
-            random_seed = None
+        if self.__parallel and isinstance ( random_state , int ) :
+            logger.warning ( "%s: Re-set random state to `None' for parallel proceessing!" % typename ( self ) )
+            random_state = None
+
+        self.__random_state = random_state
         
         # Lazy cache of unit projection axes of shape (nAxes, nDim)
         self.__axes         = None   
@@ -533,6 +537,7 @@ class RandomAxes(AGoFnp,Config) :
                                     normalize = False   )
         
         tv_max      = numpy.max ( tvalue , axis = 1 )
+        
         description = U.symbol_PERMUTATION + ' ' + S.fixed_width ( self.symbol , 4 ) + ':'
         
         proj_dtype  = numpy.result_type ( numpy.asarray ( data1 ).dtype ,
@@ -545,53 +550,41 @@ class RandomAxes(AGoFnp,Config) :
             # Precompute full projection matrices once when memory budget allows
             proj1 = numpy.dot ( data1 , self.axes.T )
             proj2 = numpy.dot ( data2 , self.axes.T )
-            perm_data1 , perm_data2 = proj1 , proj2
+            perm1 , perm2 = proj1 , proj2
         else :
             # Keep original feature matrices and project per axis inside each toy
             proj1 = None
             proj2 = None 
-            perm_data1 , perm_data2 = data1 , data2
+            perm1 , perm2 = data1 , data2
+
             
-        ## make permutations with LoopGC over toy stream
-        for ds1, ds2, w1 , w2 in LoopGC ( make_permutations ( self.nToys  ,
-                                                              data1       = perm_data1        , 
-                                                              data2       = perm_data2        , 
-                                                              weight1     = weight1           , 
-                                                              weight2     = weight2           , 
-                                                              progress    = self.progress     , 
-                                                              random_seed = self.random_state ,
-                                                              description = description       ) ) : 
-            
-            ## get new matrix of t-values 
-            if dense_proj : tmatrix = self.t_matrix_from_proj  ( proj1   = ds1 ,
-                                                                 proj2   = ds2 , 
-                                                                 weight1 = w1  , 
-                                                                 weight2 = w2  )
-            else          : tmatrix = self.t_matrix_on_the_fly ( data1   = ds1 ,
-                                                                 data2   = ds2 ,
-                                                                 weight1 = w1  ,
-                                                                 weight2 = w2  )
-            
-            tm_max = numpy.max ( tmatrix , axis = 1 )
+        permutator = RA_PERMUTATOR ( estimator    = self               ,
+                                     t_values     = tv_max             ,
+                                     dense_proj   = dense_proj         ,
+                                     data1        = perm1              ,
+                                     data2        = perm2              ,
+                                     weight1      = weight1            ,
+                                     weight2      = weight2            ,
+                                     random_state = self.random_state  ) 
 
-            exceeds = tv_max <= tm_max
-
-            ## update counters 
-            for exc, counter in zip ( exceeds, self.t_counters ) : counter += exc
-
-            ## any ? all ? 
-            self.__counter += numpy.any ( exceeds )
-
-            ## clean up per-toy temporaries
-            del tmatrix , tm_max , exceeds , ds1 , ds2
-
+        p_counters, p_counter = permutator.run ( self.nToys ,
+                                                 parallel   = self.parallel ,
+                                                 silent     = self.silent   ,
+                                                 progress   = self.progress )
+        
+        
         if dense_proj :
             del proj1 , proj2
-                        
+
+        ## update counters 
+        for p1, p2 in zip ( self.t_counters , p_counters ) : p1 += p2 
+        self.__counter += p_counter
+        
         pvalue        = self.__counter.eff 
         self.__pvalue = pvalue 
         
         return tvalue , pvalue 
+
     
     # ========================================================================
     ## generate <code>n_axes</code>  random axes of dimension  <code>n_dim</code>
@@ -627,10 +620,7 @@ class RandomAxes(AGoFnp,Config) :
     # ==========================================================================
     ## Get results in form of the table 
     def report ( self             ,
-                 tvalue    = None ,
-                 pvalue    = None ,
-                 ecdf      = None ,
-                 counter   = None ,
+                 pvalue    = None , 
                  precision = 4    ,
                  width     = 6    , 
                  title     = ''   ,
@@ -642,11 +632,11 @@ class RandomAxes(AGoFnp,Config) :
         rows = []
         header =  ( '' , 'Method' )
         for cmp , pv in zip ( self.comparators ,
-                              self.t_counters  ) : 
-        
-            hdr , row = cmp.the_row ( pvalue    = pv.eff      ,
-                                      precision = precision   ,
-                                      width     = width       )
+                              self.t_counters  ) :
+                    
+            hdr , row = format_row ( pvalue    = pv.eff      ,
+                                     precision = precision   ,
+                                     width     = width       )
             
             row = ( cmp.symbol , cmp.method ) + row
             
@@ -656,22 +646,17 @@ class RandomAxes(AGoFnp,Config) :
         crows = [] 
         pvals = tuple ( p.eff for p in self.t_counters )
         for method in combine_methods :
-            pval   = combine_pvalues ( pvals  , method )
-            pv     = U.clip_pvalue   ( pval   )
-            nsigma = U.significance  ( pv     )
-            pval   = U.format_pvalue ( pval   ) 
-            nsigma = U.format_nsigma ( nsigma )
-            row    = pval , nsigma
-            m      = U.method_name ( method.title() )
-            row    = ( S.o_plus , m )  + row
+            pval    = combine_pvalues ( pvals  , method )
+            _ , row = format_row ( pvalue = pval , precision = precision , width = width )
+            m       = U.method_name ( method.title () ) 
+            row     = ( S.o_plus , m )  + row
             crows.append ( row ) 
-            
-        _ , row = self.the_row ( pvalue    = self.__pvalue , 
-                                 precision = precision     ,
-                                 width     = width         ) 
+
+        pvalue = pvalue if not pvalue is None else self.__pvalue 
+        _ , row = format_row ( pvalue = pvalue ,  precision = precision , width = width ) 
         
         first = header + hdr 
-        last  = ( self.symbol, self.method ) + row        
+        last  = ( self.symbol , self.method ) + row        
         rows  = [ first ] + \
             sorted ( rows  , key = lambda row : row [ 1 ] ) +  \
             sorted ( crows , key = lambda row : row [ 1 ] ) + [ last ]
@@ -684,6 +669,242 @@ class RandomAxes(AGoFnp,Config) :
     def __str__  ( self ) : return self.report ()
     def __repr__ ( self ) : return self.report ()
 
+# =============================================================================
+## @class RA_PERMUTATOR
+#  Helper class - permutator for RandomAxis  estamator
+class RA_PERMUTATOR(object) :
+    """ Helper class - permutator for RandomAxis  estamator
+    """
+    def __init__ ( self                ,
+                   estimator           ,
+                   t_values            , 
+                   dense_proj          , 
+                   data1               ,
+                   data2               ,
+                   weight1      = None ,
+                   weight2      = None ,
+                   random_state = None ,
+                   description  = ''   ) :
+                
+        if not isinstance ( estimator , RandomAxes ) :
+            raise TypeError ( "Invaid type for `estiamtor': %s" % typename ( estimator ) )
+
+        self.__random_axes  = estimator        
+        self.__t_values     = t_values 
+        self.__dense_proj   = True if dense_proj else False 
+        self.__data1        = data1
+        self.__data2        = data2
+        self.__weight1      = weight1 
+        self.__weight2      = weight2
+        self.__random_state = random_state 
+        
+        if not description : description = U.symbol_PERMUTATION + ' ' + S.fixed_width ( estimator.symbol , 4 ) + ':'
+        self.__description  = description  
+            
+    # =========================================================================
+    ## Serialize the object for multiprocessing
+    def __getstate__ ( self ) :
+        """ Serialize state dictionary without redundant original ds2
+        """
+        state = {} 
+        state [ 'random_axes'  ] = self.random_axes 
+        state [ 't_values'     ] = self.__t_values  
+        state [ 'dense_proj'   ] = self.__dense_proj 
+        state [ 'data1'        ] = self.__data1 
+        state [ 'data2'        ] = self.__data2
+        state [ 'weight1'      ] = self.__weight1 
+        state [ 'weight2'      ] = self.__weight2 
+        state [ 'random_state' ] = self.random_state   
+        state [ 'description'  ] = self.__description
+        ##
+        return state
+    
+    ## De-serialize the object
+    def __setstate__ ( self , state ) :
+        """ Restore object state from dictionary
+        """
+        self.__random_axes  = state.pop ( 'random_axes'  )
+        self.__t_values     = state.pop ( 't_values'     )
+        self.__dense_proj   = state.pop ( 'dense_proj'   )
+        self.__data1        = state.pop ( 'data1'        )
+        self.__data2        = state.pop ( 'data2'        )
+        self.__weight1      = state.pop ( 'weight1'      )
+        self.__weight2      = state.pop ( 'weight2'      )
+        self.__random_state = state.pop ( 'random_state' )
+        self.__description  = state.pop ( 'description'  ) 
+
+    @property
+    def data1 ( self ) :
+        """`data1` : the first dataset
+        """
+        return self.__data1 
+
+    @property
+    def data2 ( self ) :
+        """`data2` : the second  dataset
+        """
+        return self.__data2
+    
+    @property
+    def weight1 ( self ) :
+        """`weight1` : the first weight
+        """
+        return self.__weight1 
+
+    @property
+    def weight2 ( self ) :
+        """`weight2` : the second weight
+        """
+        return self.__weight2 
+        
+    @property
+    def random_state ( self ) :
+        """`random_state` :  random seed fo toys/permuattinos/bootstrapping
+        """
+        return self.__random_state 
+
+    @property
+    def dense_proj ( self ) :
+        """`dense_proj` : use `dense-projections' branch 
+        """
+        return self.__dense_proj
+                               
+    @property
+    def t_values ( self ) :
+        """`t_values` : observed t-values 
+        """
+        return self.__t_values 
+    
+    @property
+    def description ( self ) :
+        """`description` : progress-bar description 
+        """
+        return self.__description
+                               
+    @property
+    def random_axes ( self ) :
+        """`random_axes` : Actual Two-Samples-Test estimator 
+        """
+        return self.__random_axes 
+
+    
+    # =========================================================================
+    ## Run N resamplings/permutations/boostrappings
+    #  @code
+    #  toys = ....
+    #  result = toys.run_toys ( 1000 ) 
+    #  @endcode     
+    def run_toys ( self, N , * ,  silent = True , progress = False ) :
+        """ Run N resampling/permutations/boostrappings
+        >>> toys = ....
+        >>> result = toys.run_toys ( 1000 )         
+        """
+        
+        ## use random seed 
+        random_state = seed_for_NUMPY ( self.random_state ) 
+
+        ## get the estiamtor
+        random_axes  = self.random_axes
+
+        ## p-value: GLOBAL efficiency counter
+        p_counter  = EffCounter ()
+        
+        ## p-value efficiency counters for each estimator
+        p_counters = tuple ( EffCounter () for _ in range ( random_axes.nComps ) )
+        
+        ## make permutations with LoopGC over toy stream
+        for ds1, ds2, w1 , w2 in LoopGC ( make_permutations ( N            ,
+                                                              data1        = self.data1       , 
+                                                              data2        = self.data2       ,       
+                                                              weight1      = self.weight1     , 
+                                                              weight2      = self.weight2     ,
+                                                              progress     = progress         , 
+                                                              random_state = random_state     ,
+                                                              description  = self.description ) ) : 
+            
+            ## get new matrix of t-values 
+            if self.dense_proj : tmatrix = random_axes.t_matrix_from_proj  ( proj1   = ds1 , proj2   = ds2 , 
+                                                                             weight1 = w1  , weight2 = w2  )
+            else               : tmatrix = random_axes.t_matrix_on_the_fly ( data1   = ds1 , data2   = ds2 ,
+                                                                             weight1 = w1  , weight2 = w2  )
+            
+            ## max t-value 
+            tm_max = numpy.max ( tmatrix , axis = 1 )
+            
+            exceeds = self.t_values <= tm_max
+
+            ## update counters 
+            for exc, counter in zip ( exceeds , p_counters ) : counter += exc
+
+            ## update counters
+            
+            ## update counter: any ? all ? 
+            p_counter += numpy.any ( exceeds )
+            
+            ## clean up per-toy temporaries
+            del tmatrix , tm_max , exceeds , ds1 , ds2
+
+        return p_counters, p_counter
+    
+    # =========================================================================
+    ## Execute toys/permutations/bootstrap 
+    #  @code
+    #  toys                  = ....
+    #  p_counters, p_counter = toys.toys ( 1000 ) 
+    #  @endcode     
+    def run ( self , N , * , parallel = True , silent = False , progress  = True ) :
+        """ Execute toys/permutations/bootstrap in parallel using ostap' WorkManager
+        >>> toys                  = ....
+        >>> p_counters, p_counter = toys.run ( 1000 ) 
+        """        
+        if parallel and isinstance ( self.random_state , int ) :
+            logger.warning ( "%s: Re-set random-seed to `None' for parallel processing!" % typename ( self ) )
+            self.__random_state = None
+            
+        # =====================================================================
+        ## SEQUENTIAL processing
+        # =====================================================================
+        if not parallel : 
+            return self.run_toys ( N        = N        ,
+                                   silent   = silent   ,
+                                   progress = progress )
+                
+        # =====================================================================
+        ## PARALLEL processing
+        # =====================================================================
+        
+        from ostap.utils.basic  import numcpu
+        from ostap.utils.memory import memory_enough
+        from ostap.utils.utils  import splitter
+        ## 
+        me       = math.floor ( memory_enough() ) + 1 
+        njobs    = 5 * numcpu () + 1 
+        the_list = [ n for n in splitter ( N , njobs ) ]
+        njobs    = len ( the_list ) 
+
+        if not silent :
+            logger.info ( 'RandomAxes %s : #%d parallel subjobs to run' % ( S.p_value_expr , njobs ) )
+            
+        ## p-value efficiency counters for each estimator
+        p_counters = tuple ( EffCounter () for _ in range ( self.random_axes.nComps ) )
+        p_counter  =         EffCounter ()
+
+        from ostap.parallel.parallel import WorkManager
+        with WorkManager ( silent = silent ) as manager : 
+            for pcs, pc in manager.execute ( self.run_toys ,
+                                             the_list      ,
+                                             block_size    = min ( me , 2 * numcpu () ) , 
+                                             progress      = progress         ,
+                                             njobs         = njobs            ,
+                                             description   = self.description ) :
+
+                ## accumulate results 
+                for p1, p2 in zip  ( p_counters , pcs ) : p1 += p2 
+                p_counter += pc 
+
+        ## final results 
+        return p_counters, p_counter  
+    
 # =============================================================================
 if '__main__' == __name__ :
 

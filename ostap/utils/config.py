@@ -76,7 +76,7 @@ class Config ( object ) :
 
     @property 
     def config ( self ) :
-        """`config` : overridable configuraton"""
+        """`config` : overridable configuration"""
         conf = {}
         conf.update ( self.params )
         conf [ 'type'   ] = typename ( self ) 

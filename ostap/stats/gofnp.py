@@ -52,13 +52,13 @@ logger.debug ( 'Base class for Two-Samples/Goodness-of-Fit methods' )
 class GoFnp (AGoFnp,Config) :
     """ A base class for numpy-related family of methods to probe Goodness-of-Fit/Two-Samples-Test
     """
-    def __init__ ( self               , * , 
-                   nToys       = 100  ,
-                   silent      = True , 
-                   parallel    = True ,
-                   progress    = True ,                   
-                   normalize   = True ,
-                   random_seed = None , **params ) : 
+    def __init__ ( self                , * , 
+                   nToys        = 100  ,
+                   silent       = True , 
+                   parallel     = True ,
+                   progress     = True ,                   
+                   normalize    = True ,
+                   random_state = None , **params ) : 
         
         if not isinstance ( nToys   , int ) : raise TypeError  ( "Invalid type  for `nToys`  : %s" % typename ( nToys   ) )
         if not 0 <= nToys                   : raise ValueError ( "Invalid value for `nToys`  : %d" %            nToys     )
@@ -78,11 +78,11 @@ class GoFnp (AGoFnp,Config) :
         self.__p_value     = None ## p-value 
         ##
         
-        if self.__parallel and isinstance ( random_seed , int ) :
-            logger.warning ( "%s: Re-set random seed to None for parallel proceessing!" % typename ( self ) )
-            random_seed = None
-            
-        self.__random_seed = random_seed
+        if self.__parallel and isinstance ( random_state , int ) :
+            logger.warning ( "%s: Re-set random state to `None' for parallel proceessing!" % typename ( self ) )
+            random_state = None
+
+        self.__random_state = random_state
         
         if self.__parallel :
             mratio = memory_enough ()  
@@ -108,7 +108,7 @@ class GoFnp (AGoFnp,Config) :
         conf = {} 
         conf.update ( super().config  )        
         conf [ 'nToys'                      ] = self.nToys
-        conf [ 'random_seed'                ] = self.random_seed         
+        conf [ 'random_state'               ] = self.random_state         
         conf [ 'progress'                   ] = self.progress
         conf [ 'parallel'                   ] = self.parallel
         conf [ 'normalize'                  ] = self.normalize
@@ -127,9 +127,9 @@ class GoFnp (AGoFnp,Config) :
  
     # =========================================================================
     @property
-    def random_seed ( self ) :
-        """`random_seed` : random seed to be used for pseudoexperimens"""
-        return self.__random_seed
+    def random_state ( self ) :
+        """`random_state` : random seed to be used for pseudoexperimens"""
+        return self.__random_state
     
     # =========================================================================
     @property
@@ -247,13 +247,13 @@ class GoFnp (AGoFnp,Config) :
         ## use permutations to get the p-value
         from ostap.stats.pvalue import PERMUTATOR as RESAMPLER 
         ## from ostap.stats.pvalue import BOOTSTRAPPER as RESAMPLER 
-        resampler = RESAMPLER ( gof         = self             ,
-                                t_value     = t_value          , 
-                                data1       = uds1             ,
-                                data2       = uds2             ,
-                                weight1     = weight1          ,                                 
-                                weight2     = weight2          ,
-                                random_seed = self.random_seed ) ;
+        resampler = RESAMPLER ( gof          = self              ,
+                                t_value      = t_value           , 
+                                data1        = uds1              ,
+                                data2        = uds2              ,
+                                weight1      = weight1           ,                                 
+                                weight2      = weight2           ,
+                                random_state = self.random_state ) ;
 
         ## run permutations 
         result = resampler.run ( self.nToys               ,
@@ -484,12 +484,12 @@ class GoFnp (AGoFnp,Config) :
 class TwoSamplesTestBase (abc.ABC,Config) :
     """ Helper class to use several Two-Samples-Test estimators
     """
-    def __init__  ( self                ,
-                    gofs                , ## estimators
-                    silent      = False ,
-                    progress    = True  ,
-                    parallel    = None  , 
-                    random_seed = None  ) : 
+    def __init__  ( self                 ,
+                    gofs                 , ## estimators
+                    silent       = False ,
+                    progress     = True  ,
+                    parallel     = None  , 
+                    random_state = None  ) : 
 
         if     isinstance ( gofs , AGoFnp         ) : gofs = gofs ,        
         if not isinstance ( gofs , sequence_types ) :
@@ -506,13 +506,12 @@ class TwoSamplesTestBase (abc.ABC,Config) :
         if   parallel is True  : self.__parallel = True 
         elif parallel is False : self.__parallel = False
         else                   : self.__parallel = all ( gof.parallel for gof in self.gofs )
-
         
-        if self.__parallel and isinstance ( random_seed , int ) :
-            logger.warning ( "%s: Re-set random seed to None for parallel proceessing!" % typename ( self ) )
-            random_seed = None
-                    
-        self.__random_seed = random_seed
+        if self.__parallel and isinstance ( random_state , int ) :
+            logger.warning ( "%s: Re-set random state to `None' for parallel proceessing!" % typename ( self ) )
+            random_state = None
+
+        self.__random_state = random_state
 
         ## weight supported ? 
         self.__weights_supported = all ( gof.weights_supported for gof in self.gofs )
@@ -530,11 +529,11 @@ class TwoSamplesTestBase (abc.ABC,Config) :
         self.__importance_features = [] 
         
         ## initialize the base 
-        super().__init__ ( silent      = True if silent else False ,
-                           progress    = self.progress ,
-                           parallel    = self.parallel ,
-                           N           = self.N        ,
-                           random_seed = random_seed   ) 
+        super().__init__ ( silent       = True if silent else False ,
+                           progress     = self.progress ,
+                           parallel     = self.parallel ,
+                           N            = self.N        ,
+                           random_state = random_state  ) 
         
     # =========================================================================
     ## show progress bar?
@@ -555,10 +554,10 @@ class TwoSamplesTestBase (abc.ABC,Config) :
     # =========================================================================
     ## use this random seed
     @property
-    def random_seed ( self  ) :
-        """`random_seed`: use this random seed
+    def random_state ( self  ) :
+        """`random_state`: use this random seed
         """
-        return self.__random_seed
+        return self.__random_state
 
     # =========================================================================
     ## Are weights supported by this GoF estimator?
@@ -950,13 +949,13 @@ class TwoSamplesTest2 (TwoSamplesTestBase) :
         
         ## use permutations to get the p-values 
         from ostap.stats.pvalue import PERMUTATORS as RESAMPLER        
-        resampler = RESAMPLER ( gofs        = self.gofs        ,
-                                t_values    = tvalues          , 
-                                data1       = uds1             ,
-                                data2       = uds2             ,
-                                weight1     = weight1          , 
-                                weight2     = weight2          ,
-                                random_seed = self.random_seed )
+        resampler = RESAMPLER ( gofs         = self.gofs         ,
+                                t_values     = tvalues           , 
+                                data1        = uds1              ,
+                                data2        = uds2              ,
+                                weight1      = weight1           , 
+                                weight2      = weight2           ,
+                                random_state = self.random_state )
         
         print ( '%s RUN/7' % typename ( self ) )
         results, combined = resampler.run ( self.nToys               ,
