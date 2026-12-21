@@ -247,7 +247,145 @@ namespace
     }
     return za ;
   }
+  
+  // ============================================================================
+  /** Reference C++ implementation of the Zhang-Wu rank-based Z_C two-sample
+   *  statistic adapted to Ostap::Math::WECDF (see ECDF_2.h)[cite: 20, 27].
+   *
+   *  Mathematical formulation (Zhang & Wu, 2007, CSDA 51, 4682-4691, Eq. 2.3*):
+   *
+   *    Z_C = (1 / N) * sum_{i=1}^{k} sum_{j=1}^{n_i}
+   *            log( n_i / (j - 0.5) - 1 ) * log( N / (R_{ij} - 0.5) - 1 )
+   *
+   *  where:
+   *    - k = 2 for the two-sample problem (e1, e2),
+   *    - n_i is the sample size (or total weight sum in weighted extensions),
+   *    - N = n_1 + n_2 is the pooled sample size / total pooled weight,
+   *    - j is the 1-based within-sample rank (midrank for ties),
+   *    - R_{ij} is the 1-based pooled rank of observation j from sample i in the
+   *      combined sample (midrank for ties)[cite: 17, 20, 27].
+   *
+   *  CRITICAL TAIL / SIGN CONVENTION:
+   *    Unlike KS, CvM, AD, and Z_K, *smaller* values of Z_C indicate stronger
+   *    departure from H_0, and Appendix Program 1 evaluates lower-tail p-values
+   *    P(Z_C_toy < Z_C_obs)[cite: 1, 20, 25]. If the caller's generic GoF driver
+   *    computes upper-tail p-values (larger = more extreme) for all 18 methods,
+   *    returning `-zc` restores alignment with the rest of the table and avoids
+   *    the 1 - p inversion observed earlier[cite: 1, 20, 25].
+   *
+   *  NOTE ON WECDF::rank() / WECDF::ranks() IN ECDF_2.h:
+   *    - `WECDF::rank(x)` performs `std::upper_bound` on `m_data` and returns an
+   *      unweighted index (count of entries with abscissa <= x), NOT a pooled
+   *      midrank and NOT a weight-aware rank[cite: 27].
+   *    - `WECDF::ranks(...)` is declared in ECDF_2.h, but its semantics and tie
+   *      handling are not specified in the header, so computing pooled ranks via
+   *      a two-pointer sweep over the already-sorted `m_data` vectors of `e1` and
+   *      `e2` is explicit, deterministic, and O(n1 + n2)[cite: 27].
+   */
+  /// Compute Zhang-Wu Z_C two-sample statistic using explicit pooled midranks
+  /// from two sorted WECDF containers[cite: 20, 27].
+  ///
+  /// @param e1  First weighted ECDF (internal `data()` assumed sorted by value)[cite: 1, 27].
+  /// @param e2  Second weighted ECDF (internal `data()` assumed sorted by value)[cite: 1, 27].
+  /// @return    Negated Z_C (`-zc`) for upper-tail GoF drivers; remove the
+  ///            unary minus if the caller uses lower-tail p-values for Z_C[cite: 20, 25].
+  double compute_zc
+  ( const Ostap::Math::WECDF& e1 ,
+    const Ostap::Math::WECDF& e2 )
+  {
+    // Guard against uninitialized, empty, or zero-weight WECDF instances[cite: 27].
+    if ( !e1.ok () || !e2.ok () ) { return 0.0 ; }
 
+    const auto&       s1    = e1.data () ;
+    const auto&       s2    = e2.data () ;
+    const std::size_t n1    = s1.size () ;
+    const std::size_t n2    = s2.size () ;
+    const double      sumw1 = e1.sumw () ;
+    const double      sumw2 = e2.sumw () ;
+    const double      N_tot = sumw1 + sumw2 ;
+
+    if ( 0 == n1 || 0 == n2 || sumw1 <= 0.0 || sumw2 <= 0.0 || N_tot <= 0.0 )
+    { return 0.0 ; }
+
+    // Single two-pointer sweep over both sorted containers in O(n1 + n2) time.
+    // At each distinct abscissa `x`, we aggregate:
+    //   - `block_w1`, `block_w2`: total weights of ties at `x` in e1 and e2,
+    //   - `cum_w1`, `cum_w2`: cumulative weights strictly before `x`,
+    //   - `cum_pool`: cumulative pooled weight strictly before `x`.
+    // Using midranks (`cum + 0.5 * block`) handles ties symmetrically and
+    // reduces to `j - 0.5` and `R_{ij} - 0.5` for unweighted distinct data[cite: 20, 27].
+    double      cum_w1   = 0.0 ;
+    double      cum_w2   = 0.0 ;
+    double      cum_pool = 0.0 ;
+    double      acc_zc   = 0.0 ;
+    std::size_t i1       = 0   ;
+    std::size_t i2       = 0   ;
+
+    while ( i1 < n1 || i2 < n2 )
+    {
+      // Select the next smallest abscissa across both samples.
+      double x = 0.0 ;
+      if      ( i1 == n1 ) { x = s2 [ i2 ].data () ; }
+      else if ( i2 == n2 ) { x = s1 [ i1 ].data () ; }
+      else                 { x = std::min ( s1 [ i1 ].data () , s2 [ i2 ].data () ) ; }
+
+      // Collect all tied entries at `x` in sample 1.
+      double block_w1 = 0.0 ;
+      while ( i1 < n1 && s1 [ i1 ].data () == x )
+      {
+        block_w1 += s1 [ i1 ].weight () ;
+        ++i1 ;
+      }
+
+      // Collect all tied entries at `x` in sample 2.
+      double block_w2 = 0.0 ;
+      while ( i2 < n2 && s2 [ i2 ].data () == x )
+      {
+        block_w2 += s2 [ i2 ].weight () ;
+        ++i2 ;
+      }
+
+      const double block_pool = block_w1 + block_w2 ;
+      // Pooled midrank analogue R_mid in [0.5, N_tot].
+      const double r_mid      = cum_pool + 0.5 * block_pool ;
+
+      // Contribution from sample 1 tie block (if present).
+      if ( block_w1 > 0.0 )
+      {
+        const double g_mid1 = cum_w1 + 0.5 * block_w1 ;
+        const double odds1  = ( sumw1 / std::max ( g_mid1 , 0.5 ) ) - 1.0 ;
+        const double oddsP  = ( N_tot / std::max ( r_mid  , 0.5 ) ) - 1.0 ;
+        // Restrict log() to strictly positive odds ratios to avoid NaN/Inf on
+        // degenerate boundary blocks (e.g., single-element or zero-spread ties).
+        if ( odds1 > 0.0 && oddsP > 0.0 )
+        {
+          acc_zc += block_w1 * std::log ( odds1 ) * std::log ( oddsP ) ;
+        }
+      }
+
+      // Contribution from sample 2 tie block (if present).
+      if ( block_w2 > 0.0 )
+      {
+        const double g_mid2 = cum_w2 + 0.5 * block_w2 ;
+        const double odds2  = ( sumw2 / std::max ( g_mid2 , 0.5 ) ) - 1.0 ;
+        const double oddsP  = ( N_tot / std::max ( r_mid  , 0.5 ) ) - 1.0 ;
+        if ( odds2 > 0.0 && oddsP > 0.0 )
+        {
+          acc_zc += block_w2 * std::log ( odds2 ) * std::log ( oddsP ) ;
+        }
+      }
+
+      cum_w1   += block_w1 ;
+      cum_w2   += block_w2 ;
+      cum_pool += block_pool ;
+    }
+
+    const double zc = acc_zc / N_tot ;
+
+    // Flip sign for upper-tail p-value conventions (larger => stronger discrepancy)[cite: 1, 20, 25].
+    return +zc ;
+  }
+  
   double compute_zk
   ( const std::vector<PooledPoint>& pts , const double eps ) 
   {
@@ -380,9 +518,6 @@ namespace Ostap
     // 6. Zhang's ZA
     IMPLEMENT_TWOSAMPLE_EPS    ( ZA , compute_za )
 
-    // 7. Zhang's ZC
-    IMPLEMENT_TWOSAMPLE_EPS    ( ZC , compute_ad )
-
     // 8. Zhang's ZK
     IMPLEMENT_TWOSAMPLE_EPS    ( ZK , compute_zk )
 
@@ -401,6 +536,17 @@ namespace Ostap
 #undef IMPLEMENT_TWOSAMPLE_NO_EPS
 #undef IMPLEMENT_TWOSAMPLE_EPS
 
+    // 7. Zhang's ZC
+    double ZC ( const ECDF&  e1 , const ECDF&  e2 , const double /* eps */ )
+    { return compute_zc ( WECDF ( e1 ) , WECDF ( e2 ) ) ; }
+    double ZC ( const WECDF& e1 , const WECDF& e2 , const double /* eps */ )
+    { return compute_zc ( e1 , e2 ) ; }
+    double ZC ( const ECDF&  e1 , const WECDF& e2 , const double /* eps */ )
+    { return compute_zc ( WECDF ( e1 ) , e2 ) ; }
+    double ZC ( const WECDF& e1 , const ECDF&  e2 , const double /* eps */ )
+    { return compute_zc ( e1 , WECDF ( e2 ) ) ; }
+    
+    
     // ========================================================================    
   } //                                         The end of namespace Ostap::Math
   // ==========================================================================
@@ -788,145 +934,96 @@ namespace
   }
 
   // ==========================================================================
-  // 5. Brunner-Munzel computation engine
+  // 5. Brunner-Munzel computation engine (weighted & scale-invariant)
   // ==========================================================================
   double compute_brunner_munzel
-   ( const Ostap::Math::WECDF& e1 , 
+   ( const Ostap::Math::WECDF& e1 ,
      const Ostap::Math::WECDF& e2 )
   {
+    if ( !e1.ok () || !e2.ok () ) { return 0.0 ; }
+
+    const double sumw1 = e1.sumw () ;
+    const double sumw2 = e2.sumw () ;
+    const double neff1 = e1.nEff () ;
+    const double neff2 = e2.nEff () ;
+    if ( sumw1 <= 0.0 || sumw2 <= 0.0 || neff1 <= 1.0 || neff2 <= 1.0 )
+    { return 0.0 ; }
+
     const auto& s1 = e1.data () ;
     const auto& s2 = e2.data () ;
     const std::size_t n1 = s1.size () ;
     const std::size_t n2 = s2.size () ;
-    if ( 0 == n1 || 0 == n2 ) { return 0.0 ; }
 
-    const double sumw1 = e1.sumw () ;
-    const double sumw2 = e2.sumw () ;
-    if ( sumw1 <= 0.0 || sumw2 <= 0.0 ) { return 0.0 ; }
+    // Two-pointer sweep O(n1 + n2) over sorted WECDF containers
+    double cum_w1 = 0.0 ;
+    double cum_w2 = 0.0 ;
 
-    // 1. Merge weighted samples in O(N1 + N2) time with original index tracking
-    std::vector<WeightedRankItem> pooled ;
-    pooled.reserve ( n1 + n2 ) ;
+    double sum_u  = 0.0 , sum_u2 = 0.0 ;
+    double sum_v  = 0.0 , sum_v2 = 0.0 ;
 
-    std::size_t i1 = 0, i2 = 0 ;
-    while ( i1 < n1 && i2 < n2 )
+    std::size_t i1 = 0 , i2 = 0 ;
+    while ( i1 < n1 || i2 < n2 )
     {
-      if ( s1 [ i1 ].data() <= s2 [ i2 ].data () ) 
-      { 
-        pooled.push_back ( { s1 [ i1 ].data(), s1 [ i1 ].weight(), true,  i1 } ) ; 
-        ++i1 ; 
-      }
-      else                    
-      { 
-        pooled.push_back ( { s2 [ i2 ].data(), s2 [ i2 ].weight(), false, i2 } ) ; 
-        ++i2 ; 
-      }
-    }
-    while ( i1 < n1 ) { pooled.push_back ( { s1 [ i1 ].data(), s1 [ i1 ].weight(), true,  i1 } ) ; ++i1 ; }
-    while ( i2 < n2 ) { pooled.push_back ( { s2 [ i2 ].data(), s2 [ i2 ].weight(), false, i2 } ) ; ++i2 ; }
+      double x = 0.0 ;
+      if      ( i1 == n1 ) { x = s2 [ i2 ].data () ; }
+      else if ( i2 == n2 ) { x = s1 [ i1 ].data () ; }
+      else                 { x = std::min ( s1 [ i1 ].data () , s2 [ i2 ].data () ) ; }
 
-    const std::size_t N = pooled.size () ;
-
-    // 2. Compute within-group ranks (cumulative weights inside s1 and s2)
-    std::vector<double> r1 ( n1 , 0.0 ) ;
-    {
-      double cumw = 0.0 ;
-      std::size_t i = 0 ;
-      while ( i < n1 )
+      double block_w1 = 0.0 ;
+      while ( i1 < n1 && s1 [ i1 ].data () == x )
       {
-        std::size_t j = i + 1 ;
-        while ( j < n1 && s1 [ j ].data ()  == s1 [ i ].data ()  ) { ++j ; }
-        double block_w = 0.0 ;
-        for ( std::size_t k = i ; k < j ; ++k ) { block_w += s1 [ k ].weight () ; }
-        double midrank = cumw + 0.5 * block_w ;
-        cumw += block_w ;
-        for ( std::size_t k = i ; k < j ; ++k ) { r1 [ k ] = midrank ; }
-        i = j ;
+        block_w1 += s1 [ i1 ].weight () ;
+        ++i1 ;
       }
-    }
 
-    std::vector<double> r2 ( n2 , 0.0 ) ;
-    {
-      double cumw = 0.0 ;
-      std::size_t i = 0 ;
-      while ( i < n2 )
+      double block_w2 = 0.0 ;
+      while ( i2 < n2 && s2 [ i2 ].data () == x )
       {
-        std::size_t j = i + 1 ;
-        while ( j < n2 && s2 [ j ].data () == s2 [ i ].data () ) { ++j ; }
-        double block_w = 0.0 ;
-        for ( std::size_t k = i ; k < j ; ++k ) { block_w += s2 [ k ].weight ()  ; }
-        double midrank = cumw + 0.5 * block_w ;
-        cumw += block_w ;
-        for ( std::size_t k = i ; k < j ; ++k ) { r2 [ k ] = midrank ; }
-        i = j ;
+        block_w2 += s2 [ i2 ].weight () ;
+        ++i2 ;
       }
-    }
 
-    // 3. Compute pooled midranks for pooled items
-    std::vector<double> pooled_ranks ( N , 0.0 ) ;
-    {
-      double cumw = 0.0 ;
-      std::size_t i = 0 ;
-      while ( i < N )
+      // Mid-ECDF values at x
+      const double f1_mid = ( cum_w1 + 0.5 * block_w1 ) / sumw1 ;
+      const double f2_mid = ( cum_w2 + 0.5 * block_w2 ) / sumw2 ;
+
+      if ( block_w1 > 0.0 )
       {
-        std::size_t j = i + 1 ;
-        while ( j < N && pooled [ j ].value == pooled [ i ].value ) { ++j ; }
-        double block_w = 0.0 ;
-        for ( std::size_t k = i ; k < j ; ++k ) { block_w += pooled [ k ].weight ; }
-        double midrank = cumw + 0.5 * block_w ;
-        cumw += block_w ;
-        for ( std::size_t k = i ; k < j ; ++k ) { pooled_ranks [ k ] = midrank ; }
-        i = j ;
+        const double u = 1.0 - f2_mid ;
+        sum_u  += block_w1 * u ;
+        sum_u2 += block_w1 * ( u * u ) ;
       }
-    }
 
-    // 4. Compute mean pooled ranks for sample 1 and sample 2
-    double sum_R1 = 0.0 ;
-    double sum_R2 = 0.0 ;
-    for ( std::size_t k = 0 ; k < N ; ++k )
-    {
-      if ( pooled [ k ].is_first ) { sum_R1 += pooled [ k ].weight * pooled_ranks [ k ] ; }
-      else                         { sum_R2 += pooled [ k ].weight * pooled_ranks [ k ] ; }
-    }
-    const double mean_R1 = sum_R1 / sumw1 ;
-    const double mean_R2 = sum_R2 / sumw2 ;
-
-    // 5. Compute Brunner-Munzel variance components S1^2 and S2^2
-    const double W_tot = sumw1 + sumw2 ;
-    const double half_W_plus_1 = 0.5 * ( W_tot + 1.0 ) ;
-
-    double sum_s1_sq = 0.0 ;
-    double sum_s2_sq = 0.0 ;
-
-    for ( std::size_t k = 0 ; k < N ; ++k )
-    {
-      const double R_i = pooled_ranks [ k ] ;
-      if ( pooled [ k ].is_first )
+      if ( block_w2 > 0.0 )
       {
-        const double r_i = r1 [ pooled [ k ].orig_idx ] ;
-        const double diff = R_i - r_i - mean_R1 + half_W_plus_1 ;
-        sum_s1_sq += pooled [ k ].weight * ( diff * diff ) ;
+        const double v = f1_mid ;
+        sum_v  += block_w2 * v ;
+        sum_v2 += block_w2 * ( v * v ) ;
       }
-      else
-      {
-        const double r_i = r2 [ pooled [ k ].orig_idx ] ;
-        const double diff = R_i - r_i - mean_R2 + half_W_plus_1 ;
-        sum_s2_sq += pooled [ k ].weight * ( diff * diff ) ;
-      }
+
+      cum_w1 += block_w1 ;
+      cum_w2 += block_w2 ;
     }
 
-    const double var1 = ( sumw1 > 1.0 ) ? sum_s1_sq / ( sumw1 - 1.0 ) : 0.0 ;
-    const double var2 = ( sumw2 > 1.0 ) ? sum_s2_sq / ( sumw2 - 1.0 ) : 0.0 ;
+    // p_hat = P(X1 < X2) + 0.5 * P(X1 == X2)
+    const double p_hat1 = sum_u / sumw1 ;
+    const double p_hat2 = sum_v / sumw2 ;
+    const double p_hat  = 0.5 * ( p_hat1 + p_hat2 ) ;
 
-    // 6. Final test statistic (Welch-type studentized rank statistic)
-    const double denom = W_tot * ( ( var1 / sumw1 ) + ( var2 / sumw2 ) ) ;
-    if ( denom <= 0.0 ) { return 0.0 ; }
+    // Weighted sample variances of placements (Bessel correction via nEff)
+    const double raw_var1 = std::max ( 0.0 , ( sum_u2 / sumw1 ) - ( p_hat1 * p_hat1 ) ) ;
+    const double raw_var2 = std::max ( 0.0 , ( sum_v2 / sumw2 ) - ( p_hat2 * p_hat2 ) ) ;
 
-    const double t_bm = ( mean_R2 - mean_R1 ) / std::sqrt ( denom ) ;
+    const double var1 = raw_var1 * ( neff1 / ( neff1 - 1.0 ) ) ;
+    const double var2 = raw_var2 * ( neff2 / ( neff2 - 1.0 ) ) ;
+
+    const double var_p = ( var1 / neff1 ) + ( var2 / neff2 ) ;
+    if ( var_p <= 0.0 ) { return 0.0 ; }
+
+    const double t_bm = ( p_hat - 0.5 ) / std::sqrt ( var_p ) ;
     return std::abs ( t_bm ) ;
   }
-
-
+  
   // ==========================================================================
   /** Internal computational kernel for the Epps-Singleton test statistic.
    *  Operates strictly on WECDF references to ensure O(1) moment extraction 

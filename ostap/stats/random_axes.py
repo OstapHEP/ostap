@@ -839,7 +839,8 @@ class RA_PERMUTATOR(object) :
             ## update counters
             
             ## update counter: any ? all ? 
-            p_counter += numpy.any ( exceeds )
+            ## p_counter += numpy.any ( exceeds )
+            p_counter += numpy.all ( exceeds )
             
             ## clean up per-toy temporaries
             del tmatrix , tm_max , exceeds , ds1 , ds2

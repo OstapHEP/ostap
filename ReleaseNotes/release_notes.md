@@ -7,8 +7,9 @@
   1. Fix a bug in `TwoSamplesTestBase.tvalues`
   1. More fixes in `TwoSamplesTest1/2`
   1. Add parallel processing for `RandomAxes`  Two-Samples-Test
-
-
+  1. Fix `Brunner-Munzel` Two-Samples-Test estimator 
+  1. Fix `ZC` Two-Samples-Test estimator
+  
 ## Backward incompatible
 
 # v3.8.8.0
