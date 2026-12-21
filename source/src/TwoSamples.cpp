@@ -383,7 +383,7 @@ namespace
     const double zc = acc_zc / N_tot ;
 
     // Flip sign for upper-tail p-value conventions (larger => stronger discrepancy)[cite: 1, 20, 25].
-    return +zc ;
+    return -zc ;
   }
   
   double compute_zk
