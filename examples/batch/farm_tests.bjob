@@ -1,0 +1,22 @@
+#!/bin/bash
+#BSUB -J   run_ctest                          ## job name AND job array
+#BSUB -n   16                                 ## number of cores
+#BSUB -W   20:00                              ## walltime limit: hh:mm
+#BSUB -o   run_ctest_%J.out                   ## output - %J is the job-id %I is the job-array index
+#BSUB -e   run_ctest_%J.err                   ## error  - %J is the job-id %I is the job-array index 
+#BSUB -cwd /teo/user/ibelyaev/ostap/examples/batch 
+
+
+set -o pipefail
+
+pwd
+echo "Host: $(hostname), Slots: ${LSB_DJOB_NUMPROC:-1}"
+
+time ./run_ctest.sh
+
+if [[ -d /tmp/ibelyaev ]]; then
+    ls -al /tmp/ibelyaev
+fi
+
+
+
