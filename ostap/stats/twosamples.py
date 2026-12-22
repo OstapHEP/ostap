@@ -163,45 +163,42 @@ def berk_jones ( data1          ,
 def ZA ( data1           ,
          data2           ,
          weight1 = None  ,
-         weight2 = None  ,
-         eps     = 1e-12 ) :
+         weight2 = None  ) :
     """ Calculates the two-sample Zhang's Z_A statistic for 1D datasets
     with weights.
     """
     ##
     ecdf1 = data2ecdf ( data1 , weight1 )
     ecdf2 = data2ecdf ( data2 , weight2 )
-    return Ostap.Math.ZA ( ecdf1 , ecdf2 , eps )
+    return Ostap.Math.ZA ( ecdf1 , ecdf2 )
 
 # =============================================================================
 ## Calculates the two-sample Zhang's Z_C statistic for 1D datasets with weights.
 def ZC ( data1           ,
          data2           ,
          weight1 = None  ,
-         weight2 = None  ,
-         eps     = 1e-12 ) :
+         weight2 = None  ) :
     """ Calculates the two-sample Zhang's Z_C statistic for 1D datasets
     with weights.
     """
     ##
     ecdf1 = data2ecdf ( data1 , weight1 )
     ecdf2 = data2ecdf ( data2 , weight2 )
-    return Ostap.Math.ZC ( ecdf1 , ecdf2 , eps )
+    return Ostap.Math.ZC ( ecdf1 , ecdf2 )
 
 # =============================================================================
 ## Calculates the two-sample Zhang's Z_K statistic for 1D datasets with weights.
 def ZK ( data1           , 
          data2           ,
          weight1 = None  ,
-         weight2 = None  ,
-         eps     = 1e-12 ) :
+         weight2 = None  ) :
     """ Calculates the two-sample Zhang's Z_K statistic for 1D datasets
     with weights.
     """
     ##
     ecdf1 = data2ecdf ( data1 , weight1 )
     ecdf2 = data2ecdf ( data2 , weight2 )
-    return Ostap.Math.ZK ( ecdf1 , ecdf2 , eps )
+    return Ostap.Math.ZK ( ecdf1 , ecdf2 )
 
 # =============================================================================
 ## Calculates First Wasserstein distance \f$W_1\f$ / Earth Mover's Distance.

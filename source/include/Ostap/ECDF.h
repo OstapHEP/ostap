@@ -49,8 +49,10 @@ namespace Ostap
       typedef std::vector<double>           Data     ;
       /// iterator type
       typedef Data::const_iterator          iterator ;
-      /// the actual type of indices 
-      typedef std::vector<Data::size_type>  Indices  ;
+      /// actual type of ranks  
+      typedef Data::size_type               Rank    ;
+      /// the actual type of ranks 
+      typedef std::vector<Rank>             Ranks   ;
       // ======================================================================
     public: 
       // ======================================================================
@@ -487,7 +489,7 @@ namespace Ostap
       { return std::upper_bound ( m_data.begin () , m_data.end () , x ) - m_data.begin() ; }
       // ======================================================================
       /// get ranks for all elements from another sample 
-      Indices ranks ( const ECDF& sample ) const ;
+      Ranks ranks ( const ECDF& sample ) const ;
       // ======================================================================
     public:
       // ======================================================================
@@ -553,8 +555,38 @@ namespace Ostap
       typedef std::vector<Entry>          Data     ;
       /// iterator type
       typedef Data::const_iterator        iterator ;
-      /// the actual type of indices 
-      typedef ECDF::Indices               Indices  ;
+      /// The actual type of rank
+      typedef double                      Rank     ;
+      /// the actual type of ranks 
+      typedef std::vector<Rank>           Ranks    ; 
+      // ========================================================================
+      /** @enum RankMode
+       *  Weighted rank definition for ties (duplicate abscissa values).
+       *
+       *  For a sorted weighted sample \f$\{(y_k, w_k)\}_{k=1}^{n}\f$ with weights
+       *  \f$w_k > 0\f$ and total weight \f$W = \sum_{k=1}^{n} w_k\f$, define for any
+       *  query point \f$x\f$:
+       *  - \f$W_{<}(x)  = \sum_{y_k <  x} w_k\f$ (strictly less than \f$x\f$),
+       *  - \f$W_{=}(x)  = \sum_{y_k == x} w_k\f$ (tied block at \f$x\f$),
+       *  - \f$W_{\le}(x) = W_{<}(x) + W_{=}(x)\f$.
+       *
+       *    Modes:
+       *  - @c Upper (default): \f$R_{\le}(x) = W_{<}(x) + W_{=}(x)\f$.
+       *    Matches weighted @c std::upper_bound semantics (same convention as
+       *    @c WECDF::evaluate). When all weights are equal (e.g. \f$w_k = 1\f$),
+       *    matches unweighted @c ECDF::rank(x) identically.
+       *  - @c Lower: \f$R_{<}(x) = W_{<}(x)\f$.
+       *    Matches weighted @c std::lower_bound semantics (cumulative weight
+       *    strictly before the tied block). Together with @c Upper, the tie-block
+       *    weight is \f$R_{\le}(x) - R_{<}(x) = W_{=}(x)\f$.
+       *  - @c Mid: \f$R_{\mathrm{mid}}(x) = W_{<}(x) + \tfrac{1}{2} W_{=}(x)\f$.
+       *    Symmetric midrank across ties; scales linearly under \f$w_k \mapsto c w_k\f$
+       *    (\f$c > 0\f$), so \f$R_{\mathrm{mid}}(x) / W\f$ is scale-invariant.
+       *    @note Boundary behavior for @c ranks(sample, mode): points strictly below
+       *    @c xmin() yield @c 0.0 in all modes; points above @c xmax() yield
+       *    @c sumw() (total weight of the reference sample).
+       */
+      enum class RankMode { Upper , Lower , Mid } ;
       // ======================================================================
       /// ordering criteria - order by the first component/abscissas *ONLY*
       struct COMPARE
@@ -936,19 +968,22 @@ namespace Ostap
       // ======================================================================
     public: 
       // ======================================================================
-      /** number of elements that are less or equal to x
-       *  "rank of x" in the ordered sample
+      /** Compute weighted rank of @p x in this @c WECDF according to @p mode.
+       *  @param x    (INPUT) query abscissa
+       *  @param mode (INPUT) tie-handling convention (default: @c RankMode::Upper)
+       *  @return cumulative weight rank in @f$[0, \mathrm{sumw}()]@f$
        */
-      inline Data::size_type rank ( const double x ) const
-      { return std::upper_bound ( m_data.begin ()   ,
-                                  m_data.end   ()   ,
-                                  Entry ( x , 1.0 ) ,
-                                  COMPARE      ()   ) - m_data.begin() ; }
-      // ======================================================================
-      /// get ranks for all elements from another sample 
-      Indices ranks ( const  ECDF& sample ) const ;
-      /// get ranks for all elements from another sample 
-      Indices ranks ( const WECDF& sample ) const ;
+      Rank  rank  
+      ( const double   x      , 
+        const RankMode mode   = RankMode::Upper ) const ;
+      /// Compute weighted ranks for all elements of @p sample in this @c WECDF
+      Ranks  ranks 
+      ( const  ECDF&   sample , 
+        const RankMode mode   = RankMode::Upper ) const ;
+      /// Compute weighted ranks for all elements of @p sample in this @c WECDF
+      Ranks  ranks 
+      ( const WECDF&   sample , 
+        const RankMode mode   = RankMode::Upper ) const ;
       // ======================================================================
     private:
       // ======================================================================

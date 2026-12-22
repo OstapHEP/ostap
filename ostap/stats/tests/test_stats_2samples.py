@@ -51,8 +51,7 @@ def test_2samples_good () :
     with use_canvas ( 'test_2samples_good/toys Cramers-von Mises'  , wait = 1 ) : toys.draw ( 'CM' )
     with use_canvas ( 'test_2samples_good/toys Zhang ZK'           , wait = 1 ) : toys.draw ( 'ZK' ) 
     with use_canvas ( 'test_2samples_good/toys Zhang ZA'           , wait = 1 ) : toys.draw ( 'ZA' ) 
-    with use_canvas ( 'test_2samples_good/toys Zhang ZC'           , wait = 1 ) : toys.draw (' ZC' )
-    
+    with use_canvas ( 'test_2samples_good/toys Zhang ZC'           , wait = 1 ) : toys.draw ( 'ZC' )
     with use_canvas ( 'test_2samples_good/toys Berk-Jones'         , wait = 1 ) : toys.draw ( 'BJ' )    
     with use_canvas ( 'test_2samples_good/toys Wasserstein/1'      , wait = 1 ) : toys.draw ( 'W1' )    
     with use_canvas ( 'test_2samples_good/toys Wasserstein/2'      , wait = 1 ) : toys.draw ( 'W2' )    

@@ -261,13 +261,13 @@ Ostap::Math::ECDF::__add__  ( const Ostap::Math::ECDF::Data&  x ) const
 // ============================================================================
 // get ranks of the elements in the (pooled) sample
 // ============================================================================
-Ostap::Math::ECDF::Indices
+Ostap::Math::ECDF::Ranks
 Ostap::Math::ECDF::ranks
 ( const Ostap::Math::ECDF& sample ) const
 {
   const Data::size_type N  = size() ;
   // fill output array with N
-  Indices result ( sample.size () ,  N ) ;
+  Ranks result ( sample.size () ,  N ) ;
   Data::size_type NS= sample.size() ;
   for ( Data::size_type i = 0 ; i < NS ; ++i )
     {
@@ -996,45 +996,167 @@ Ostap::Math::WECDF::estimate ( const double x ) const
     Ostap::Math::binomEff2 ( rej , acc ) ;
 }
 // ============================================================================
-// get ranks of the elements in the (pooled) sample
-// ============================================================================
-Ostap::Math::WECDF::Indices
-Ostap::Math::WECDF::ranks
-( const Ostap::Math::ECDF& sample ) const
+
+
+namespace
 {
-  const Data::size_type N  = size() ;
-  // fill output array with N
-  Indices result ( sample.size () ,  N ) ;
-  Data::size_type NS = sample.size() ;
-  for ( Data::size_type i = 0 ; i < NS ; ++i )
+  // Helper to convert tie-block weights into a rank for the requested mode:
+  // - Lower: w_less              (strictly < x, weighted lower_bound)
+  // - Mid:   w_less + 0.5 * w_eq (midrank, symmetric tie handling)
+  // - Upper: w_less + w_eq       (<= x, weighted upper_bound / default)
+  inline double rank_from_weights
+  ( const double                        w_less ,
+    const double                        w_eq   ,
+    const Ostap::Math::WECDF::RankMode  mode   )
+  {
+    switch ( mode )
     {
-      Data::size_type r = rank ( sample.data ( i ) ) ;
-      result [ i ] = r ;
-      // try to be a bit more efficient, the rest of array is filled with N 
-      if ( N <= r ) { break ; }
+      case Ostap::Math::WECDF::RankMode::Lower : return w_less ;
+      case Ostap::Math::WECDF::RankMode::Mid   : return w_less + 0.5 * w_eq ;
+      case Ostap::Math::WECDF::RankMode::Upper : return w_less +       w_eq ;
+      default                                  : return w_less +       w_eq ;
     }
+  }
+}
+
+// ============================================================================
+// Weighted rank of a single abscissa x according to the selected RankMode
+// ============================================================================
+double Ostap::Math::WECDF::rank
+( const double   x    ,
+  const RankMode mode ) const
+{
+  if ( m_data.empty() ) { return 0.0 ; }
+
+  const Entry entry { x , 1.0 } ;
+  // Locate the tie range [it_lo, it_hi) by abscissa x
+  const auto  it_lo = std::lower_bound ( m_data.begin() , m_data.end() , entry , COMPARE() ) ;
+  const auto  it_hi = std::upper_bound ( it_lo          , m_data.end() , entry , COMPARE() ) ;
+
+  // Sum weights strictly less than x
+  double w_less = 0.0 ;
+  for ( auto it = m_data.begin() ; it != it_lo ; ++it ) { w_less += it->weight() ; }
+
+  // Tie-block weight is only needed for Mid and Upper; Lower stays 0.0
+  double w_eq = 0.0 ;
+  if ( mode != RankMode::Lower )
+  {
+    for ( auto it = it_lo ; it != it_hi ; ++it ) { w_eq += it->weight() ; }
+  }
+
+  return rank_from_weights ( w_less , w_eq , mode ) ;
+}
+
+// ============================================================================
+// Weighted ranks for all entries of a WECDF in a single O(N + M) pass
+// ============================================================================
+Ostap::Math::WECDF::Ranks
+Ostap::Math::WECDF::ranks
+( const Ostap::Math::WECDF& sample ,
+  const RankMode            mode   ) const
+{
+  const std::size_t NS = sample.size() ;
+  Ranks result ( NS , 0.0 ) ;
+  if ( 0 == NS || m_data.empty() ) { return result ; }
+
+  const double      w_tot = sumw() ;
+  const std::size_t ND    = m_data.size() ;
+  std::size_t       i     = 0 ;     // current index in sorted reference m_data
+  double            cum_w = 0.0 ;   // cumulative weight strictly before m_data[i]
+
+  for ( std::size_t j = 0 ; j < NS ; )
+  {
+    const double x = sample.data( j ) ;
+
+    // Advance cumulative weight up to the first entry >= x
+    while ( i < ND && m_data[i].data() < x )
+    {
+      cum_w += m_data[i].weight() ;
+      ++i ;
+    }
+
+    // All reference entries are below the remaining queries -> total weight
+    if ( i == ND )
+    {
+      for ( ; j < NS ; ++j ) { result[j] = w_tot ; }
+      break ;
+    }
+
+    // Accumulate weight of all reference entries tied at x
+    std::size_t k = i ;
+    double block_w = 0.0 ;
+    while ( k < ND && m_data[k].data() == x )
+    {
+      block_w += m_data[k].weight() ;
+      ++k ;
+    }
+
+    const double r = rank_from_weights ( cum_w , block_w , mode ) ;
+    // Assign the rank to all duplicate queries at x in sample
+    while ( j < NS && sample.data( j ) == x )
+    {
+      result[j] = r ;
+      ++j ;
+    }
+  }
   return result ;
 }
+
 // ============================================================================
-// get ranks of the elements in the (pooled) sample
+// Weighted ranks for all entries of an unweighted ECDF in one O(N + M) pass
 // ============================================================================
-Ostap::Math::WECDF::Indices
+Ostap::Math::WECDF::Ranks
 Ostap::Math::WECDF::ranks
-( const Ostap::Math::WECDF& sample ) const
+( const Ostap::Math::ECDF& sample ,
+  const RankMode           mode   ) const
 {
-  const Data::size_type N  = size() ;
-  // fill output array with N
-  Indices result ( sample.size () ,  N ) ;
-  Data::size_type NS = sample.size() ;
-  for ( Data::size_type i = 0 ; i < NS ; ++i )
+  const std::size_t NS = sample.size() ;
+  Ranks result ( NS , 0.0 ) ;
+  if ( 0 == NS || m_data.empty() ) { return result ; }
+
+  const double      w_tot = sumw() ;
+  const std::size_t ND    = m_data.size() ;
+  std::size_t       i     = 0 ;     // current index in sorted reference m_data
+  double            cum_w = 0.0 ;   // cumulative weight strictly before m_data[i]
+
+  for ( std::size_t j = 0 ; j < NS ; )
+  {
+    const double x = sample.data( j ) ;
+
+    // Advance cumulative weight up to the first entry >= x
+    while ( i < ND && m_data[i].data() < x )
     {
-      Data::size_type r = rank ( sample.data ( i ) ) ;
-      result [ i ] = r ;
-      // try to be a bit more efficient, the rest of array is filled with N 
-      if ( N <= r ) { break ; }
+      cum_w += m_data[i].weight() ;
+      ++i ;
     }
+
+    // All reference entries are below the remaining queries -> total weight
+    if ( i == ND )
+    {
+      for ( ; j < NS ; ++j ) { result[j] = w_tot ; }
+      break ;
+    }
+
+    // Accumulate weight of all reference entries tied at x
+    std::size_t k = i ;
+    double block_w = 0.0 ;
+    while ( k < ND && m_data[k].data() == x )
+    {
+      block_w += m_data[k].weight() ;
+      ++k ;
+    }
+
+    const double r = rank_from_weights ( cum_w , block_w , mode ) ;
+    // Assign the rank to all duplicate queries at x in sample
+    while ( j < NS && sample.data( j ) == x )
+    {
+      result[j] = r ;
+      ++j ;
+    }
+  }
   return result ;
 }
+
 // ============================================================================  
 /* statistics (as statistics)
  * @param stat (UPDATE) input statistic object

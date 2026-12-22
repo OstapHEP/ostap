@@ -864,6 +864,8 @@ def axis_range ( xmin , xmax , delta = 0.02 , log_margin = 0.45 , log = False , 
     xmn = min ( xmin , xmax )
     xmx = max ( xmin , xmax )
 
+    print ( "axis_range: xmin/xmax %s/%s" % ( xmn , xmx ) )
+    
     if log : 
         assert 0 < log_margin < 1 , "axis_range log-margin must be between 0 and 1: %s"%  log_margin
         assert 0 < xmn < xmx , "axis_range: xmin/xmax must be positive for log-scale %+g/%+g" % ( xmn , xmx ) 
