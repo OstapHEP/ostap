@@ -509,15 +509,17 @@ void Ostap::Math::ECDF::project
 // low_edge <= xmin 
 // ============================================================================
 double Ostap::Math::ECDF::low_edge  () const
-{ return m_data.empty() ? -std::numeric_limits<double>::max () : xmin () ; } 
+{ return m_data.empty() ? 
+  -std::numeric_limits<double>::max () : 
+  Ostap::Math::low_edge ( xmin () ) ; } 
 // ============================================================================
 ///  xmax < high_edge 
 // ============================================================================
 double Ostap::Math::ECDF::high_edge () const
 {
   return m_data.empty() ?
-    +std::numeric_limits<double>::max () :
-    Ostap::Math::high_edge ( xmax () ) ;
+  +std::numeric_limits<double>::max () :
+  Ostap::Math::high_edge ( xmax () ) ;
 }
 // =============================================================================
 // Get  empirical characteristic function 

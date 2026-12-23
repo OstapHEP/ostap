@@ -1049,7 +1049,7 @@ class TwoSamples1DToys(TwoSamples1DTest):
             raise KeyError (  "draw: Invalid `what`:%s" % what )
 
         xmin , xmax = ecdf.low_edge () , ecdf.high_edge ()
-        
+                    
         t_value     = result.t_value 
         xmin        = min ( xmin , t_value )
         xmax        = max ( xmax , t_value )
