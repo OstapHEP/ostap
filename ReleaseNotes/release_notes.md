@@ -16,7 +16,7 @@
   
 ## Backward incompatible
 
- 1. Zhang's `ZA`, `ZC` & `ZK` estimators ar enow applicaby  onlyu for non-weighted data
+ 1. Zhang's `ZA`, `ZC` & `ZK` estimators are now applicaby  onlyu for non-weighted data
 
 
 # v3.8.8.0
