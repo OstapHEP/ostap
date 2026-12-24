@@ -549,7 +549,7 @@ def _new_init_ ( t ,  *args )  :
     """
     from ostap.math.math_base   import doubles  , VCT_TYPES 
     from ostap.core.ostap_types import Generator, Sequence, list_types  
-    
+     
     largs = list (  args )
 
     for i , arg in enumerate ( largs ) :

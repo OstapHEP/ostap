@@ -877,7 +877,10 @@ def axis_range ( xmin , xmax , delta = 0.02 , log_margin = 0.45 , log = False , 
     if iszero ( xmn ) and iszero ( xmx ) : return ( -1.0 , 1.0 )
     
     ## 2) special case 
-    if isequal ( xmn , xmx ) : return num_range ( 0.5 * ( xmn + xmx ) , N = 2 ) 
+    if isequal ( xmn , xmx ) : 
+        xmd = 0.5 * ( xmn + xmx ) 
+        N = 2 if N is None else max ( 2 , N )
+        return num_range ( xmd , N = N ) 
     
     ## 3) special case
     if islong ( xmn - 0.5 ) and islong ( xmx + 0.5 ) :

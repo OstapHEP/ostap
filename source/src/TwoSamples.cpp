@@ -1,4 +1,3 @@
-
 // ============================================================================
 // Include files
 // ============================================================================
@@ -8,6 +7,7 @@
 #include <algorithm>
 #include <complex>
 #include <cmath>
+#include <limits>
 // ============================================================================
 // Ostap
 // ============================================================================
@@ -30,17 +30,6 @@ namespace
 {
   // ==========================================================================
   using namespace Ostap::Math ;
-  // ==========================================================================
-  /// Internal numerical guard for log(0) / boundary division protection
-  /// (analogous to the small offset used in Zhang & Wu 2007 Appendix programs,
-  /// kept internal because eps is not part of the public Zhang-Wu API).
-  constexpr double zhang_eps = 1e-12 ;
-
-  inline double safe_log ( const double x )
-  {
-    return ( x > zhang_eps ) ? std::log ( x ) : std::log ( zhang_eps ) ;
-  }
-
   // ==========================================================================
   /// Internal structure storing cumulative probability state at pooled points.
   struct PooledPoint
@@ -76,27 +65,6 @@ namespace
     const double q_c = std::min ( std::max ( q , lo ) , 1.0 - lo ) ;
     return p_c * std::log ( p_c / q_c )
          + ( 1.0 - p_c ) * std::log ( ( 1.0 - p_c ) / ( 1.0 - q_c ) ) ;
-  }
-
-  /// Internal safe binary KL divergence for Zhang-Wu share-based extensions.
-  inline double safe_kl_div ( const double p , const double q )
-  {
-    const double pc   = std::min ( std::max ( p , zhang_eps ) , 1.0 - zhang_eps ) ;
-    const double qc   = std::min ( std::max ( q , zhang_eps ) , 1.0 - zhang_eps ) ;
-    const double om_p = 1.0 - pc ;
-    const double om_q = 1.0 - qc ;
-    const double t1   = ( pc   > 0.0 ) ? pc   * ( safe_log ( pc )   - safe_log ( qc ) )   : 0.0 ;
-    const double t2   = ( om_p > 0.0 ) ? om_p * ( safe_log ( om_p ) - safe_log ( om_q ) ) : 0.0 ;
-    return t1 + t2 ;
-  }
-
-  /// Internal safe binary entropy h(p) = p*log(p) + (1-p)*log(1-p).
-  inline double safe_bernoulli_h ( const double p )
-  {
-    if ( p <= 0.0 || p >= 1.0 ) { return 0.0 ; }
-    const double pc   = std::min ( std::max ( p , zhang_eps ) , 1.0 - zhang_eps ) ;
-    const double om_p = 1.0 - pc ;
-    return pc * safe_log ( pc ) + om_p * safe_log ( om_p ) ;
   }
 
   // ==========================================================================
@@ -264,332 +232,187 @@ namespace
   }
 
   // ==========================================================================
-  // Zhang-Wu Z_A (Eq. 2.2*): unweighted exact & share-based WECDF extension.
-  //
-  // Original formula (Zhang & Wu 2007, Eq. 2.2*, small values reject H_0):
-  //   Z_A^orig = - sum_{m=1}^N sum_{i=1}^k n_i
-  //                * [F_{im} log F_{im} + (1 - F_{im}) log(1 - F_{im})]
-  //                / [(m - 0.5)(N - m + 0.5)]
-  // Sign convention here: returns -Z_A^orig (= +acc) so smaller values mean
-  // closer distributions and larger values mean stronger departure.
-  //
-  // Weighted WECDF extension (not in paper; scale-invariant under w -> c*w):
-  //   uses weight shares s_i = W_i / W, midrank shares u_{i,b}, u_{P,b},
-  //   and safe_bernoulli_h() / denominator floor to prevent log(0) & div/0.
+  // Zhang-Wu (2007) Programs 1-3 (CSDA 51, 4682-4691, Appendix)
   // ==========================================================================
+  namespace
+  {
+    // Pooled ranks r[0..N-1] in order [e1..., e2...] using ceiling of mid-ranks
+    // for ties, matching r <- ceiling(rank(X)) in Programs 1-3.
+    std::vector<std::size_t> zw_pooled_ceil_ranks
+    ( const ECDF& e1 ,
+      const ECDF& e2 )
+    {
+      const std::size_t n1 = e1.size () ;
+      const std::size_t n2 = e2.size () ;
+      const std::size_t N  = n1 + n2 ;
+
+      struct Item
+      {
+        double      val ;
+        std::size_t idx ;
+      } ;
+
+      std::vector<Item> items ;
+      items.reserve ( N ) ;
+      std::size_t k = 0 ;
+      for ( const double x : e1 ) { items.push_back ( { x , k++ } ) ; }
+      for ( const double x : e2 ) { items.push_back ( { x , k++ } ) ; }
+
+      std::sort ( items.begin () , items.end () ,
+                 [] ( const Item& a , const Item& b ) { return a.val < b.val ; } ) ;
+
+      std::vector<std::size_t> ranks ( N , 1 ) ;
+      std::size_t i = 0 ;
+      while ( i < N )
+      {
+        std::size_t j = i + 1 ;
+        while ( j < N && items[j].val == items[i].val ) { ++j ; }
+        const std::size_t r_ceil = j ;
+        for ( std::size_t t = i ; t < j ; ++t ) { ranks[items[t].idx] = r_ceil ; }
+        i = j ;
+      }
+      return ranks ;
+    }
+
+    // Stepwise p[0..N-1] matching D = c(1, d, N+1), p = rep(0:n_i, diff(D)),
+    // p[d] = p[d] - 0.5, p = p / n_i from Programs 2-3.
+    std::vector<double> zw_sample_p
+    ( const std::size_t               N         ,
+      const std::vector<std::size_t>& ranks_all ,
+      const std::size_t               offset    ,
+      const std::size_t               n_i       )
+    {
+      std::vector<std::size_t> d ( ranks_all.begin () + offset ,
+                                   ranks_all.begin () + offset + n_i ) ;
+      std::sort ( d.begin () , d.end () ) ;
+
+      std::vector<double> p ( N , 0.0 ) ;
+      const double n_d = static_cast<double>( n_i ) ;
+
+      std::size_t pos = 0 ;
+      for ( std::size_t j = 0 ; j < n_i ; ++j )
+      {
+        const std::size_t rj = ( d[j] == 0 ) ? 1 : std::min ( d[j] , N ) ;
+        while ( pos + 1 < rj )
+        {
+          p[pos] = static_cast<double>( j ) / n_d ;
+          ++pos ;
+        }
+        p[rj - 1] = ( static_cast<double>( j ) + 0.5 ) / n_d ;
+        pos = rj ;
+      }
+      while ( pos < N )
+      {
+        p[pos] = 1.0 ;
+        ++pos ;
+      }
+      return p ;
+    }
+  } // namespace
+
+  /// Zhang-Wu (2007) Program 2 (Z_A), lower-tail statistic.
   double compute_za_exact ( const ECDF& e1 , const ECDF& e2 )
   {
     if ( !e1.ok () || !e2.ok () ) { return 0.0 ; }
-    const std::size_t n1 = e1.size () ;
-    const std::size_t n2 = e2.size () ;
+    const std::size_t n1 = e1.size () , n2 = e2.size () ;
     const std::size_t N  = n1 + n2 ;
     if ( 0 == n1 || 0 == n2 || N <= 1 ) { return 0.0 ; }
 
-    const double n1d = static_cast<double>( n1 ) ;
-    const double n2d = static_cast<double>( n2 ) ;
-    const double Nd  = static_cast<double>( N  ) ;
+    constexpr double eps = 1e-9 ;
+    const auto ranks = zw_pooled_ceil_ranks ( e1 , e2 ) ;
+    std::vector<double> u ( N , 0.0 ) ;
 
-    std::size_t i1 = 0 , i2 = 0 ;
-    double cum1 = 0.0 , cum2 = 0.0 , cumP = 0.0 ;
-    double acc  = 0.0 ;
-
-    while ( i1 < n1 || i2 < n2 )
+    auto add_group = [&] ( const std::size_t offset , const std::size_t ni )
     {
-      const double x = ( i1 == n1 ) ? e2.data ( i2 ) :
-                       ( i2 == n2 ) ? e1.data ( i1 ) :
-                       std::min ( e1.data ( i1 ) , e2.data ( i2 ) ) ;
-
-      std::size_t c1 = 0 , c2 = 0 ;
-      while ( i1 < n1 && e1.data ( i1 ) == x ) { ++c1 ; ++i1 ; }
-      while ( i2 < n2 && e2.data ( i2 ) == x ) { ++c2 ; ++i2 ; }
-
-      const double cP    = static_cast<double>( c1 + c2 ) ;
-      const double f1    = ( cum1 + 0.5 * static_cast<double>( c1 ) ) / n1d ;
-      const double f2    = ( cum2 + 0.5 * static_cast<double>( c2 ) ) / n2d ;
-      const double m_mid = cumP + 0.5 * cP ;
-      const double denom = ( m_mid - 0.5 ) * ( Nd - m_mid + 0.5 ) ;
-
-      if ( denom > 0.0 )
+      const auto p = zw_sample_p ( N , ranks , offset , ni ) ;
+      const double nid = static_cast<double>( ni ) ;
+      for ( std::size_t k = 0 ; k < N ; ++k )
       {
-        const double num = n1d * safe_bernoulli_h ( f1 )
-                         + n2d * safe_bernoulli_h ( f2 ) ;
-        acc += ( num / denom ) * cP ;
+        const double pk = p[k] ;
+        u[k] -= nid * ( pk * std::log ( pk + eps ) + ( 1.0 - pk ) * std::log ( 1.0 - pk + eps ) ) ;
       }
+    } ;
 
-      cum1 += static_cast<double>( c1 ) ;
-      cum2 += static_cast<double>( c2 ) ;
-      cumP += cP ;
+    add_group ( 0  , n1 ) ;
+    add_group ( n1 , n2 ) ;
+
+    const double Nd = static_cast<double>( N ) ;
+    double za = 0.0 ;
+    for ( std::size_t k = 0 ; k < N ; ++k )
+    {
+      const double kd = static_cast<double>( k + 1 ) ;
+      za += u[k] / ( kd - 0.5 ) / ( Nd - kd + 0.5 ) ;
     }
-    return acc ;
+    return za ;
   }
 
-  double compute_za_shares ( const WECDF& e1 , const WECDF& e2 )
+  /// Zhang-Wu (2007) Program 1 (Z_C), lower-tail statistic.
+  double compute_zc_exact ( const ECDF& e1 , const ECDF& e2 )
   {
     if ( !e1.ok () || !e2.ok () ) { return 0.0 ; }
-    const double w1 = e1.sumw () , w2 = e2.sumw () , W = w1 + w2 ;
-    if ( w1 <= 0.0 || w2 <= 0.0 || W <= 0.0 ) { return 0.0 ; }
+    const std::size_t n1 = e1.size () , n2 = e2.size () ;
+    const std::size_t N  = n1 + n2 ;
+    if ( 0 == n1 || 0 == n2 || N <= 1 ) { return 0.0 ; }
 
-    const auto&       s1 = e1.data () , s2 = e2.data () ;
-    const std::size_t n1 = s1.size () , n2 = s2.size () ;
-    std::size_t i1 = 0 , i2 = 0 ;
-    double cum1 = 0.0 , cum2 = 0.0 , cumP = 0.0 ;
-    double acc  = 0.0 ;
+    const auto ranks = zw_pooled_ceil_ranks ( e1 , e2 ) ;
+    const double Nd = static_cast<double>( N ) ;
+    double u = 0.0 ;
 
-    const double s1_share = w1 / W ;
-    const double s2_share = w2 / W ;
-
-    while ( i1 < n1 || i2 < n2 )
+    auto add_group = [&] ( const std::size_t offset , const std::size_t ni )
     {
-      const double x = ( i1 == n1 ) ? s2[i2].data () :
-                       ( i2 == n2 ) ? s1[i1].data () :
-                       std::min ( s1[i1].data () , s2[i2].data () ) ;
+      std::vector<std::size_t> d ( ranks.begin () + offset , ranks.begin () + offset + ni ) ;
+      std::sort ( d.begin () , d.end () ) ;
+      const double nid = static_cast<double>( ni ) ;
+      for ( std::size_t j = 0 ; j < ni ; ++j )
+      {
+        const double jd = static_cast<double>( j + 1 ) ;
+        const double rd = static_cast<double>( d[j] ) ;
+        const double a  = nid / ( jd - 0.5 ) - 1.0 ;
+        const double b  = Nd  / ( rd - 0.5 ) - 1.0 ;
+        if ( a > 0.0 && b > 0.0 ) { u += std::log ( a ) * std::log ( b ) ; }
+      }
+    } ;
 
-      double bw1 = 0.0 , bw2 = 0.0 ;
-      while ( i1 < n1 && s1[i1].data () == x ) { bw1 += s1[i1].weight () ; ++i1 ; }
-      while ( i2 < n2 && s2[i2].data () == x ) { bw2 += s2[i2].weight () ; ++i2 ; }
-
-      const double bwP   = bw1 + bw2 ;
-      const double u1    = ( cum1 + 0.5 * bw1 ) / w1 ;
-      const double u2    = ( cum2 + 0.5 * bw2 ) / w2 ;
-      const double uP    = ( cumP + 0.5 * bwP ) / W  ;
-      const double denom = std::max ( uP * ( 1.0 - uP ) , zhang_eps * zhang_eps ) ;
-      const double num   = s1_share * safe_bernoulli_h ( u1 )
-                         + s2_share * safe_bernoulli_h ( u2 ) ;
-
-      acc += ( num / denom ) * ( bwP / W ) ;
-
-      cum1 += bw1 ;
-      cum2 += bw2 ;
-      cumP += bwP ;
-    }
-    return acc ;
+    add_group ( 0  , n1 ) ;
+    add_group ( n1 , n2 ) ;
+    return u / Nd ;
   }
 
-  // ==========================================================================
-  // Zhang-Wu Z_K (Eq. 2.1*): unweighted exact & share-based WECDF extension.
-  //
-  // Original formula (Zhang & Wu 2007, Eq. 2.1*, large values reject H_0):
-  //   Z_K = max_{1 <= m <= N} { sum_{i=1}^k n_i
-  //         * [F_{im} log(F_{im}/F_m) + (1 - F_{im}) log((1 - F_{im})/(1 - F_m))] }
-  //
-  // Weighted WECDF extension (not in paper; scale-invariant under w -> c*w):
-  //   max_b sum_{i in {1,2}} (W_i / W) * D_KL(u_{i,b} || u_{P,b}) using midrank
-  //   shares and safe_kl_div() to protect against log(0).
-  // ==========================================================================
+  /// Zhang-Wu (2007) Program 3 (Z_K), upper-tail statistic.
   double compute_zk_exact ( const ECDF& e1 , const ECDF& e2 )
   {
     if ( !e1.ok () || !e2.ok () ) { return 0.0 ; }
-    const std::size_t n1 = e1.size () ;
-    const std::size_t n2 = e2.size () ;
+    const std::size_t n1 = e1.size () , n2 = e2.size () ;
     const std::size_t N  = n1 + n2 ;
-    if ( 0 == n1 || 0 == n2 ) { return 0.0 ; }
+    if ( 0 == n1 || 0 == n2 || N <= 1 ) { return 0.0 ; }
 
-    const double n1d = static_cast<double>( n1 ) ;
-    const double n2d = static_cast<double>( n2 ) ;
-    const double Nd  = static_cast<double>( N  ) ;
+    constexpr double eps = 1e-9 ;
+    const auto ranks = zw_pooled_ceil_ranks ( e1 , e2 ) ;
+    std::vector<double> u ( N , 0.0 ) ;
 
-    std::size_t i1 = 0 , i2 = 0 ;
-    double cum1 = 0.0 , cum2 = 0.0 , cumP = 0.0 ;
-    double zk   = 0.0 ;
-
-    while ( i1 < n1 || i2 < n2 )
+    auto add_group = [&] ( const std::size_t offset , const std::size_t ni )
     {
-      const double x = ( i1 == n1 ) ? e2.data ( i2 ) :
-                       ( i2 == n2 ) ? e1.data ( i1 ) :
-                       std::min ( e1.data ( i1 ) , e2.data ( i2 ) ) ;
+      const auto p = zw_sample_p ( N , ranks , offset , ni ) ;
+      const double nid = static_cast<double>( ni ) ;
+      for ( std::size_t k = 0 ; k < N ; ++k )
+      {
+        const double pk = p[k] ;
+        u[k] += nid * ( pk * std::log ( pk + eps ) + ( 1.0 - pk ) * std::log ( 1.0 - pk + eps ) ) ;
+      }
+    } ;
 
-      std::size_t c1 = 0 , c2 = 0 ;
-      while ( i1 < n1 && e1.data ( i1 ) == x ) { ++c1 ; ++i1 ; }
-      while ( i2 < n2 && e2.data ( i2 ) == x ) { ++c2 ; ++i2 ; }
+    add_group ( 0  , n1 ) ;
+    add_group ( n1 , n2 ) ;
 
-      const double cP   = static_cast<double>( c1 + c2 ) ;
-      const double f1   = ( cum1 + 0.5 * static_cast<double>( c1 ) ) / n1d ;
-      const double f2   = ( cum2 + 0.5 * static_cast<double>( c2 ) ) / n2d ;
-      const double fP   = ( cumP + 0.5 * cP ) / Nd ;
-      const double term = n1d * safe_kl_div ( f1 , fP )
-                        + n2d * safe_kl_div ( f2 , fP ) ;
-
-      zk = std::max ( zk , term ) ;
-
-      cum1 += static_cast<double>( c1 ) ;
-      cum2 += static_cast<double>( c2 ) ;
-      cumP += cP ;
-    }
-    return zk ;
-  }
-
-  double compute_zk_shares ( const WECDF& e1 , const WECDF& e2 )
-  {
-    if ( !e1.ok () || !e2.ok () ) { return 0.0 ; }
-    const double w1 = e1.sumw () , w2 = e2.sumw () , W = w1 + w2 ;
-    if ( w1 <= 0.0 || w2 <= 0.0 || W <= 0.0 ) { return 0.0 ; }
-
-    const auto&       s1 = e1.data () , s2 = e2.data () ;
-    const std::size_t n1 = s1.size () , n2 = s2.size () ;
-    std::size_t i1 = 0 , i2 = 0 ;
-    double cum1 = 0.0 , cum2 = 0.0 , cumP = 0.0 ;
-    double zk   = 0.0 ;
-
-    const double s1_share = w1 / W ;
-    const double s2_share = w2 / W ;
-
-    while ( i1 < n1 || i2 < n2 )
+    const double Nd   = static_cast<double>( N ) ;
+    double       best = -std::numeric_limits<double>::infinity () ;
+    for ( std::size_t k = 0 ; k < N ; ++k )
     {
-      const double x = ( i1 == n1 ) ? s2[i2].data () :
-                       ( i2 == n2 ) ? s1[i1].data () :
-                       std::min ( s1[i1].data () , s2[i2].data () ) ;
-
-      double bw1 = 0.0 , bw2 = 0.0 ;
-      while ( i1 < n1 && s1[i1].data () == x ) { bw1 += s1[i1].weight () ; ++i1 ; }
-      while ( i2 < n2 && s2[i2].data () == x ) { bw2 += s2[i2].weight () ; ++i2 ; }
-
-      const double bwP  = bw1 + bw2 ;
-      const double u1   = ( cum1 + 0.5 * bw1 ) / w1 ;
-      const double u2   = ( cum2 + 0.5 * bw2 ) / w2 ;
-      const double uP   = ( cumP + 0.5 * bwP ) / W  ;
-      const double term = s1_share * safe_kl_div ( u1 , uP )
-                        + s2_share * safe_kl_div ( u2 , uP ) ;
-
-      zk = std::max ( zk , term ) ;
-
-      cum1 += bw1 ;
-      cum2 += bw2 ;
-      cumP += bwP ;
+      const double P = ( static_cast<double>( k + 1 ) - 0.5 ) / Nd ;
+      const double W = Nd * ( P * std::log ( P ) + ( 1.0 - P ) * std::log ( 1.0 - P ) ) ;
+      best = std::max ( best , u[k] - W ) ;
     }
-    return zk ;
-  }
-
-  // ==========================================================================
-  // Zhang-Wu Z_C (Eq. 2.3*): unweighted exact & share-based WECDF extension.
-  //
-  // Original formula (Zhang & Wu 2007, Eq. 2.3*, small values reject H_0):
-  //   Z_C^orig = (1 / N) sum_{i=1}^k sum_{j=1}^{n_i}
-  //                log(n_i / (j - 0.5) - 1) * log(N / (R_ij - 0.5) - 1)
-  // Sign convention here: returns -Z_C^orig so smaller values correspond to
-  // smaller departure from H_0 and larger values to stronger departure.
-  //
-  // Weighted WECDF extension (not in paper; scale-invariant under w -> c*w):
-  //   replaces raw ranks with dimensionless midrank shares u_{i,b} in (0,1)
-  //   and u_{P,b} in (0,1), accumulating b_i * log(1/u_{i,b} - 1) * log(1/u_{P,b} - 1) / W.
-  // ==========================================================================
-  double compute_zc_unweighted ( const ECDF& e1 , const ECDF& e2 )
-  {
-    if ( !e1.ok () || !e2.ok () ) { return 0.0 ; }
-
-    const std::size_t n1 = e1.size () ;
-    const std::size_t n2 = e2.size () ;
-    const std::size_t N  = n1 + n2 ;
-    if ( 0 == n1 || 0 == n2 ) { return 0.0 ; }
-
-    double      cum1   = 0.0 , cum2   = 0.0 , cumP   = 0.0 , acc_zc = 0.0 ;
-    std::size_t i1     = 0   , i2     = 0 ;
-
-    const double n1d = static_cast<double>( n1 ) ;
-    const double n2d = static_cast<double>( n2 ) ;
-    const double Nd  = static_cast<double>( N  ) ;
-
-    while ( i1 < n1 || i2 < n2 )
-    {
-      const double x = ( i1 == n1 ) ? e2.data ( i2 ) :
-                       ( i2 == n2 ) ? e1.data ( i1 ) :
-                       std::min ( e1.data ( i1 ) , e2.data ( i2 ) ) ;
-
-      std::size_t c1 = 0 ;
-      while ( i1 < n1 && e1.data ( i1 ) == x ) { ++c1 ; ++i1 ; }
-      std::size_t c2 = 0 ;
-      while ( i2 < n2 && e2.data ( i2 ) == x ) { ++c2 ; ++i2 ; }
-
-      const double cP    = static_cast<double>( c1 + c2 ) ;
-      const double r_mid = cumP + 0.5 * cP ;
-      const double oddsP = ( r_mid > 0.0 && r_mid < Nd ) ? ( Nd / r_mid - 1.0 ) : 0.0 ;
-
-      if ( c1 > 0 && oddsP > 0.0 )
-      {
-        const double g_mid1 = cum1 + 0.5 * static_cast<double>( c1 ) ;
-        const double odds1  = ( g_mid1 > 0.0 && g_mid1 < n1d ) ? ( n1d / g_mid1 - 1.0 ) : 0.0 ;
-        if ( odds1 > 0.0 )
-        {
-          acc_zc += static_cast<double>( c1 ) * std::log ( odds1 ) * std::log ( oddsP ) ;
-        }
-      }
-
-      if ( c2 > 0 && oddsP > 0.0 )
-      {
-        const double g_mid2 = cum2 + 0.5 * static_cast<double>( c2 ) ;
-        const double odds2  = ( g_mid2 > 0.0 && g_mid2 < n2d ) ? ( n2d / g_mid2 - 1.0 ) : 0.0 ;
-        if ( odds2 > 0.0 )
-        {
-          acc_zc += static_cast<double>( c2 ) * std::log ( odds2 ) * std::log ( oddsP ) ;
-        }
-      }
-
-      cum1 += static_cast<double>( c1 ) ;
-      cum2 += static_cast<double>( c2 ) ;
-      cumP += cP ;
-    }
-
-    return -( acc_zc / Nd ) ;
-  }
-
-  double compute_zc ( const WECDF& e1 , const WECDF& e2 )
-  {
-    if ( !e1.ok () || !e2.ok () ) { return 0.0 ; }
-
-    const auto&       s1    = e1.data () ;
-    const auto&       s2    = e2.data () ;
-    const std::size_t n1    = s1.size () ;
-    const std::size_t n2    = s2.size () ;
-    const double      sumw1 = e1.sumw () ;
-    const double      sumw2 = e2.sumw () ;
-    const double      N_tot = sumw1 + sumw2 ;
-
-    if ( 0 == n1 || 0 == n2 || sumw1 <= 0.0 || sumw2 <= 0.0 || N_tot <= 0.0 )
-    { return 0.0 ; }
-
-    double      cum_w1   = 0.0 , cum_w2   = 0.0 , cum_pool = 0.0 , acc_zc = 0.0 ;
-    std::size_t i1       = 0   , i2       = 0 ;
-
-    while ( i1 < n1 || i2 < n2 )
-    {
-      const double x = ( i1 == n1 ) ? s2[i2].data () :
-                       ( i2 == n2 ) ? s1[i1].data () :
-                       std::min ( s1[i1].data () , s2[i2].data () ) ;
-
-      double block_w1 = 0.0 ;
-      while ( i1 < n1 && s1[i1].data () == x ) { block_w1 += s1[i1].weight () ; ++i1 ; }
-      double block_w2 = 0.0 ;
-      while ( i2 < n2 && s2[i2].data () == x ) { block_w2 += s2[i2].weight () ; ++i2 ; }
-
-      const double block_pool = block_w1 + block_w2 ;
-      const double u_pool     = ( cum_pool + 0.5 * block_pool ) / N_tot ;
-      const double oddsP      = ( u_pool > 0.0 && u_pool < 1.0 ) ? ( 1.0 / u_pool - 1.0 ) : 0.0 ;
-
-      if ( block_w1 > 0.0 && oddsP > 0.0 )
-      {
-        const double u1    = ( cum_w1 + 0.5 * block_w1 ) / sumw1 ;
-        const double odds1 = ( u1 > 0.0 && u1 < 1.0 ) ? ( 1.0 / u1 - 1.0 ) : 0.0 ;
-        if ( odds1 > 0.0 )
-        {
-          acc_zc += block_w1 * std::log ( odds1 ) * std::log ( oddsP ) ;
-        }
-      }
-
-      if ( block_w2 > 0.0 && oddsP > 0.0 )
-      {
-        const double u2    = ( cum_w2 + 0.5 * block_w2 ) / sumw2 ;
-        const double odds2 = ( u2 > 0.0 && u2 < 1.0 ) ? ( 1.0 / u2 - 1.0 ) : 0.0 ;
-        if ( odds2 > 0.0 )
-        {
-          acc_zc += block_w2 * std::log ( odds2 ) * std::log ( oddsP ) ;
-        }
-      }
-
-      cum_w1   += block_w1 ;
-      cum_w2   += block_w2 ;
-      cum_pool += block_pool ;
-    }
-
-    return -( acc_zc / N_tot ) ;
+    return best ;
   }
 
   double compute_w1 ( const std::vector<PooledPoint>& pts )
@@ -642,33 +465,314 @@ namespace
     }
     return u2 ;
   }
+
+  // ==========================================================================
+  // Weighted rank-based estimators helpers
+  // ==========================================================================
+  struct WeightedRankItem
+  {
+    double value    { 0.0 } ;
+    double weight   { 0.0 } ;
+    bool   is_first { false } ;
+  } ;
+
+  inline std::vector<WeightedRankItem> merge_weighted_ecdfs
+  ( const WECDF& ecdf1 ,
+    const WECDF& ecdf2 )
+  {
+    const auto&       s1 = ecdf1.data () ;
+    const auto&       s2 = ecdf2.data () ;
+    const std::size_t n1 = s1.size () ;
+    const std::size_t n2 = s2.size () ;
+
+    std::vector<WeightedRankItem> pooled ;
+    pooled.reserve ( n1 + n2 ) ;
+
+    std::size_t i1 = 0 , i2 = 0 ;
+    while ( i1 < n1 && i2 < n2 )
+    {
+      if ( s1[i1].data() <= s2[i2].data() )
+      {
+        pooled.push_back ( { s1[i1].data() , s1[i1].weight() , true  } ) ;
+        ++i1 ;
+      }
+      else
+      {
+        pooled.push_back ( { s2[i2].data() , s2[i2].weight() , false } ) ;
+        ++i2 ;
+      }
+    }
+    while ( i1 < n1 )
+    {
+      pooled.push_back ( { s1[i1].data() , s1[i1].weight() , true  } ) ;
+      ++i1 ;
+    }
+    while ( i2 < n2 )
+    {
+      pooled.push_back ( { s2[i2].data() , s2[i2].weight() , false } ) ;
+      ++i2 ;
+    }
+    return pooled ;
+  }
+
+  inline double standardize_weighted_rank_stat
+  ( const double W      ,
+    const double sum_a  ,
+    const double sum_a2 ,
+    const double sumw1  ,
+    const double sumw2  )
+  {
+    const double W_tot = sumw1 + sumw2 ;
+    if ( W_tot <= 1.0 ) { return 0.0 ; }
+
+    const double mean_W = ( sumw1 / W_tot ) * sum_a ;
+    const double var_W  = ( sumw1 * sumw2 / ( W_tot * ( W_tot - 1.0 ) ) )
+                        * ( sum_a2 - ( sum_a * sum_a ) / W_tot ) ;
+
+    return ( var_W > 0.0 ) ? std::abs ( W - mean_W ) / std::sqrt ( var_W ) : 0.0 ;
+  }
+
+  template <typename ScoreFn>
+  double compute_midrank_score_stat
+  ( const WECDF& e1 ,
+    const WECDF& e2 ,
+    ScoreFn&&   score_fn )
+  {
+    const auto pooled = merge_weighted_ecdfs ( e1 , e2 ) ;
+    const std::size_t N = pooled.size () ;
+    if ( 0 == N ) { return 0.0 ; }
+
+    double total_sumw = 0.0 ;
+    for ( const auto& item : pooled ) { total_sumw += item.weight ; }
+    if ( total_sumw <= 0.0 ) { return 0.0 ; }
+
+    double W = 0.0 , sum_a = 0.0 , sum_a2 = 0.0 , cumulative_w = 0.0 ;
+
+    std::size_t i = 0 ;
+    while ( i < N )
+    {
+      std::size_t j = i + 1 ;
+      while ( j < N && pooled[j].value == pooled[i].value ) { ++j ; }
+
+      double block_w = 0.0 ;
+      for ( std::size_t k = i ; k < j ; ++k ) { block_w += pooled[k].weight ; }
+
+      const double weighted_midrank = cumulative_w + 0.5 * block_w ;
+      cumulative_w += block_w ;
+
+      const double score = score_fn ( weighted_midrank , total_sumw ) ;
+      sum_a  += block_w * score ;
+      sum_a2 += block_w * score * score ;
+
+      for ( std::size_t k = i ; k < j ; ++k )
+      {
+        if ( pooled[k].is_first ) { W += pooled[k].weight * score ; }
+      }
+      i = j ;
+    }
+
+    return standardize_weighted_rank_stat ( W , sum_a , sum_a2 , e1.sumw() , e2.sumw() ) ;
+  }
+
+  double compute_ansari_bradley ( const WECDF& e1 , const WECDF& e2 )
+  {
+    return compute_midrank_score_stat
+      ( e1 , e2 , [] ( const double midrank , const double total_sumw )
+      {
+        const double half_Wp1 = 0.5 * ( total_sumw + 1.0 ) ;
+        return half_Wp1 - std::abs ( midrank - half_Wp1 ) ;
+      } ) ;
+  }
+
+  double compute_mood ( const WECDF& e1 , const WECDF& e2 )
+  {
+    return compute_midrank_score_stat
+      ( e1 , e2 , [] ( const double midrank , const double total_sumw )
+      {
+        const double diff = midrank - 0.5 * ( total_sumw + 1.0 ) ;
+        return diff * diff ;
+      } ) ;
+  }
+
+  double compute_van_der_waerden ( const WECDF& e1 , const WECDF& e2 )
+  {
+    return compute_midrank_score_stat
+      ( e1 , e2 , [] ( const double midrank , const double total_sumw )
+      {
+        const double p = midrank / ( total_sumw + 1.0 ) ;
+        return ( p > 0.0 && p < 1.0 ) ? Ostap::Math::probit ( p ) : 0.0 ;
+      } ) ;
+  }
+
+  double compute_siegel_tukey ( const WECDF& e1 , const WECDF& e2 )
+  {
+    const auto pooled = merge_weighted_ecdfs ( e1 , e2 ) ;
+    const std::size_t N = pooled.size () ;
+    if ( 0 == N ) { return 0.0 ; }
+
+    std::vector<double> st_base ( N , 0.0 ) ;
+    std::size_t left = 0 , right = N - 1 ;
+    double rank_val = 1.0 ;
+    while ( left <= right )
+    {
+      st_base[left++] = rank_val++ ;
+      if ( left > right ) { break ; }
+      st_base[right--] = rank_val++ ;
+      if ( left > right ) { break ; }
+      st_base[right--] = rank_val++ ;
+      if ( left > right ) { break ; }
+      st_base[left++] = rank_val++ ;
+    }
+
+    double W = 0.0 , sum_a = 0.0 , sum_a2 = 0.0 ;
+    std::size_t i = 0 ;
+    while ( i < N )
+    {
+      std::size_t j = i + 1 ;
+      while ( j < N && pooled[j].value == pooled[i].value ) { ++j ; }
+
+      double block_w = 0.0 , block_score_sum = 0.0 ;
+      for ( std::size_t k = i ; k < j ; ++k )
+      {
+        block_w         += pooled[k].weight ;
+        block_score_sum += pooled[k].weight * st_base[k] ;
+      }
+
+      const double avg_score = ( block_w > 0.0 ) ? ( block_score_sum / block_w ) : 0.0 ;
+      sum_a  += block_w * avg_score ;
+      sum_a2 += block_w * avg_score * avg_score ;
+
+      for ( std::size_t k = i ; k < j ; ++k )
+      {
+        if ( pooled[k].is_first ) { W += pooled[k].weight * avg_score ; }
+      }
+      i = j ;
+    }
+
+    return standardize_weighted_rank_stat ( W , sum_a , sum_a2 , e1.sumw() , e2.sumw() ) ;
+  }
+
+  double compute_brunner_munzel ( const WECDF& e1 , const WECDF& e2 )
+  {
+    if ( !e1.ok () || !e2.ok () ) { return 0.0 ; }
+
+    const double sumw1 = e1.sumw () , sumw2 = e2.sumw () ;
+    const double neff1 = e1.nEff () , neff2 = e2.nEff () ;
+    if ( sumw1 <= 0.0 || sumw2 <= 0.0 || neff1 <= 1.0 || neff2 <= 1.0 ) { return 0.0 ; }
+
+    const auto&       s1 = e1.data () , s2 = e2.data () ;
+    const std::size_t n1 = s1.size () , n2 = s2.size () ;
+
+    double cum_w1 = 0.0 , cum_w2 = 0.0 ;
+    double sum_u  = 0.0 , sum_u2 = 0.0 ;
+    double sum_v  = 0.0 , sum_v2 = 0.0 ;
+
+    std::size_t i1 = 0 , i2 = 0 ;
+    while ( i1 < n1 || i2 < n2 )
+    {
+      const double x = ( i1 == n1 ) ? s2[i2].data () :
+                       ( i2 == n2 ) ? s1[i1].data () :
+                       std::min ( s1[i1].data () , s2[i2].data () ) ;
+
+      double block_w1 = 0.0 ;
+      while ( i1 < n1 && s1[i1].data () == x ) { block_w1 += s1[i1].weight () ; ++i1 ; }
+      double block_w2 = 0.0 ;
+      while ( i2 < n2 && s2[i2].data () == x ) { block_w2 += s2[i2].weight () ; ++i2 ; }
+
+      const double f1_mid = ( cum_w1 + 0.5 * block_w1 ) / sumw1 ;
+      const double f2_mid = ( cum_w2 + 0.5 * block_w2 ) / sumw2 ;
+
+      if ( block_w1 > 0.0 )
+      {
+        const double u = 1.0 - f2_mid ;
+        sum_u  += block_w1 * u ;
+        sum_u2 += block_w1 * u * u ;
+      }
+      if ( block_w2 > 0.0 )
+      {
+        const double v = f1_mid ;
+        sum_v  += block_w2 * v ;
+        sum_v2 += block_w2 * v * v ;
+      }
+
+      cum_w1 += block_w1 ;
+      cum_w2 += block_w2 ;
+    }
+
+    const double p_hat1 = sum_u / sumw1 ;
+    const double p_hat2 = sum_v / sumw2 ;
+    const double p_hat  = 0.5 * ( p_hat1 + p_hat2 ) ;
+
+    const double raw_var1 = std::max ( 0.0 , ( sum_u2 / sumw1 ) - ( p_hat1 * p_hat1 ) ) ;
+    const double raw_var2 = std::max ( 0.0 , ( sum_v2 / sumw2 ) - ( p_hat2 * p_hat2 ) ) ;
+
+    const double var1  = raw_var1 * ( neff1 / ( neff1 - 1.0 ) ) ;
+    const double var2  = raw_var2 * ( neff2 / ( neff2 - 1.0 ) ) ;
+    const double var_p = ( var1 / neff1 ) + ( var2 / neff2 ) ;
+    if ( var_p <= 0.0 ) { return 0.0 ; }
+
+    return std::abs ( ( p_hat - 0.5 ) / std::sqrt ( var_p ) ) ;
+  }
+
+  double compute_epps_singleton
+  ( const WECDF&               e1    ,
+    const WECDF&               e2    ,
+    const std::vector<double>& freqs )
+  {
+    if ( freqs.empty () )
+    { return compute_epps_singleton ( e1 , e2 , Ostap::Math::EPPS_SINGLETON_FREQUENCIES ) ; }
+
+    const double w1 = e1.sumw () , w2 = e2.sumw () ;
+    if ( w1 <= 0.0 || w2 <= 0.0 ) { return 0.0 ; }
+
+    const double mu1      = e1.mean () , mu2 = e2.mean () ;
+    const double s1       = e1.rms  () , s2  = e2.rms  () ;
+    const double w_tot    = w1 + w2 ;
+    const double mu_pool  = ( w1 * mu1 + w2 * mu2 ) / w_tot ;
+    const double var_pool = ( w1 * ( s1 * s1 + mu1 * mu1 ) + w2 * ( s2 * s2 + mu2 * mu2 ) ) / w_tot
+                            - mu_pool * mu_pool ;
+    const double rms_pool = ( var_pool > 0.0 ) ? std::sqrt ( var_pool ) : 1.0 ;
+
+    double stat_sum = 0.0 ;
+    const double inv_rms_pool = 1.0 / rms_pool ;
+    const double w_factor     = ( w1 * w2 ) / w_tot ;
+
+    for ( double t_base : freqs )
+    {
+      const double t_eff = t_base * inv_rms_pool ;
+      const std::complex<double> ecf1 = e1.ecf ( t_eff ) ;
+      const std::complex<double> ecf2 = e2.ecf ( t_eff ) ;
+
+      const double diff_re = ecf1.real () - ecf2.real () ;
+      const double diff_im = ecf1.imag () - ecf2.imag () ;
+      stat_sum += w_factor * ( diff_re * diff_re + diff_im * diff_im ) ;
+    }
+    return stat_sum ;
+  }
 } // namespace
 
-// ============================================================================
-// Public API Implementation
-// ============================================================================
 namespace Ostap
 {
   namespace Math
   {
 #define IMPLEMENT_TWOSAMPLE_NO_EPS( NAME , ENGINE )                           \
-    double NAME ( const ECDF&  e1 , const ECDF&  e2 )                         \
+    double NAME ( const  ECDF& e1 , const  ECDF& e2 )                         \
     { return ENGINE ( _prepare_ecdfs ( e1 , e2 ) ) ; }                        \
     double NAME ( const WECDF& e1 , const WECDF& e2 )                         \
     { return ENGINE ( _prepare_ecdfs ( e1 , e2 ) ) ; }                        \
-    double NAME ( const ECDF&  e1 , const WECDF& e2 )                         \
+    double NAME ( const  ECDF& e1 , const WECDF& e2 )                         \
     { return NAME ( WECDF ( e1 ) , e2 ) ; }                                   \
-    double NAME ( const WECDF& e1 , const ECDF&  e2 )                         \
+    double NAME ( const WECDF& e1 , const  ECDF& e2 )                         \
     { return NAME ( e1 , WECDF ( e2 ) ) ; }
 
 #define IMPLEMENT_TWOSAMPLE_EPS( NAME , ENGINE )                              \
-    double NAME ( const ECDF&  e1 , const ECDF&  e2 , const double eps )      \
+    double NAME ( const  ECDF& e1 , const  ECDF& e2 , const double eps )      \
     { return ENGINE ( _prepare_ecdfs ( e1 , e2 ) , eps ) ; }                  \
     double NAME ( const WECDF& e1 , const WECDF& e2 , const double eps )      \
     { return ENGINE ( _prepare_ecdfs ( e1 , e2 ) , eps ) ; }                  \
-    double NAME ( const ECDF&  e1 , const WECDF& e2 , const double eps )      \
+    double NAME ( const  ECDF& e1 , const WECDF& e2 , const double eps )      \
     { return NAME ( WECDF ( e1 ) , e2 , eps ) ; }                             \
-    double NAME ( const WECDF& e1 , const ECDF&  e2 , const double eps )      \
+    double NAME ( const WECDF& e1 , const  ECDF& e2 , const double eps )      \
     { return NAME ( e1 , WECDF ( e2 ) , eps ) ; }
 
     IMPLEMENT_TWOSAMPLE_NO_EPS ( kolmogorov_smirnov , compute_ks )
@@ -684,23 +788,38 @@ namespace Ostap
 #undef IMPLEMENT_TWOSAMPLE_NO_EPS
 #undef IMPLEMENT_TWOSAMPLE_EPS
 
-    // Zhang's ZA
-    double ZA ( const ECDF&  e1 , const ECDF&  e2 ) { return compute_za_exact  ( e1 , e2 ) ; }
-    double ZA ( const WECDF& e1 , const WECDF& e2 ) { return compute_za_shares ( e1 , e2 ) ; }
-    double ZA ( const ECDF&  e1 , const WECDF& e2 ) { return compute_za_shares ( WECDF ( e1 ) , e2 ) ; }
-    double ZA ( const WECDF& e1 , const ECDF&  e2 ) { return compute_za_shares ( e1 , WECDF ( e2 ) ) ; }
+    // Zhang's ZA, ZC, ZK (unweighted ECDF only)
+    double ZA ( const ECDF& e1 , const ECDF& e2 ) { return compute_za_exact ( e1 , e2 ) ; }
+    double ZC ( const ECDF& e1 , const ECDF& e2 ) { return compute_zc_exact ( e1 , e2 ) ; }
+    double ZK ( const ECDF& e1 , const ECDF& e2 ) { return compute_zk_exact ( e1 , e2 ) ; }
 
-    // Zhang's ZC
-    double ZC ( const ECDF&  e1 , const ECDF&  e2 ) { return compute_zc_unweighted ( e1 , e2 ) ; }
-    double ZC ( const WECDF& e1 , const WECDF& e2 ) { return compute_zc ( e1 , e2 ) ; }
-    double ZC ( const ECDF&  e1 , const WECDF& e2 ) { return compute_zc ( WECDF ( e1 ) , e2 ) ; }
-    double ZC ( const WECDF& e1 , const ECDF&  e2 ) { return compute_zc ( e1 , WECDF ( e2 ) ) ; }
+#define IMPLEMENT_RANK_TEST( NAME , ENGINE )                                  \
+    double NAME ( const  ECDF& e1 , const  ECDF& e2 )                         \
+    { return ENGINE ( WECDF ( e1 ) , WECDF ( e2 ) ) ; }                       \
+    double NAME ( const WECDF& e1 , const WECDF& e2 )                         \
+    { return ENGINE ( e1 , e2 ) ; }                                           \
+    double NAME ( const  ECDF& e1 , const WECDF& e2 )                         \
+    { return ENGINE ( WECDF ( e1 ) , e2 ) ; }                                 \
+    double NAME ( const WECDF& e1 , const  ECDF& e2 )                         \
+    { return ENGINE ( e1 , WECDF ( e2 ) ) ; }
 
-    // Zhang's ZK
-    double ZK ( const ECDF&  e1 , const ECDF&  e2 ) { return compute_zk_exact  ( e1 , e2 ) ; }
-    double ZK ( const WECDF& e1 , const WECDF& e2 ) { return compute_zk_shares ( e1 , e2 ) ; }
-    double ZK ( const ECDF&  e1 , const WECDF& e2 ) { return compute_zk_shares ( WECDF ( e1 ) , e2 ) ; }
-    double ZK ( const WECDF& e1 , const ECDF&  e2 ) { return compute_zk_shares ( e1 , WECDF ( e2 ) ) ; }
+    IMPLEMENT_RANK_TEST ( ansari_bradley  , compute_ansari_bradley )
+    IMPLEMENT_RANK_TEST ( siegel_tukey    , compute_siegel_tukey )
+    IMPLEMENT_RANK_TEST ( mood            , compute_mood )
+    IMPLEMENT_RANK_TEST ( van_der_waerden , compute_van_der_waerden )
+    IMPLEMENT_RANK_TEST ( brunner_munzel  , compute_brunner_munzel )
+
+#undef IMPLEMENT_RANK_TEST
+
+    double epps_singleton ( const  ECDF& e1 , const  ECDF& e2 , const std::vector<double>& freqs )
+    { return compute_epps_singleton ( WECDF ( e1 ) , WECDF ( e2 ) , freqs ) ; }
+    double epps_singleton ( const WECDF& e1 , const  ECDF& e2 , const std::vector<double>& freqs )
+    { return compute_epps_singleton ( e1 , WECDF ( e2 ) , freqs ) ; }
+    double epps_singleton ( const  ECDF& e1 , const WECDF& e2 , const std::vector<double>& freqs )
+    { return compute_epps_singleton ( WECDF ( e1 ) , e2 , freqs ) ; }
+    double epps_singleton ( const WECDF& e1 , const WECDF& e2 , const std::vector<double>& freqs )
+    { return compute_epps_singleton ( e1 , e2 , freqs ) ; }
+    // ========================================================================
   } // namespace Math
 } // namespace Ostap
 
@@ -769,385 +888,6 @@ double Ostap::Math::savage
 
   return std::abs ( f2 * s1 - f1 * s2 ) ;
 }
-
-namespace
-{
-  struct WeightedRankItem
-  {
-    double      value    { 0.0 } ;
-    double      weight   { 0.0 } ;
-    bool        is_first { false } ;
-    std::size_t orig_idx { 0 } ;
-  } ;
-
-  inline std::vector<WeightedRankItem> merge_weighted_ecdfs
-  ( const Ostap::Math::WECDF& ecdf1 ,
-    const Ostap::Math::WECDF& ecdf2 )
-  {
-    const auto&       s1 = ecdf1.data () ;
-    const auto&       s2 = ecdf2.data () ;
-    const std::size_t n1 = s1.size () ;
-    const std::size_t n2 = s2.size () ;
-
-    std::vector<WeightedRankItem> pooled ;
-    pooled.reserve ( n1 + n2 ) ;
-
-    std::size_t i1 = 0 , i2 = 0 ;
-    while ( i1 < n1 && i2 < n2 )
-    {
-      if ( s1[i1].data() <= s2[i2].data() )
-      {
-        pooled.push_back ( { s1[i1].data() , s1[i1].weight() , true  , i1 } ) ;
-        ++i1 ;
-      }
-      else
-      {
-        pooled.push_back ( { s2[i2].data() , s2[i2].weight() , false , i2 } ) ;
-        ++i2 ;
-      }
-    }
-    while ( i1 < n1 )
-    {
-      pooled.push_back ( { s1[i1].data() , s1[i1].weight() , true  , i1 } ) ;
-      ++i1 ;
-    }
-    while ( i2 < n2 )
-    {
-      pooled.push_back ( { s2[i2].data() , s2[i2].weight() , false , i2 } ) ;
-      ++i2 ;
-    }
-    return pooled ;
-  }
-
-  inline double standardize_weighted_rank_stat
-  ( const double W      ,
-    const double sum_a  ,
-    const double sum_a2 ,
-    const double sumw1  ,
-    const double sumw2  )
-  {
-    const double W_tot = sumw1 + sumw2 ;
-    if ( W_tot <= 1.0 ) { return 0.0 ; }
-
-    const double mean_W = ( sumw1 / W_tot ) * sum_a ;
-    const double var_W  = ( sumw1 * sumw2 / ( W_tot * ( W_tot - 1.0 ) ) )
-                        * ( sum_a2 - ( sum_a * sum_a ) / W_tot ) ;
-
-    return ( var_W > 0.0 ) ? std::abs ( W - mean_W ) / std::sqrt ( var_W ) : 0.0 ;
-  }
-
-  double compute_ansari_bradley ( const Ostap::Math::WECDF& e1 , const Ostap::Math::WECDF& e2 )
-  {
-    const auto pooled = merge_weighted_ecdfs ( e1 , e2 ) ;
-    const std::size_t N = pooled.size () ;
-    if ( 0 == N ) { return 0.0 ; }
-
-    double total_sumw = 0.0 ;
-    for ( const auto& item : pooled ) { total_sumw += item.weight ; }
-    if ( total_sumw <= 0.0 ) { return 0.0 ; }
-
-    const double half_Wp1 = 0.5 * ( total_sumw + 1.0 ) ;
-    double W = 0.0 , sum_a = 0.0 , sum_a2 = 0.0 , cumulative_w = 0.0 ;
-
-    std::size_t i = 0 ;
-    while ( i < N )
-    {
-      std::size_t j = i + 1 ;
-      while ( j < N && pooled[j].value == pooled[i].value ) { ++j ; }
-
-      double block_w = 0.0 ;
-      for ( std::size_t k = i ; k < j ; ++k ) { block_w += pooled[k].weight ; }
-
-      const double weighted_midrank = cumulative_w + 0.5 * block_w ;
-      cumulative_w += block_w ;
-
-      const double score = half_Wp1 - std::abs ( weighted_midrank - half_Wp1 ) ;
-      sum_a  += block_w * score ;
-      sum_a2 += block_w * score * score ;
-
-      for ( std::size_t k = i ; k < j ; ++k )
-      {
-        if ( pooled[k].is_first ) { W += pooled[k].weight * score ; }
-      }
-      i = j ;
-    }
-
-    return standardize_weighted_rank_stat ( W , sum_a , sum_a2 , e1.sumw() , e2.sumw() ) ;
-  }
-
-  double compute_siegel_tukey ( const Ostap::Math::WECDF& e1 , const Ostap::Math::WECDF& e2 )
-  {
-    const auto pooled = merge_weighted_ecdfs ( e1 , e2 ) ;
-    const std::size_t N = pooled.size () ;
-    if ( 0 == N ) { return 0.0 ; }
-
-    std::vector<double> st_base ( N , 0.0 ) ;
-    std::size_t left = 0 , right = N - 1 ;
-    double rank_val = 1.0 ;
-    while ( left <= right )
-    {
-      st_base[left++] = rank_val++ ;
-      if ( left > right ) { break ; }
-      st_base[right--] = rank_val++ ;
-      if ( left > right ) { break ; }
-      st_base[right--] = rank_val++ ;
-      if ( left > right ) { break ; }
-      st_base[left++] = rank_val++ ;
-    }
-
-    double W = 0.0 , sum_a = 0.0 , sum_a2 = 0.0 ;
-    std::size_t i = 0 ;
-    while ( i < N )
-    {
-      std::size_t j = i + 1 ;
-      while ( j < N && pooled[j].value == pooled[i].value ) { ++j ; }
-
-      double block_w = 0.0 , block_score_sum = 0.0 ;
-      for ( std::size_t k = i ; k < j ; ++k )
-      {
-        block_w         += pooled[k].weight ;
-        block_score_sum += pooled[k].weight * st_base[k] ;
-      }
-
-      const double avg_score = ( block_w > 0.0 ) ? ( block_score_sum / block_w ) : 0.0 ;
-      sum_a  += block_w * avg_score ;
-      sum_a2 += block_w * avg_score * avg_score ;
-
-      for ( std::size_t k = i ; k < j ; ++k )
-      {
-        if ( pooled[k].is_first ) { W += pooled[k].weight * avg_score ; }
-      }
-      i = j ;
-    }
-
-    return standardize_weighted_rank_stat ( W , sum_a , sum_a2 , e1.sumw() , e2.sumw() ) ;
-  }
-
-  double compute_mood ( const Ostap::Math::WECDF& e1 , const Ostap::Math::WECDF& e2 )
-  {
-    const auto pooled = merge_weighted_ecdfs ( e1 , e2 ) ;
-    const std::size_t N = pooled.size () ;
-    if ( 0 == N ) { return 0.0 ; }
-
-    double total_sumw = 0.0 ;
-    for ( const auto& item : pooled ) { total_sumw += item.weight ; }
-    if ( total_sumw <= 0.0 ) { return 0.0 ; }
-
-    const double mid = 0.5 * ( total_sumw + 1.0 ) ;
-    double W = 0.0 , sum_a = 0.0 , sum_a2 = 0.0 , cumulative_w = 0.0 ;
-
-    std::size_t i = 0 ;
-    while ( i < N )
-    {
-      std::size_t j = i + 1 ;
-      while ( j < N && pooled[j].value == pooled[i].value ) { ++j ; }
-
-      double block_w = 0.0 ;
-      for ( std::size_t k = i ; k < j ; ++k ) { block_w += pooled[k].weight ; }
-
-      const double weighted_midrank = cumulative_w + 0.5 * block_w ;
-      cumulative_w += block_w ;
-
-      const double diff  = weighted_midrank - mid ;
-      const double score = diff * diff ;
-      sum_a  += block_w * score ;
-      sum_a2 += block_w * score * score ;
-
-      for ( std::size_t k = i ; k < j ; ++k )
-      {
-        if ( pooled[k].is_first ) { W += pooled[k].weight * score ; }
-      }
-      i = j ;
-    }
-
-    return standardize_weighted_rank_stat ( W , sum_a , sum_a2 , e1.sumw() , e2.sumw() ) ;
-  }
-
-  double compute_van_der_waerden ( const Ostap::Math::WECDF& e1 , const Ostap::Math::WECDF& e2 )
-  {
-    const auto pooled = merge_weighted_ecdfs ( e1 , e2 ) ;
-    const std::size_t N = pooled.size () ;
-    if ( 0 == N ) { return 0.0 ; }
-
-    double total_sumw = 0.0 ;
-    for ( const auto& item : pooled ) { total_sumw += item.weight ; }
-    if ( total_sumw <= 0.0 ) { return 0.0 ; }
-
-    const double dWp1 = total_sumw + 1.0 ;
-    double W = 0.0 , sum_a = 0.0 , sum_a2 = 0.0 , cumulative_w = 0.0 ;
-
-    std::size_t i = 0 ;
-    while ( i < N )
-    {
-      std::size_t j = i + 1 ;
-      while ( j < N && pooled[j].value == pooled[i].value ) { ++j ; }
-
-      double block_w = 0.0 ;
-      for ( std::size_t k = i ; k < j ; ++k ) { block_w += pooled[k].weight ; }
-
-      const double weighted_midrank = cumulative_w + 0.5 * block_w ;
-      cumulative_w += block_w ;
-
-      const double p     = weighted_midrank / dWp1 ;
-      const double score = ( p > 0.0 && p < 1.0 ) ? Ostap::Math::probit ( p ) : 0.0 ;
-      sum_a  += block_w * score ;
-      sum_a2 += block_w * score * score ;
-
-      for ( std::size_t k = i ; k < j ; ++k )
-      {
-        if ( pooled[k].is_first ) { W += pooled[k].weight * score ; }
-      }
-      i = j ;
-    }
-
-    return standardize_weighted_rank_stat ( W , sum_a , sum_a2 , e1.sumw() , e2.sumw() ) ;
-  }
-
-  double compute_brunner_munzel ( const Ostap::Math::WECDF& e1 , const Ostap::Math::WECDF& e2 )
-  {
-    if ( !e1.ok () || !e2.ok () ) { return 0.0 ; }
-
-    const double sumw1 = e1.sumw () , sumw2 = e2.sumw () ;
-    const double neff1 = e1.nEff () , neff2 = e2.nEff () ;
-    if ( sumw1 <= 0.0 || sumw2 <= 0.0 || neff1 <= 1.0 || neff2 <= 1.0 ) { return 0.0 ; }
-
-    const auto&       s1 = e1.data () , s2 = e2.data () ;
-    const std::size_t n1 = s1.size () , n2 = s2.size () ;
-
-    double cum_w1 = 0.0 , cum_w2 = 0.0 ;
-    double sum_u  = 0.0 , sum_u2 = 0.0 ;
-    double sum_v  = 0.0 , sum_v2 = 0.0 ;
-
-    std::size_t i1 = 0 , i2 = 0 ;
-    while ( i1 < n1 || i2 < n2 )
-    {
-      const double x = ( i1 == n1 ) ? s2[i2].data () :
-                       ( i2 == n2 ) ? s1[i1].data () :
-                       std::min ( s1[i1].data () , s2[i2].data () ) ;
-
-      double block_w1 = 0.0 ;
-      while ( i1 < n1 && s1[i1].data () == x ) { block_w1 += s1[i1].weight () ; ++i1 ; }
-      double block_w2 = 0.0 ;
-      while ( i2 < n2 && s2[i2].data () == x ) { block_w2 += s2[i2].weight () ; ++i2 ; }
-
-      const double f1_mid = ( cum_w1 + 0.5 * block_w1 ) / sumw1 ;
-      const double f2_mid = ( cum_w2 + 0.5 * block_w2 ) / sumw2 ;
-
-      if ( block_w1 > 0.0 )
-      {
-        const double u = 1.0 - f2_mid ;
-        sum_u  += block_w1 * u ;
-        sum_u2 += block_w1 * u * u ;
-      }
-      if ( block_w2 > 0.0 )
-      {
-        const double v = f1_mid ;
-        sum_v  += block_w2 * v ;
-        sum_v2 += block_w2 * v * v ;
-      }
-
-      cum_w1 += block_w1 ;
-      cum_w2 += block_w2 ;
-    }
-
-    const double p_hat1 = sum_u / sumw1 ;
-    const double p_hat2 = sum_v / sumw2 ;
-    const double p_hat  = 0.5 * ( p_hat1 + p_hat2 ) ;
-
-    const double raw_var1 = std::max ( 0.0 , ( sum_u2 / sumw1 ) - ( p_hat1 * p_hat1 ) ) ;
-    const double raw_var2 = std::max ( 0.0 , ( sum_v2 / sumw2 ) - ( p_hat2 * p_hat2 ) ) ;
-
-    const double var1  = raw_var1 * ( neff1 / ( neff1 - 1.0 ) ) ;
-    const double var2  = raw_var2 * ( neff2 / ( neff2 - 1.0 ) ) ;
-    const double var_p = ( var1 / neff1 ) + ( var2 / neff2 ) ;
-    if ( var_p <= 0.0 ) { return 0.0 ; }
-
-    return std::abs ( ( p_hat - 0.5 ) / std::sqrt ( var_p ) ) ;
-  }
-
-  double compute_epps_singleton
-  ( const Ostap::Math::WECDF&  e1    ,
-    const Ostap::Math::WECDF&  e2    ,
-    const std::vector<double>& freqs )
-  {
-    if ( freqs.empty () )
-    { return compute_epps_singleton ( e1 , e2 , Ostap::Math::EPPS_SINGLETON_FREQUENCIES ) ; }
-
-    const double w1 = e1.sumw () , w2 = e2.sumw () ;
-    if ( w1 <= 0.0 || w2 <= 0.0 ) { return 0.0 ; }
-
-    const double mu1      = e1.mean () , mu2 = e2.mean () ;
-    const double s1       = e1.rms  () , s2  = e2.rms  () ;
-    const double w_tot    = w1 + w2 ;
-    const double mu_pool  = ( w1 * mu1 + w2 * mu2 ) / w_tot ;
-    const double var_pool = ( w1 * ( s1 * s1 + mu1 * mu1 ) + w2 * ( s2 * s2 + mu2 * mu2 ) ) / w_tot
-                            - mu_pool * mu_pool ;
-    const double rms_pool = ( var_pool > 0.0 ) ? std::sqrt ( var_pool ) : 1.0 ;
-
-    double stat_sum = 0.0 ;
-    const double inv_rms_pool = 1.0 / rms_pool ;
-    const double w_factor     = ( w1 * w2 ) / w_tot ;
-
-    for ( double t_base : freqs )
-    {
-      const double t_eff = t_base * inv_rms_pool ;
-      const std::complex<double> ecf1 = e1.ecf ( t_eff ) ;
-      const std::complex<double> ecf2 = e2.ecf ( t_eff ) ;
-
-      const double diff_re = ecf1.real () - ecf2.real () ;
-      const double diff_im = ecf1.imag () - ecf2.imag () ;
-      stat_sum += w_factor * ( diff_re * diff_re + diff_im * diff_im ) ;
-    }
-    return stat_sum ;
-  }
-} // namespace
-
-namespace Ostap
-{
-  namespace Math
-  {
-#define IMPLEMENT_RANK_TEST( NAME , ENGINE )                                  \
-    double NAME ( const ECDF&  e1 , const ECDF&  e2 )                         \
-    { return ENGINE ( WECDF ( e1 ) , WECDF ( e2 ) ) ; }                       \
-    double NAME ( const WECDF& e1 , const WECDF& e2 )                         \
-    { return ENGINE ( e1 , e2 ) ; }                                           \
-    double NAME ( const ECDF&  e1 , const WECDF& e2 )                         \
-    { return ENGINE ( WECDF ( e1 ) , e2 ) ; }                                 \
-    double NAME ( const WECDF& e1 , const ECDF&  e2 )                         \
-    { return ENGINE ( e1 , WECDF ( e2 ) ) ; }
-
-    IMPLEMENT_RANK_TEST ( ansari_bradley  , compute_ansari_bradley )
-    IMPLEMENT_RANK_TEST ( siegel_tukey    , compute_siegel_tukey )
-    IMPLEMENT_RANK_TEST ( mood            , compute_mood )
-    IMPLEMENT_RANK_TEST ( van_der_waerden , compute_van_der_waerden )
-    IMPLEMENT_RANK_TEST ( brunner_munzel  , compute_brunner_munzel )
-
-#undef IMPLEMENT_RANK_TEST
-
-    double epps_singleton ( const Ostap::Math::ECDF&   e1    ,
-                            const Ostap::Math::ECDF&   e2    ,
-                            const std::vector<double>& freqs )
-    { return compute_epps_singleton ( Ostap::Math::WECDF ( e1 ) , Ostap::Math::WECDF ( e2 ) , freqs ) ; }
-
-    double epps_singleton ( const Ostap::Math::WECDF&  e1    ,
-                            const Ostap::Math::ECDF&   e2    ,
-                            const std::vector<double>& freqs )
-    { return compute_epps_singleton ( e1 , Ostap::Math::WECDF ( e2 ) , freqs ) ; }
-
-    double epps_singleton ( const Ostap::Math::ECDF&   e1    ,
-                            const Ostap::Math::WECDF&  e2    ,
-                            const std::vector<double>& freqs )
-    { return compute_epps_singleton ( Ostap::Math::WECDF ( e1 ) , e2 , freqs ) ; }
-
-    double epps_singleton ( const Ostap::Math::WECDF&  e1    ,
-                            const Ostap::Math::WECDF&  e2    ,
-                            const std::vector<double>& freqs )
-    { return compute_epps_singleton ( e1 , e2 , freqs ) ; }
-    
-    // ========================================================================
-  } // namespace Math
-  // ==========================================================================
-} // namespace Ostap
 // ============================================================================
-//                                                                      The END  
+//                                                                      The END
 // ============================================================================

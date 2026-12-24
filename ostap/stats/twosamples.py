@@ -167,6 +167,8 @@ def ZA ( data1           ,
     """ Calculates the two-sample Zhang's Z_A statistic for 1D datasets
     with weights.
     """
+    if not weight_trivial ( weight1 ) : raise ValueError ( "Zhang' ZA does not support weights!" )
+    if not weight_trivial ( weight2 ) : raise ValueError ( "Zhang' ZA does not support weights!" )    
     ##
     ecdf1 = data2ecdf ( data1 , weight1 )
     ecdf2 = data2ecdf ( data2 , weight2 )
@@ -181,6 +183,8 @@ def ZC ( data1           ,
     """ Calculates the two-sample Zhang's Z_C statistic for 1D datasets
     with weights.
     """
+    if not weight_trivial ( weight1 ) : raise ValueError ( "Zhang' ZC does not support weights!" )
+    if not weight_trivial ( weight2 ) : raise ValueError ( "Zhang' ZC does not support weights!" )    
     ##
     ecdf1 = data2ecdf ( data1 , weight1 )
     ecdf2 = data2ecdf ( data2 , weight2 )
@@ -195,6 +199,8 @@ def ZK ( data1           ,
     """ Calculates the two-sample Zhang's Z_K statistic for 1D datasets
     with weights.
     """
+    if not weight_trivial ( weight1 ) : raise ValueError ( "Zhang' ZK does not support weights!" )
+    if not weight_trivial ( weight2 ) : raise ValueError ( "Zhang' ZK does not support weights!" )    
     ##
     ecdf1 = data2ecdf ( data1 , weight1 )
     ecdf2 = data2ecdf ( data2 , weight2 )
@@ -557,9 +563,6 @@ class TwoSamples1DTest ( object ) :
             'AD'  : anderson_darling   ( self.ecdf1 , self.ecdf2 ) , 
             'CM'  : cramer_von_mises   ( self.ecdf1 , self.ecdf2 ) , 
             'BJ'  : berk_jones         ( self.ecdf1 , self.ecdf2 ) , 
-            'ZK'  : ZK                 ( self.ecdf1 , self.ecdf2 ) , 
-            'ZA'  : ZA                 ( self.ecdf1 , self.ecdf2 ) , 
-            'ZC'  : ZC                 ( self.ecdf1 , self.ecdf2 ) , 
             'W1'  : wasserstein1       ( self.ecdf1 , self.ecdf2 ) , 
             'W2'  : wasserstein2       ( self.ecdf1 , self.ecdf2 ) , 
             'R'   : rosenblatt         ( self.ecdf1 , self.ecdf2 ) , 
@@ -572,6 +575,9 @@ class TwoSamples1DTest ( object ) :
             'ES'  : epps_singleton     ( self.ecdf1 , self.ecdf2 , frequencies = self.frequencies ) ,   
         }
         if  weight_trivial ( weight1 ) and weight_trivial ( weight2 ) :
+            self.__estimators [ 'ZA' ] = ZA           ( self.ecdf1 , self.ecdf2 )
+            self.__estimators [ 'ZC' ] = ZC           ( self.ecdf1 , self.ecdf2 )
+            self.__estimators [ 'ZK' ] = ZK           ( self.ecdf1 , self.ecdf2 )
             self.__estimators [ 'MW' ] = mann_whitney ( self.ecdf1 , self.ecdf2 )
             self.__estimators [ 'S'  ] = savage       ( self.ecdf1 , self.ecdf2 )
 
@@ -795,11 +801,8 @@ class TwoSamples1DToys(TwoSamples1DTest):
             ks  = kolmogorov_smirnov ( ecdf1 , ecdf2 )
             k   = kuiper             ( ecdf1 , ecdf2 )
             ad  = anderson_darling   ( ecdf1 , ecdf2 )            
-            cm  = cramer_von_mises   ( ecdf1 , ecdf2 )             
-            bj  = berk_jones         ( ecdf1 , ecdf2 )             
-            zk  = ZK                 ( ecdf1 , ecdf2 )
-            za  = ZA                 ( ecdf1 , ecdf2 )
-            zc  = ZC                 ( ecdf1 , ecdf2 )
+            cm  = cramer_von_mises   ( ecdf1 , ecdf2 )   
+            bj  = berk_jones         ( ecdf1 , ecdf2 )          
             w1  = wasserstein1       ( ecdf1 , ecdf2 )             
             w2  = wasserstein2       ( ecdf1 , ecdf2 )             
             r   = rosenblatt         ( ecdf1 , ecdf2 )             
@@ -816,9 +819,6 @@ class TwoSamples1DToys(TwoSamples1DTest):
             counters [ 'AD'  ] += ad
             counters [ 'CM'  ] += cm
             counters [ 'BJ'  ] += bj
-            counters [ 'ZK'  ] += zk
-            counters [ 'ZA'  ] += za
-            counters [ 'ZC'  ] += zc
             counters [ 'W1'  ] += w1 
             counters [ 'W2'  ] += w2 
             counters [ 'R'   ] += r
@@ -835,9 +835,6 @@ class TwoSamples1DToys(TwoSamples1DTest):
             results  [ 'AD'  ] .append ( ad  ) 
             results  [ 'CM'  ] .append ( cm  ) 
             results  [ 'BJ'  ] .append ( bj  ) 
-            results  [ 'ZK'  ] .append ( zk  ) 
-            results  [ 'ZA'  ] .append ( za  ) 
-            results  [ 'ZC'  ] .append ( zc  ) 
             results  [ 'W1'  ] .append ( w1  ) 
             results  [ 'W2'  ] .append ( w2  ) 
             results  [ 'R'   ] .append ( r   ) 
@@ -854,9 +851,6 @@ class TwoSamples1DToys(TwoSamples1DTest):
                             ref_ad  <= ad  or 
                             ref_cm  <= cm  or 
                             ref_bj  <= bj  or 
-                            ref_zk  <= zk  or 
-                            ref_za  <= za  or 
-                            ref_zc  <= zc  or 
                             ref_w1  <= w1  or 
                             ref_w2  <= w2  or  
                             ref_r   <= r   or
@@ -869,13 +863,31 @@ class TwoSamples1DToys(TwoSamples1DTest):
                             ref_es  <= es  ) 
                                                                                                             
             if no_weight : 
+                za  = ZA           ( ecdf1 , ecdf2 )
+                zc  = ZC           ( ecdf1 , ecdf2 )                                                
+                zk  = ZK           ( ecdf1 , ecdf2 )
                 mw = mann_whitney  ( ecdf1 , ecdf2 )             
-                s  = savage        ( ecdf1 , ecdf2 )     
+                s  = savage        ( ecdf1 , ecdf2 ) 
+                          
+                print  ('ZACK', za, zc, zk)
+                counters [ 'ZK'  ] += zk
+                counters [ 'ZA'  ] += za
+                counters [ 'ZC'  ] += zc
+                                 
                 counters [ 'MW'  ] += mw
                 counters [ 'S'   ] += s 
+                
+                results  [ 'ZK'  ] .append ( zk  ) 
+                results  [ 'ZA'  ] .append ( za  ) 
+                results  [ 'ZC'  ] .append ( zc  ) 
+                          
                 results  [ 'MW'  ] .append ( mw ) 
                 results  [ 'S'   ] .append ( s  ) 
-                in_excess = in_excess or ref_mw <= mw or ref_s <= s
+                in_excess = ( in_excess or ref_zk  <= zk  or 
+                                           ref_za  <= za  or 
+                                           ref_zc  <= zc  or 
+                                           ref_mw  <= mw  or 
+                                           ref_s   <= s      )
                 
             self.__p_counter += in_excess 
             self.__nToys     += 1 
@@ -967,10 +979,10 @@ class TwoSamples1DToys(TwoSamples1DTest):
         for method in PVS.combine_methods :
             p_value     = PVS.combine_pvalues ( pvs , method )
             mname       = method_name ( method.title () ) 
-            combined    = ComparisonResult ( symbol  = symbol_COMBINE ,
+            cmb         = ComparisonResult ( symbol  = symbol_COMBINE ,
                                              method  = mname          ,
                                              p_value = p_value        )
-            combined = ( symbol_COMBINE , mname ) + self.row ( result , width = width , precision = precision )
+            combined = ( symbol_COMBINE , mname ) + self.row ( cmb , width = width , precision = precision )
             rows.append ( combined  )
                     
         rows = T.remove_empty_columns ( rows ) 
