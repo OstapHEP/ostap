@@ -100,6 +100,14 @@ __all__     = (
     'symbol_ZA'               , ## symbol for Zhang ZA 
     'symbol_ZC'               , ## symbol for Zhang ZC 
     'symbol_ZK'               , ## symbol fo Zhang ZK 
+    ## 
+    'symbol_L1'               , ## symbol for Lepage L1
+    'symbol_L2'               , ## symbol for Lepage L2
+    'symbol_L3'               , ## symbol for Lepage L3
+    'symbol_L4'               , ## symbol for Lepage L4
+    'symbol_L5'               , ## symbol for Lepage L5
+    'symbol_L6'               , ## symbol for Lepage L6
+    'symbol_L7'               , ## symbol for Lepage L7
     ##
     'method_LGBM'             , ##                     LightGBM method 
     'method_XGB'              , ##                      XGBoost method 
@@ -157,6 +165,14 @@ __all__     = (
     'method_ZA'               , ## zhang ZA 
     'method_ZC'               , ## zhang ZC 
     'method_ZK'               , ## zhang ZK
+    ## 
+    'method_L1'               , ## Lepage L1
+    'method_L2'               , ## Lepage L2
+    'method_L3'               , ## Lepage L3
+    'method_L4'               , ## Lepage L4
+    'method_L5'               , ## Lepage L5
+    'method_L6'               , ## Lepage L6
+    'method_L7'               , ## Lepage L7
     ##
     'method_COMBINE'          , ## p-value combination
     # =========================================================================
@@ -241,6 +257,13 @@ symbol_ZA    = symbol_name ( f'Z{S.subscript_A}' )
 symbol_ZC    = symbol_name ( f'Z{S.subscript_C}' )
 symbol_ZK    = symbol_name ( f'Z{S.subscript_K}' )
 
+symbol_L1    = symbol_name ( f"L{S.to_subscript('1')}" )
+symbol_L2    = symbol_name ( f"L{S.to_subscript('2')}" )
+symbol_L3    = symbol_name ( f"L{S.to_subscript('3')}" )
+symbol_L4    = symbol_name ( f"L{S.to_subscript('4')}" )
+symbol_L5    = symbol_name ( f"L{S.to_subscript('5')}" )
+symbol_L6    = symbol_name ( f"L{S.to_subscript('6')}" )
+symbol_L7    = symbol_name ( f"L{S.to_subscript('7')}" )
 
 method_LGBM   = method_name ( 'LightGBM'            )
 method_XGB    = method_name ( 'XGBoost'             ) 
@@ -302,6 +325,14 @@ method_BJ      = method_name ( 'Berk-Jones'              )
 method_ZA      = method_name ( f"Zhang Z{S.subscript_A}" )
 method_ZC      = method_name ( f"Zhang Z{S.subscript_C}" )
 method_ZK      = method_name ( f"Zhang Z{S.subscript_K}" )
+
+method_L1      = method_name ( f"Lepage L{S.to_subscript('1')}" )
+method_L2      = method_name ( f"Lepage L{S.to_subscript('2')}" )
+method_L3      = method_name ( f"Lepage L{S.to_subscript('3')}" )
+method_L4      = method_name ( f"Lepage L{S.to_subscript('4')}" )
+method_L5      = method_name ( f"Lepage L{S.to_subscript('5')}" )
+method_L6      = method_name ( f"Lepage L{S.to_subscript('6')}" )
+method_L7      = method_name ( f"Lepage L{S.to_subscript('7')}" )
 
 method_COMBINE = method_name ( "GLOBAL" )
 

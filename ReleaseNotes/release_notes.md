@@ -1,16 +1,23 @@
 ## New features 
   
+  1. Re-implement Zhang's `ZA`, `ZC` & `ZK` estimators.  
+  1. Extend Mann-Whitney estimator to deal with weighted data
+  1. Add family of Lepage-like estiamators  (pair-wise combinations of weak-estimators)
+  
 ## Bug fixes
 
   1. Remove debug prints..
-  1. `test_tools_reweigth3` : fix bugged table format 
-  1. Fix a bug in `TwoSamplesTestBase.tvalues`
-  1. More fixes in `TwoSamplesTest1/2`
-  1. Add parallel processing for `RandomAxes`  Two-Samples-Test
-  1. Fix `Brunner-Munzel` Two-Samples-Test estimator 
-  1. Fix `ZC` Two-Samples-Test estimator
+  2. `test_tools_reweigth3` : fix bugged table format 
+  3. Fix a bug in `TwoSamplesTestBase.tvalues`
+  4. More fixes in `TwoSamplesTest1/2`
+  5. Add parallel processing for `RandomAxes`  Two-Samples-Test
+  6. Fix `Brunner-Munzel` Two-Samples-Test estimator 
+  7. Fix `ZC` Two-Samples-Test estimator
   
 ## Backward incompatible
+
+ 1. Zhang's `ZA`, `ZC` & `ZK` estimators ar enow applicaby  onlyu for non-weighted data
+
 
 # v3.8.8.0
 

@@ -21,9 +21,19 @@
 #include "status_codes.h"
 // ============================================================================
 /** @file
- *  Implement Two-Samples (weighted) Test statistics and distances.
+ *  Implementation of two-sample (weighted and unweighted) test statistics
+ *  and distribution distances.
+ *
+ *  All exported functions follow the sign convention declared in
+ *  @c Ostap/TwoSamples.h: smaller values indicate closer / matching samples,
+ *  whereas larger values indicate stronger discrepancy. In particular, Zhang–Wu
+ *  (2007) @c ZA and @c ZC are sign-flipped relative to their original
+ *  left-tailed definitions, and @c ZK is sign-flipped relative to its original
+ *  right-tailed @c max(u - W) definition so that smaller values always indicate
+ *  smaller discrepancy.
+ *
  *  @author Vanya BELYAEV Ivan.Belyaev@cern.ch
- *  @date 2026-02-22
+ *  @date   2026-02-22
  */
 // ============================================================================
 namespace
@@ -68,7 +78,23 @@ namespace
   }
 
   // ==========================================================================
-  /// Two-pointer sweep for unweighted ECDF O(N1 + N2).
+  /// Safe computation of p * log(p) using the standard limit 0 * log(0) = 0.
+  inline double x_log_x ( const double p )
+  {
+    return ( p > 0.0 ) ? ( p * std::log ( p ) ) : 0.0 ;
+  }
+
+  // ==========================================================================
+  /// Negative binary entropy: p * log(p) + (1 - p) * log(1 - p).
+  /// Returns 0 at exact boundaries p <= 0 or p >= 1.
+  inline double binary_entropy_term ( const double p )
+  {
+    if ( p <= 0.0 || p >= 1.0 ) { return 0.0 ; }
+    return x_log_x ( p ) + x_log_x ( 1.0 - p ) ;
+  }
+
+  // ==========================================================================
+  /// Two-pointer sweep for unweighted ECDF, complexity O(N1 + N2).
   std::vector<PooledPoint> _prepare_ecdfs
   ( const ECDF& ecdf1 ,
     const ECDF& ecdf2 )
@@ -119,7 +145,7 @@ namespace
   }
 
   // ==========================================================================
-  /// Two-pointer sweep for weighted WECDF O(N1 + N2).
+  /// Two-pointer sweep for weighted WECDF, complexity O(N1 + N2).
   std::vector<PooledPoint> _prepare_ecdfs
   ( const WECDF& ecdf1 ,
     const WECDF& ecdf2 )
@@ -171,7 +197,7 @@ namespace
   }
 
   // ==========================================================================
-  // Computation engines
+  // EDF-based distance computation engines
   // ==========================================================================
 
   double compute_ks ( const std::vector<PooledPoint>& pts )
@@ -232,188 +258,176 @@ namespace
   }
 
   // ==========================================================================
-  // Zhang-Wu (2007) Programs 1-3 (CSDA 51, 4682-4691, Appendix)
+  // Zhang-Wu (2007) likelihood-ratio rank statistics
+  // Reference: J. Zhang & Y. Wu, Computational Statistics & Data Analysis
+  //            51 (2007) 4682-4691, Equations (2.1*), (2.2*), (2.3*)
+  //            and Appendix Programs 1-3.
   // ==========================================================================
-  namespace
+
+// ==========================================================================
+  // Zhang-Wu (2007) likelihood-ratio rank statistics
+  // Reference: J. Zhang & Y. Wu, Computational Statistics & Data Analysis
+  //            51 (2007) 4682-4691, Equations (2.1*), (2.2*), (2.3*)
+  //            and Appendix Programs 1-3.
+  // ==========================================================================
+
+  /** Build the normalized group profile vector p / n of length N in a single
+   *  O(N + n) pass from non-decreasing 1-based pooled ranks returned by
+   *  @c ECDF::ranks(..., ECDF::RankMode::Right).
+   *
+   *  Equivalent to the Zhang & Wu (2007) Programs 2 & 3 run-length profile
+   *  over D = [1, r_(1), ..., r_(n), N + 1] with the S-plus tie/rank
+   *  adjustment p[r - 1] -= 0.5, divided by n.
+   *
+   *  @param ranks (INPUT) non-decreasing 1-based ranks of one group in [1, N]
+   *  @param N     (INPUT) total pooled sample size
+   *  @return normalized profile vector p / n of length N
+   */
+  std::vector<double> zw_p_vector
+  ( const ECDF::Ranks& ranks ,
+    const std::size_t  N     )
   {
-    // Pooled ranks r[0..N-1] in order [e1..., e2...] using ceiling of mid-ranks
-    // for ties, matching r <- ceiling(rank(X)) in Programs 1-3.
-    std::vector<std::size_t> zw_pooled_ceil_ranks
-    ( const ECDF& e1 ,
-      const ECDF& e2 )
+    const std::size_t n      = ranks.size () ;
+    const double      inv_nd = 1.0 / static_cast<double>( n ) ;
+
+    std::vector<double> p ( N , 0.0 ) ;
+    std::size_t idx = 0 ;
+    std::size_t cum = 0 ;
+
+    for ( std::size_t m = 0 ; m < N ; ++m )
     {
-      const std::size_t n1 = e1.size () ;
-      const std::size_t n2 = e2.size () ;
-      const std::size_t N  = n1 + n2 ;
-
-      struct Item
+      const std::size_t target = m + 1 ;
+      std::size_t ties = 0 ;
+      while ( idx < n && ranks[idx] == target )
       {
-        double      val ;
-        std::size_t idx ;
-      } ;
-
-      std::vector<Item> items ;
-      items.reserve ( N ) ;
-      std::size_t k = 0 ;
-      for ( const double x : e1 ) { items.push_back ( { x , k++ } ) ; }
-      for ( const double x : e2 ) { items.push_back ( { x , k++ } ) ; }
-
-      std::sort ( items.begin () , items.end () ,
-                 [] ( const Item& a , const Item& b ) { return a.val < b.val ; } ) ;
-
-      std::vector<std::size_t> ranks ( N , 1 ) ;
-      std::size_t i = 0 ;
-      while ( i < N )
-      {
-        std::size_t j = i + 1 ;
-        while ( j < N && items[j].val == items[i].val ) { ++j ; }
-        const std::size_t r_ceil = j ;
-        for ( std::size_t t = i ; t < j ; ++t ) { ranks[items[t].idx] = r_ceil ; }
-        i = j ;
+        ++ties ;
+        ++idx ;
       }
-      return ranks ;
+      // Elements strictly before target contribute `cum`; `ties` sit at `target`
+      // and receive the S-plus -0.5 rank adjustment.
+      cum += ties ;
+      p[m] = ( static_cast<double>( cum ) - 0.5 * static_cast<double>( ties ) ) * inv_nd ;
+      //
     }
+    return p ;
+  }
 
-    // Stepwise p[0..N-1] matching D = c(1, d, N+1), p = rep(0:n_i, diff(D)),
-    // p[d] = p[d] - 0.5, p = p / n_i from Programs 2-3.
-    std::vector<double> zw_sample_p
-    ( const std::size_t               N         ,
-      const std::vector<std::size_t>& ranks_all ,
-      const std::size_t               offset    ,
-      const std::size_t               n_i       )
-    {
-      std::vector<std::size_t> d ( ranks_all.begin () + offset ,
-                                   ranks_all.begin () + offset + n_i ) ;
-      std::sort ( d.begin () , d.end () ) ;
-
-      std::vector<double> p ( N , 0.0 ) ;
-      const double n_d = static_cast<double>( n_i ) ;
-
-      std::size_t pos = 0 ;
-      for ( std::size_t j = 0 ; j < n_i ; ++j )
-      {
-        const std::size_t rj = ( d[j] == 0 ) ? 1 : std::min ( d[j] , N ) ;
-        while ( pos + 1 < rj )
-        {
-          p[pos] = static_cast<double>( j ) / n_d ;
-          ++pos ;
-        }
-        p[rj - 1] = ( static_cast<double>( j ) + 0.5 ) / n_d ;
-        pos = rj ;
-      }
-      while ( pos < N )
-      {
-        p[pos] = 1.0 ;
-        ++pos ;
-      }
-      return p ;
-    }
-  } // namespace
-
-  /// Zhang-Wu (2007) Program 2 (Z_A), lower-tail statistic.
-  double compute_za_exact ( const ECDF& e1 , const ECDF& e2 )
+  /** Compute Zhang–Wu (2007) Program 1 statistic @c Z_C (Eq. 2.3*),
+   *  sign-flipped so that smaller values indicate smaller discrepancy.
+   *
+   *  Uses @c ECDF::ranks(..., ECDF::RankMode::Right) directly on the merged
+   *  @c ECDF without re-implementing rank computation.
+   *
+   *  @param e1 (INPUT) first unweighted @c ECDF
+   *  @param e2 (INPUT) second unweighted @c ECDF
+   *  @return sign-flipped @c Z_C statistic (smaller = closer)
+   */
+  double compute_zc_zw ( const ECDF& e1 , const ECDF& e2 )
   {
-    if ( !e1.ok () || !e2.ok () ) { return 0.0 ; }
-    const std::size_t n1 = e1.size () , n2 = e2.size () ;
-    const std::size_t N  = n1 + n2 ;
-    if ( 0 == n1 || 0 == n2 || N <= 1 ) { return 0.0 ; }
+    const ECDF pooled = e1.merge ( e2 ) ;
+    const double Nd   = static_cast<double>( pooled.size () ) ;
+    double       sum  = 0.0 ;
 
-    constexpr double eps = 1e-9 ;
-    const auto ranks = zw_pooled_ceil_ranks ( e1 , e2 ) ;
-    std::vector<double> u ( N , 0.0 ) ;
-
-    auto add_group = [&] ( const std::size_t offset , const std::size_t ni )
+    auto add_group = [&] ( const ECDF& sample )
     {
-      const auto p = zw_sample_p ( N , ranks , offset , ni ) ;
-      const double nid = static_cast<double>( ni ) ;
-      for ( std::size_t k = 0 ; k < N ; ++k )
+      const auto r = pooled.ranks ( sample , ECDF::RankMode::Right ) ;
+      const double nd = static_cast<double>( r.size () ) ;
+      for ( std::size_t j = 0 ; j < r.size () ; ++j )
       {
-        const double pk = p[k] ;
-        u[k] -= nid * ( pk * std::log ( pk + eps ) + ( 1.0 - pk ) * std::log ( 1.0 - pk + eps ) ) ;
+        const double j_mid = static_cast<double>( j + 1 ) - 0.5 ;
+        const double r_mid = static_cast<double>( r[j] )  - 0.5 ;
+        sum += std::log ( nd / j_mid - 1.0 ) * std::log ( Nd / r_mid - 1.0 ) ;
       }
     } ;
 
-    add_group ( 0  , n1 ) ;
-    add_group ( n1 , n2 ) ;
+    add_group ( e1 ) ;
+    add_group ( e2 ) ;
+    return -( sum / Nd ) ;
+  }
 
+  /** Compute Zhang–Wu (2007) Program 2 statistic @c Z_A (Eq. 2.2*),
+   *  negated so that smaller values indicate smaller discrepancy.
+   *
+   *  Uses the literal S-plus @c + 1e-9 shift inside the log-likelihood terms
+   *  and ranks from @c ECDF::ranks(..., ECDF::RankMode::Right).
+   *
+   *  @param e1 (INPUT) first unweighted @c ECDF
+   *  @param e2 (INPUT) second unweighted @c ECDF
+   *  @return negated @c Z_A statistic (smaller = closer)
+   */
+  double compute_za_zw ( const ECDF& e1 , const ECDF& e2 )
+  {
+    const ECDF pooled = e1.merge ( e2 ) ;
+    const std::size_t N = pooled.size () ;
+
+    constexpr double eps = 1e-9 ;
+    const auto r1 = pooled.ranks ( e1 , ECDF::RankMode::Right ) ;
+    const auto r2 = pooled.ranks ( e2 , ECDF::RankMode::Right ) ;
+    const auto p1 = zw_p_vector ( r1 , N ) ;
+    const auto p2 = zw_p_vector ( r2 , N ) ;
+
+    const double n1 = static_cast<double>( r1.size () ) ;
+    const double n2 = static_cast<double>( r2.size () ) ;
     const double Nd = static_cast<double>( N ) ;
+
     double za = 0.0 ;
-    for ( std::size_t k = 0 ; k < N ; ++k )
+    for ( std::size_t m = 0 ; m < N ; ++m )
     {
-      const double kd = static_cast<double>( k + 1 ) ;
-      za += u[k] / ( kd - 0.5 ) / ( Nd - kd + 0.5 ) ;
+      const double u1 = -n1 * ( p1[m] * std::log ( p1[m] + eps )
+                              + ( 1.0 - p1[m] ) * std::log ( 1.0 - p1[m] + eps ) ) ;
+      const double u2 = -n2 * ( p2[m] * std::log ( p2[m] + eps )
+                              + ( 1.0 - p2[m] ) * std::log ( 1.0 - p2[m] + eps ) ) ;
+      const double md = static_cast<double>( m + 1 ) ;
+      za += ( u1 + u2 ) / ( ( md - 0.5 ) * ( Nd - md + 0.5 ) ) ;
     }
-    return za ;
+    return -za ;
   }
 
-  /// Zhang-Wu (2007) Program 1 (Z_C), lower-tail statistic.
-  double compute_zc_exact ( const ECDF& e1 , const ECDF& e2 )
+  /** Compute Zhang–Wu (2007) Program 3 statistic @c Z_K (Eq. 2.1*),
+   *  negated so that smaller values indicate smaller discrepancy.
+   *
+   *  Uses the literal S-plus @c + 1e-9 shift inside the log-likelihood terms
+   *  and ranks from @c ECDF::ranks(..., ECDF::RankMode::Right).
+   *
+   *  @param e1 (INPUT) first unweighted @c ECDF
+   *  @param e2 (INPUT) second unweighted @c ECDF
+   *  @return negated @c Z_K statistic (smaller = closer)
+   */
+  double compute_zk_zw ( const ECDF& e1 , const ECDF& e2 )
   {
-    if ( !e1.ok () || !e2.ok () ) { return 0.0 ; }
-    const std::size_t n1 = e1.size () , n2 = e2.size () ;
-    const std::size_t N  = n1 + n2 ;
-    if ( 0 == n1 || 0 == n2 || N <= 1 ) { return 0.0 ; }
-
-    const auto ranks = zw_pooled_ceil_ranks ( e1 , e2 ) ;
-    const double Nd = static_cast<double>( N ) ;
-    double u = 0.0 ;
-
-    auto add_group = [&] ( const std::size_t offset , const std::size_t ni )
-    {
-      std::vector<std::size_t> d ( ranks.begin () + offset , ranks.begin () + offset + ni ) ;
-      std::sort ( d.begin () , d.end () ) ;
-      const double nid = static_cast<double>( ni ) ;
-      for ( std::size_t j = 0 ; j < ni ; ++j )
-      {
-        const double jd = static_cast<double>( j + 1 ) ;
-        const double rd = static_cast<double>( d[j] ) ;
-        const double a  = nid / ( jd - 0.5 ) - 1.0 ;
-        const double b  = Nd  / ( rd - 0.5 ) - 1.0 ;
-        if ( a > 0.0 && b > 0.0 ) { u += std::log ( a ) * std::log ( b ) ; }
-      }
-    } ;
-
-    add_group ( 0  , n1 ) ;
-    add_group ( n1 , n2 ) ;
-    return u / Nd ;
-  }
-
-  /// Zhang-Wu (2007) Program 3 (Z_K), upper-tail statistic.
-  double compute_zk_exact ( const ECDF& e1 , const ECDF& e2 )
-  {
-    if ( !e1.ok () || !e2.ok () ) { return 0.0 ; }
-    const std::size_t n1 = e1.size () , n2 = e2.size () ;
-    const std::size_t N  = n1 + n2 ;
-    if ( 0 == n1 || 0 == n2 || N <= 1 ) { return 0.0 ; }
+    const ECDF pooled = e1.merge ( e2 ) ;
+    const std::size_t N = pooled.size () ;
 
     constexpr double eps = 1e-9 ;
-    const auto ranks = zw_pooled_ceil_ranks ( e1 , e2 ) ;
-    std::vector<double> u ( N , 0.0 ) ;
+    const auto r1 = pooled.ranks ( e1 , ECDF::RankMode::Right ) ;
+    const auto r2 = pooled.ranks ( e2 , ECDF::RankMode::Right ) ;
+    const auto p1 = zw_p_vector ( r1 , N ) ;
+    const auto p2 = zw_p_vector ( r2 , N ) ;
 
-    auto add_group = [&] ( const std::size_t offset , const std::size_t ni )
+    const double n1 = static_cast<double>( r1.size () ) ;
+    const double n2 = static_cast<double>( r2.size () ) ;
+    const double Nd = static_cast<double>( N ) ;
+
+    double best = -std::numeric_limits<double>::max () ;
+    for ( std::size_t m = 0 ; m < N ; ++m )
     {
-      const auto p = zw_sample_p ( N , ranks , offset , ni ) ;
-      const double nid = static_cast<double>( ni ) ;
-      for ( std::size_t k = 0 ; k < N ; ++k )
-      {
-        const double pk = p[k] ;
-        u[k] += nid * ( pk * std::log ( pk + eps ) + ( 1.0 - pk ) * std::log ( 1.0 - pk + eps ) ) ;
-      }
-    } ;
-
-    add_group ( 0  , n1 ) ;
-    add_group ( n1 , n2 ) ;
-
-    const double Nd   = static_cast<double>( N ) ;
-    double       best = -std::numeric_limits<double>::infinity () ;
-    for ( std::size_t k = 0 ; k < N ; ++k )
-    {
-      const double P = ( static_cast<double>( k + 1 ) - 0.5 ) / Nd ;
-      const double W = Nd * ( P * std::log ( P ) + ( 1.0 - P ) * std::log ( 1.0 - P ) ) ;
-      best = std::max ( best , u[k] - W ) ;
+      const double Pm = ( static_cast<double>( m + 1 ) - 0.5 ) / Nd ;
+      const double Wm = Nd * ( Pm * std::log ( Pm + eps )
+                             + ( 1.0 - Pm ) * std::log ( 1.0 - Pm + eps ) ) ;
+      const double u1 = n1 * ( p1[m] * std::log ( p1[m] + eps )
+                             + ( 1.0 - p1[m] ) * std::log ( 1.0 - p1[m] + eps ) ) ;
+      const double u2 = n2 * ( p2[m] * std::log ( p2[m] + eps )
+                             + ( 1.0 - p2[m] ) * std::log ( 1.0 - p2[m] + eps ) ) ;
+      best = std::max ( best , ( u1 + u2 ) - Wm ) ;
     }
     return best ;
   }
+
+
+
+  // ==========================================================================
+  // Wasserstein, Rosenblatt, and Watson distances
+  // ==========================================================================
 
   double compute_w1 ( const std::vector<PooledPoint>& pts )
   {
@@ -652,6 +666,26 @@ namespace
     return standardize_weighted_rank_stat ( W , sum_a , sum_a2 , e1.sumw() , e2.sumw() ) ;
   }
 
+  /** Compute the standardized weighted Mann–Whitney (Wilcoxon rank-sum)
+   *  statistic |z| for two @c WECDF samples using weighted mid-rank scores
+   *  and tie-corrected variance via @c compute_midrank_score_stat.
+   *
+   *  @param e1 (INPUT) first weighted empirical CDF
+   *  @param e2 (INPUT) second weighted empirical CDF
+   *  @return standardized |z| statistic (smaller = closer)
+   */
+  double compute_mann_whitney ( const WECDF& e1 , const WECDF& e2 )
+  {
+    if ( !e1.ok () || !e2.ok () ) { return 0.0 ; }
+    if ( e1.sumw () <= 0.0 || e2.sumw () <= 0.0 ) { return 0.0 ; }
+
+    return compute_midrank_score_stat
+      ( e1 , e2 , [] ( const double midrank , const double /* total_sumw */ )
+      { return midrank ; } ) ;
+  }
+
+
+
   double compute_brunner_munzel ( const WECDF& e1 , const WECDF& e2 )
   {
     if ( !e1.ok () || !e2.ok () ) { return 0.0 ; }
@@ -751,6 +785,9 @@ namespace
   }
 } // namespace
 
+// ============================================================================
+// Public Ostap::Math API
+// ============================================================================
 namespace Ostap
 {
   namespace Math
@@ -788,10 +825,10 @@ namespace Ostap
 #undef IMPLEMENT_TWOSAMPLE_NO_EPS
 #undef IMPLEMENT_TWOSAMPLE_EPS
 
-    // Zhang's ZA, ZC, ZK (unweighted ECDF only)
-    double ZA ( const ECDF& e1 , const ECDF& e2 ) { return compute_za_exact ( e1 , e2 ) ; }
-    double ZC ( const ECDF& e1 , const ECDF& e2 ) { return compute_zc_exact ( e1 , e2 ) ; }
-    double ZK ( const ECDF& e1 , const ECDF& e2 ) { return compute_zk_exact ( e1 , e2 ) ; }
+    // Zhang-Wu (2007) statistics (unweighted ECDF only; smaller = closer)
+    double ZA ( const ECDF& e1 , const ECDF& e2 ) { return compute_za_zw ( e1 , e2 ) ; }
+    double ZC ( const ECDF& e1 , const ECDF& e2 ) { return compute_zc_zw ( e1 , e2 ) ; }
+    double ZK ( const ECDF& e1 , const ECDF& e2 ) { return compute_zk_zw ( e1 , e2 ) ; }
 
 #define IMPLEMENT_RANK_TEST( NAME , ENGINE )                                  \
     double NAME ( const  ECDF& e1 , const  ECDF& e2 )                         \
@@ -803,6 +840,7 @@ namespace Ostap
     double NAME ( const WECDF& e1 , const  ECDF& e2 )                         \
     { return ENGINE ( e1 , WECDF ( e2 ) ) ; }
 
+    IMPLEMENT_RANK_TEST ( mann_whitney    , compute_mann_whitney )
     IMPLEMENT_RANK_TEST ( ansari_bradley  , compute_ansari_bradley )
     IMPLEMENT_RANK_TEST ( siegel_tukey    , compute_siegel_tukey )
     IMPLEMENT_RANK_TEST ( mood            , compute_mood )
@@ -813,80 +851,75 @@ namespace Ostap
 
     double epps_singleton ( const  ECDF& e1 , const  ECDF& e2 , const std::vector<double>& freqs )
     { return compute_epps_singleton ( WECDF ( e1 ) , WECDF ( e2 ) , freqs ) ; }
-    double epps_singleton ( const WECDF& e1 , const  ECDF& e2 , const std::vector<double>& freqs )
-    { return compute_epps_singleton ( e1 , WECDF ( e2 ) , freqs ) ; }
     double epps_singleton ( const  ECDF& e1 , const WECDF& e2 , const std::vector<double>& freqs )
-    { return compute_epps_singleton ( WECDF ( e1 ) , e2 , freqs ) ; }
+    { return compute_epps_singleton ( WECDF ( e1 ) , e2           , freqs ) ; }
+    double epps_singleton ( const WECDF& e1 , const  ECDF& e2 , const std::vector<double>& freqs )
+    { return compute_epps_singleton ( e1           , WECDF ( e2 ) , freqs ) ; }
     double epps_singleton ( const WECDF& e1 , const WECDF& e2 , const std::vector<double>& freqs )
-    { return compute_epps_singleton ( e1 , e2 , freqs ) ; }
+    { return compute_epps_singleton ( e1           , e2           , freqs ) ; }
+
     // ========================================================================
   } // namespace Math
 } // namespace Ostap
 
 // ============================================================================
-// Rank-based estimators
+// Rank-based estimators (unweighted ECDF only)
 // ============================================================================
-double Ostap::Math::mann_whitney
-( const Ostap::Math::ECDF& e1 ,
-  const Ostap::Math::ECDF& e2 )
-{
-  if ( !e1.ok() || !e2.ok() ) { return 0.0 ; }
 
-  const bool               e1_shorter   = ( e1.size() <= e2.size() ) ;
-  const Ostap::Math::ECDF& short_sample = e1_shorter ? e1 : e2 ;
-  const Ostap::Math::ECDF& long_sample  = e1_shorter ? e2 : e1 ;
-
-  double u_short = 0.0 ;
-  for ( const double x : short_sample )
-  { u_short += long_sample.rank ( x ) ; }
-
-  const double n1     = static_cast<double>( e1.size() ) ;
-  const double n2     = static_cast<double>( e2.size() ) ;
-  const double u_long = n1 * n2 - u_short ;
-  const double u_mean = ( n1 * n2 ) / 2.0 ;
-
-  return std::abs ( std::min ( u_short , u_long ) - u_mean ) ;
-}
-
+// Compute the two-sample Savage exponential-scores rank statistic:
+//   | f2 * S1 - f1 * S2 |, where f_i = n_i / N and S_i is the sum of
+// tie-averaged Savage scores for sample i.
 double Ostap::Math::savage
 ( const Ostap::Math::ECDF& e1 ,
   const Ostap::Math::ECDF& e2 )
 {
-  if ( !e1.ok() || !e2.ok() ) { return 0.0 ; }
+  if ( !e1.ok () || !e2.ok () ) { return 0.0 ; }
+  const std::size_t n1 = e1.size () ;
+  const std::size_t n2 = e2.size () ;
+  const std::size_t N  = n1 + n2 ;
+  if ( 0 == n1 || 0 == n2 || 0 == N ) { return 0.0 ; }
 
-  const Ostap::Math::ECDF e_pool = e1.merge ( e2 ) ;
-  const std::size_t       N      = e_pool.size () ;
-  if ( 0 == N ) { return 0.0 ; }
+  const ECDF pooled = e1.merge ( e2 ) ;
 
-  std::vector<long double> savage_scores ( N + 1 , 0.0L ) ;
-  long double running_sum = 0.0L ;
+  // Build 1-based prefix sums of Savage scores S_j = sum_{t=j}^{N} 1/t in a
+  // single buffer: first fill S_j in reverse, then compute forward prefix sums.
+  std::vector<long double> prefix ( N + 1 , 0.0L ) ;
+  long double tail = 0.0L ;
   for ( std::size_t j = N ; 1 <= j ; --j )
   {
-    running_sum += 1.0L / static_cast<long double>( j ) ;
-    savage_scores[j] = running_sum ;
+    tail      += 1.0L / static_cast<long double>( j ) ;
+    prefix[j]  = tail ;
   }
-
-  long double s1 = 0.0L ;
-  for ( const double x : e1 )
+  for ( std::size_t j = 1 ; j <= N ; ++j )
   {
-    const std::size_t r = e_pool.rank ( x ) ;
-    if ( 1 <= r && r <= N ) { s1 += savage_scores[r] ; }
+    prefix[j] += prefix[j - 1] ;
   }
 
-  long double s2 = 0.0L ;
-  for ( const double x : e2 )
+  auto sum_scores = [&] ( const ECDF& sample ) -> long double
   {
-    const std::size_t r = e_pool.rank ( x ) ;
-    if ( 1 <= r && r <= N ) { s2 += savage_scores[r] ; }
-  }
+    const auto r_lo = pooled.ranks ( sample , ECDF::RankMode::Left  ) ;
+    const auto r_hi = pooled.ranks ( sample , ECDF::RankMode::Right ) ;
 
-  const long double n1 = static_cast<long double>( e1.size() ) ;
-  const long double n2 = static_cast<long double>( e2.size() ) ;
-  const long double nn = n1 + n2 ;
-  const long double f1 = n1 / nn ;
-  const long double f2 = n2 / nn ;
+    long double total = 0.0L ;
+    const std::size_t n = std::min ( sample.size () , std::min ( r_lo.size () , r_hi.size () ) ) ;
+    for ( std::size_t i = 0 ; i < n ; ++i )
+    {
+      const std::size_t lo = r_lo[i] + 1 ;
+      const std::size_t hi = r_hi[i] ;
+      if ( hi < lo || hi > N ) { continue ; }
+      total += ( prefix[hi] - prefix[lo - 1] ) /
+               static_cast<long double>( hi - lo + 1 ) ;
+    }
+    return total ;
+  } ;
 
-  return std::abs ( f2 * s1 - f1 * s2 ) ;
+  const long double s1 = sum_scores ( e1 ) ;
+  const long double s2 = sum_scores ( e2 ) ;
+
+  const long double f1 = static_cast<long double>( n1 ) / static_cast<long double>( N ) ;
+  const long double f2 = static_cast<long double>( n2 ) / static_cast<long double>( N ) ;
+
+  return static_cast<double>( std::abs ( f2 * s1 - f1 * s2 ) ) ;
 }
 // ============================================================================
 //                                                                      The END

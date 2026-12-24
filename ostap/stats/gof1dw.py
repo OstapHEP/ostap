@@ -20,14 +20,16 @@ __all__     = (
     'AndersonDarling'    , ## Anderson-Darling   GoF/Two-Samples estimator 
     'CramerVonMises'     , ## Cramer-von Mises   GoF/Two-Samples estimator 
     'BerkJones'          , ## Berk-Jones         GoF/Two-Samples estimator     
-    'ZA'                 , ## ZA                 GoF/Two-Samples estimator
-    'ZC'                 , ## ZC                 GoF/Two-Samples estimator
-    'ZK'                 , ## ZK                 GoF/Two-Samples estimator
     'Wasserstein1'       , ## Wasserstein-1      GoF/Two-Samples estimator 
     'Wasserstein2'       , ## Wasserstein-2      GoF/Two-Samples estimator
     'Rosenblatt'         , ## Rosenblatt         GoF/Two-Samples estimator
     'Watson'             , ## Watson-U2          GoF/Two-Samples estimator
+    ##N Zhang's estimators, no-weights! 
+    'ZA'                 , ## ZA                 GoF/Two-Samples estimator  (no weights!)
+    'ZC'                 , ## ZC                 GoF/Two-Samples estimator  (no weights!) 
+    'ZK'                 , ## ZK                 GoF/Two-Samples estimator  (no weigths!)
     ## Rank-based
+    'MannWhitney'        , ## Mann-Whitney       GoF/Two-Samples estimator
     'AnsariBradley'      , ## Ansari-Bradley     GoF/Two-Samples estimator
     'SiegelTukey'        , ## Siegel-Tukey       GoF/Two-Samples estimator
     'Mood'               , ## Mood               GoF/Two-Samples estimator
@@ -35,8 +37,15 @@ __all__     = (
     'BrunnerMunzel'      , ## Brunner-Munzel     GoF/Two-Samples estimator 
     'EppsSingleton'      , ## Epps-singleton     GoF/Two-Samples estimator 
     ## Rank-based, *NON* weighted
-    'MannWhitney'        , ## Mann-Whitney       GoF/Two-Samples estimator
     'Savage'             , ## Savage             GoF/Two-Samples estimator
+    ## Pair-combined Lepage-like estimators
+    'Lepage1'            , ## Lepage-1           GoF/Two-Samples estimator
+    'Lepage2'            , ## Lepage-2           GoF/Two-Samples estimator
+    'Lepage3'            , ## Lepage-3           GoF/Two-Samples estimator
+    'Lepage4'            , ## Lepage-4           GoF/Two-Samples estimator
+    'Lepage5'            , ## Lepage-5           GoF/Two-Samples estimator
+    'Lepage6'            , ## Lepage-6           GoF/Two-Samples estimator
+    'Lepage7'            , ## Lepage-7           GoF/Two-Samples estimator      
     # =========================================================================
 ) # ===========================================================================
 # =============================================================================
@@ -308,11 +317,11 @@ class BerkJones(ClassicalGoF) :
         
 # =============================================================================
 ## @class ZA
-#  Two (weighted) sample test using Zhang' ZA statistics
+#  Two sample test using Zhang' ZA statistics
 class ZA(ClassicalGoF) :
-    """ Two (weighted) sample test using Zhang' ZA statistics """
+    """ Two sample test using Zhang' ZA statistics """
     def __init__ ( self , **kwargs ) :
-        """ Two (weighted) sample test using Zhang's ZA statistics
+        """ Two sample test using Zhang's ZA statistics
         """
         super().__init__ ( estimator = TS.ZA      , **kwargs )
         
@@ -330,15 +339,23 @@ class ZA(ClassicalGoF) :
     def method ( self ) :
         """`method`: Actual method implemented by the estimator
         """
-        return U.method_ZA  
-
+        return U.method_ZA 
+     
+    # =========================================================================
+    ## Are weights supported by this GoF estimator?
+    @property 
+    def weights_supported ( self ) :
+        """`weights_supported`: Are weights supported by this estimator?
+        """
+        return False 
+     
 # =============================================================================
 ## @class ZC
-#  Two (weighted) sample test using Zhang' ZC statistics
+#  Two sample test using Zhang' ZC statistics
 class ZC(ClassicalGoF) :
-    """ Two (weighted) sample test using Zhang' ZC statistics """
+    """ Two sample test using Zhang' ZC statistics """
     def __init__ ( self , **kwargs ) :
-        """ Two (weighted) sample test using Zhang's ZC statistics
+        """ Two sample test using Zhang's ZC statistics
         """
         super ().__init__ ( estimator = TS.ZC      , **kwargs )
 
@@ -357,14 +374,22 @@ class ZC(ClassicalGoF) :
         """`method`: Actual method implemented by the estimator
         """
         return U.method_ZC
-
+    
+    # =========================================================================
+    ## Are weights supported by this GoF estimator?
+    @property 
+    def weights_supported ( self ) :
+        """`weights_supported`: Are weights supported by this estimator?
+        """
+        return False 
+    
 # =============================================================================
 ## @class ZK
-#  Two (weighted) sample test using Zhang' ZK statistics
+#  Two sample test using Zhang' ZK statistics
 class ZK(ClassicalGoF) :
-    """ Two (weighted) sample test using Zhang' ZK statistics """
+    """ Two sample test using Zhang' ZK statistics """
     def __init__ ( self , **kwargs ) :
-        """ Two (weighted) sample test using Zhang's ZK statistics
+        """ Two sample test using Zhang's ZK statistics
         """
         super().__init__ ( estimator = TS.ZK , **kwargs )
 
@@ -383,7 +408,15 @@ class ZK(ClassicalGoF) :
         """`method`: Actual method implemented by the estimator
         """
         return U.method_ZK
-
+    
+    # =========================================================================
+    ## Are weights supported by this GoF estimator?
+    @property 
+    def weights_supported ( self ) :
+        """`weights_supported`: Are weights supported by this estimator?
+        """
+        return False 
+    
 # =============================================================================
 ## @class Wasserstein1 
 #  Two (weighted) sample test using the fitrst Wasserstein distance 
@@ -490,9 +523,9 @@ class Watson(ClassicalGoF) :
 
 # =============================================================================
 ## @class MannWhitney 
-#  Two (*NON*-weighted) sample test using the Mann-Whitney
+#  Two (weighted) sample test using the Mann-Whitney
 class MannWhitney(ClassicalGoF) :
-    """ Two (*NON*-weighted) sample test using Mann-Whitney distance """
+    """ Two (weighted) sample test using Mann-Whitney distance """
     def __init__ ( self , **kwargs ) :
         """ Two (weighted) sample test using the Mann-Whitney distance
         """
@@ -514,14 +547,6 @@ class MannWhitney(ClassicalGoF) :
         """
         return U.method_MW
     
-    # =========================================================================
-    ## Are weights supported by this GoF estimator?
-    @property 
-    def weights_supported ( self ) :
-        """`weights_supported`: Are weights supported by this estimator?
-        """
-        return False 
-
 # =============================================================================
 ## @class Savage
 #  Two (*NON*-weighted) sample test using the Savage score 
@@ -745,6 +770,195 @@ class EppsSingleton(ClassicalGoF) :
                                     weight1     = weight1          ,
                                     weight2     = weight2          , 
                                     frequencies = self.frequencies )
+            
+            
+            
+            
+# =============================================================================
+## @class Lepage1
+#  Two-Samples test using the Lepage-1 score 
+class Lepage1(ClassicalGoF) :
+    """ Two-Samples test using Lepage-1 distance """
+    def __init__ ( self , **kwargs ) :
+        """ Two (weighted) sample test using Lepage-1 distance
+        """
+        super () .__init__ (  estimator = TS.lepage_1  , **kwargs )
+        
+    # =========================================================================
+    ## Symbol/tag associated with this estimator 
+    @classprop
+    def symbol ( self ) :
+        """`symbol`: Symbol/tag associated with this estimator
+        """
+        return U.symbol_L1
+                
+    # =========================================================================
+    ## Actual method implemented by the estimator 
+    @property 
+    def method ( self ) :
+        """`method`: Actual method implemented by the estimator
+        """
+        return U.method_L1
+    
+    
+# =============================================================================
+## @class Lepage2
+#  Two-Samples test using the Lepage-2 score 
+class Lepage2(ClassicalGoF) :
+    """ Two-Samples test using Lepage-2 distance """
+    def __init__ ( self , **kwargs ) :
+        """ Two (weighted) sample test using Lepage-2 distance
+        """
+        super () .__init__ (  estimator = TS.lepage_2  , **kwargs )
+        
+    # =========================================================================
+    ## Symbol/tag associated with this estimator 
+    @classprop
+    def symbol ( self ) :
+        """`symbol`: Symbol/tag associated with this estimator
+        """
+        return U.symbol_L2
+                
+    # =========================================================================
+    ## Actual method implemented by the estimator 
+    @property 
+    def method ( self ) :
+        """`method`: Actual method implemented by the estimator
+        """
+        return U.method_L2
+               
+               
+# =============================================================================
+## @class Lepage3
+#  Two-Samples test using the Lepage-3 score 
+class Lepage3(ClassicalGoF) :
+    """ Two-Samples test using Lepage-3 distance """
+    def __init__ ( self , **kwargs ) :
+        """ Two (weighted) sample test using Lepage-3 distance
+        """
+        super () .__init__ (  estimator = TS.lepage_3  , **kwargs )
+        
+    # =========================================================================
+    ## Symbol/tag associated with this estimator 
+    @classprop
+    def symbol ( self ) :
+        """`symbol`: Symbol/tag associated with this estimator
+        """
+        return U.symbol_L3
+                
+    # =========================================================================
+    ## Actual method implemented by the estimator 
+    @property 
+    def method ( self ) :
+        """`method`: Actual method implemented by the estimator
+        """
+        return U.method_L3
+               
+# =============================================================================
+## @class Lepage4
+#  Two-Samples test using the Lepage-4 score 
+class Lepage4(ClassicalGoF) :
+    """ Two-Samples test using Lepage-4 distance """
+    def __init__ ( self , **kwargs ) :
+        """ Two (weighted) sample test using Lepage-2 distance
+        """
+        super () .__init__ (  estimator = TS.lepage_4  , **kwargs )
+        
+    # =========================================================================
+    ## Symbol/tag associated with this estimator 
+    @classprop
+    def symbol ( self ) :
+        """`symbol`: Symbol/tag associated with this estimator
+        """
+        return U.symbol_L4
+                
+    # =========================================================================
+    ## Actual method implemented by the estimator 
+    @property 
+    def method ( self ) :
+        """`method`: Actual method implemented by the estimator
+        """
+        return U.method_L4
+               
+                          
+# =============================================================================
+## @class Lepage5
+#  Two-Samples test using the Lepage-2 score 
+class Lepage5(ClassicalGoF) :
+    """ Two-Samples test using Lepage-2 distance """
+    def __init__ ( self , **kwargs ) :
+        """ Two (weighted) sample test using Lepage-5 distance
+        """
+        super () .__init__ (  estimator = TS.lepage_5  , **kwargs )
+        
+    # =========================================================================
+    ## Symbol/tag associated with this estimator 
+    @classprop
+    def symbol ( self ) :
+        """`symbol`: Symbol/tag associated with this estimator
+        """
+        return U.symbol_L5
+                
+    # =========================================================================
+    ## Actual method implemented by the estimator 
+    @property 
+    def method ( self ) :
+        """`method`: Actual method implemented by the estimator
+        """
+        return U.method_L5
+                                               
+# =============================================================================
+## @class Lepage6
+#  Two-Samples test using the Lepage-6 score 
+class Lepage6(ClassicalGoF) :
+    """ Two-Samples test using Lepage-6 distance """
+    def __init__ ( self , **kwargs ) :
+        """ Two (weighted) sample test using Lepage-6 distance
+        """
+        super () .__init__ (  estimator = TS.lepage_6  , **kwargs )
+        
+    # =========================================================================
+    ## Symbol/tag associated with this estimator 
+    @classprop
+    def symbol ( self ) :
+        """`symbol`: Symbol/tag associated with this estimator
+        """
+        return U.symbol_L6
+                
+    # =========================================================================
+    ## Actual method implemented by the estimator 
+    @property 
+    def method ( self ) :
+        """`method`: Actual method implemented by the estimator
+        """
+        return U.method_L6
+               
+# =============================================================================
+## @class Lepage7
+#  Two-Samples test using the Lepage-7 score 
+class Lepage7(ClassicalGoF) :
+    """ Two-Samples test using Lepage-7 distance """
+    def __init__ ( self , **kwargs ) :
+        """ Two (weighted) sample test using Lepage-7 distance
+        """
+        super () .__init__ (  estimator = TS.lepage_7  , **kwargs )
+        
+    # =========================================================================
+    ## Symbol/tag associated with this estimator 
+    @classprop
+    def symbol ( self ) :
+        """`symbol`: Symbol/tag associated with this estimator
+        """
+        return U.symbol_L7
+                
+    # =========================================================================
+    ## Actual method implemented by the estimator 
+    @property 
+    def method ( self ) :
+        """`method`: Actual method implemented by the estimator
+        """
+        return U.method_L7
+                             
 # =============================================================================
 if '__main__' == __name__ :
     

@@ -48,11 +48,11 @@ __all__     = (
     'AndersonDarling'    , ## Anderson-Darling  GoF estimator 
     'CramerVonMises'     , ## Cramer-von Mises  GoF estimator 
     'BerkJones'          , ## Berk-Jones        GoF estimator     
+    ## 1D-(non-weighted) case 
     'ZK'                 , ## ZK                GoF estimator
     'ZA'                 , ## ZA                GoF estimator
     'ZC'                 , ## ZC                GoF estimator
-    ## 
-    ## Some simble, fast but crude estimators
+    ## Some simple, fast but crude estimators
     'KullbackLeibler'    , ## Very crude estimator based on Kullback-Leibler's divergency 
     'Jeffrey'            , ## Very crude estimator based on Jeffrey's divergency 
     'JensenShannon'      , ## Very crude estimator based on Jensen-Shannon divergency 
@@ -61,6 +61,14 @@ __all__     = (
     'Bhattacharyya'      , ## Very crude estimator based on Bhattacharyya's divergency 
     'Wasserstein'        , ## Very crude estimator based on Wasserstein's divergency 
     'Hellinger'          , ## Very crude estimator based on Hellinger's divergency 
+    ## Pair-combinations Lepage-like estmators 
+    'Lepage1'            , ## Lepage-1                GoF estimator
+    'Lepage1'            , ## Lepage-2                GoF estimator
+    'Lepage1'            , ## Lepage-3                GoF estimator
+    'Lepage1'            , ## Lepage-4                GoF estimator
+    'Lepage1'            , ## Lepage-5                GoF estimator
+    'Lepage1'            , ## Lepage-6                GoF estimator
+    'Lepage1'            , ## Lepage-7                GoF estimator      
     ##
     'Chi2'               , ## Use binned chi2 as an estimator (1,2&3D)
     # =========================================================================
@@ -1805,7 +1813,7 @@ class KolmogorovSmirnov(GoF) :
                    mcFactor       = 20    ,
                    mcMin          = 1000  , **params     ) : 
         
-        from ostap.stats.gof1dw import KolmogorovSmirnov as KS, BootstrapGoF as BS 
+        from ostap.stats.gof1dw import KolmogorovSmirnov as KS, ClassicalGoF as BS 
         if not ESTIMATOR_TYPE : ESTIMATOR_TYPE = KS        
         assert issubclass ( ESTIMATOR_TYPE , BS ) , "Invalid ESTIMATOR %s" % ESTIMATOR_TYPE
         
@@ -2026,12 +2034,12 @@ class ZA ( KolmogorovSmirnov ) :
                    progress       = True  ,
                    mcFactor       = 20    , **params    ) : 
         
-        from ostap.stats.gof1dw import ZA 
+        from ostap.stats.gof1dw import ZA as AAA
         super().__init__ ( nToys          = nToys    ,
                            parallel       = parallel ,
                            silent         = silent   ,
                            progress       = progress ,
-                           ESTIMATOR_TYPE = ZA    ,
+                           ESTIMATOR_TYPE = AAA   ,
                            mcFactor       = mcFactor , **params )
         
     # =========================================================================
@@ -2057,12 +2065,12 @@ class ZC ( KolmogorovSmirnov ) :
                    progress       = True  ,
                    mcFactor       = 20    , **params    ) : 
         
-        from ostap.stats.gof1dw import ZC 
+        from ostap.stats.gof1dw import ZC as AAA
         super().__init__ ( nToys          = nToys    ,
                            parallel       = parallel ,
                            silent         = silent   ,
                            progress       = progress ,
-                           ESTIMATOR_TYPE = ZC    ,
+                           ESTIMATOR_TYPE = AAA      ,
                            mcFactor       = mcFactor , **params )
 
     # =========================================================================
@@ -2088,12 +2096,12 @@ class ZK ( KolmogorovSmirnov ) :
                    progress       = True  ,
                    mcFactor       = 20    , **params    ) : 
         
-        from ostap.stats.gof1dw import ZK 
+        from ostap.stats.gof1dw import ZK as AAA 
         super().__init__ ( nToys          = nToys    ,
                            parallel       = parallel ,
                            silent         = silent   ,
                            progress       = progress ,
-                           ESTIMATOR_TYPE = ZK    ,
+                           ESTIMATOR_TYPE = AAA      ,
                            mcFactor       = mcFactor , **params )
       
     # =========================================================================
@@ -2136,7 +2144,7 @@ class Wasserstein1 ( KolmogorovSmirnov ) :
         return U.symbol_W1
 
 # =============================================================================
-## @class Wasserstein1 
+## @class Wasserstein2
 #  Goodness of 1D (weighted) fit estimator using Wasserstein-2
 class Wasserstein2 ( KolmogorovSmirnov ) : 
     """ Goodness of 1D (weighted) fit estimator using Wasserstein-2  
@@ -2166,6 +2174,224 @@ class Wasserstein2 ( KolmogorovSmirnov ) :
         """
         return U.symbol_W2
 
+# =============================================================================
+## @class Lepage1
+#  Goodness of 1D (weighted) fit estimator using Lepage-1 test 
+class Lepage1 ( KolmogorovSmirnov ) : 
+    """ Goodness of 1D (weighted) fit estimator using Lepage-1 test 
+    - mcFactor : (int)   the size of mc-dataset is `mcFactor` times size of real data
+    - nToys    : (int)   number of bootstrapping/toys     
+    """
+    def __init__ ( self                   , *  , 
+                   nToys          = 400   ,
+                   parallel       = False ,
+                   silent         = True  ,
+                   progress       = True  ,
+                   mcFactor       = 20    , **params    ) : 
+        
+        from ostap.stats.gof1dw import Lepage1 as AAA   
+        super().__init__ ( nToys          = nToys    ,
+                           parallel       = parallel ,
+                           silent         = silent   ,
+                           progress       = progress ,
+                           ESTIMATOR_TYPE = AAA      ,
+                           mcFactor       = mcFactor , **params )
+        
+    # =========================================================================
+    ## Symbol/tag associated with this estimator 
+    @classprop
+    def symbol ( self ) :
+        """`symbol`: Symbol/tag associated with this estimator
+        """
+        return U.symbol_L1
+    
+# =============================================================================
+## @class Lepage2
+#  Goodness of 1D (weighted) fit estimator using Lepage-2 test 
+class Lepage2 ( KolmogorovSmirnov ) : 
+    """ Goodness of 1D (weighted) fit estimator using Lepage2  test 
+    - mcFactor : (int)   the size of mc-dataset is `mcFactor` times size of real data
+    - nToys    : (int)   number of bootstrapping/toys     
+    """
+    def __init__ ( self                   , *  , 
+                   nToys          = 400   ,
+                   parallel       = False ,
+                   silent         = True  ,
+                   progress       = True  ,
+                   mcFactor       = 20    , **params    ) : 
+        
+        from ostap.stats.gof1dw import Lepage2 as AAA   
+        super().__init__ ( nToys          = nToys    ,
+                           parallel       = parallel ,
+                           silent         = silent   ,
+                           progress       = progress ,
+                           ESTIMATOR_TYPE = AAA      ,
+                           mcFactor       = mcFactor , **params )
+        
+    # =========================================================================
+    ## Symbol/tag associated with this estimator 
+    @classprop
+    def symbol ( self ) :
+        """`symbol`: Symbol/tag associated with this estimator
+        """
+        return U.symbol_L2
+        
+# =============================================================================
+## @class Lepage3
+#  Goodness of 1D (weighted) fit estimator using Lepage-3 test 
+class Lepage2 ( KolmogorovSmirnov ) : 
+    """ Goodness of 1D (weighted) fit estimator using Lepage-3  test 
+    - mcFactor : (int)   the size of mc-dataset is `mcFactor` times size of real data
+    - nToys    : (int)   number of bootstrapping/toys     
+    """
+    def __init__ ( self                   , *  , 
+                   nToys          = 400   ,
+                   parallel       = False ,
+                   silent         = True  ,
+                   progress       = True  ,
+                   mcFactor       = 20    , **params    ) : 
+        
+        from ostap.stats.gof1dw import Lepage3 as AAA   
+        super().__init__ ( nToys          = nToys    ,
+                           parallel       = parallel ,
+                           silent         = silent   ,
+                           progress       = progress ,
+                           ESTIMATOR_TYPE = AAA      ,
+                           mcFactor       = mcFactor , **params )
+        
+    # =========================================================================
+    ## Symbol/tag associated with this estimator 
+    @classprop
+    def symbol ( self ) :
+        """`symbol`: Symbol/tag associated with this estimator
+        """
+        return U.symbol_L3
+
+# =============================================================================
+## @class Lepage4
+#  Goodness of 1D (weighted) fit estimator using Lepage-4 test 
+class Lepage4 ( KolmogorovSmirnov ) : 
+    """ Goodness of 1D (weighted) fit estimator using Lepage-4  test 
+    - mcFactor : (int)   the size of mc-dataset is `mcFactor` times size of real data
+    - nToys    : (int)   number of bootstrapping/toys     
+    """
+    def __init__ ( self                   , *  , 
+                   nToys          = 400   ,
+                   parallel       = False ,
+                   silent         = True  ,
+                   progress       = True  ,
+                   mcFactor       = 20    , **params    ) : 
+        
+        from ostap.stats.gof1dw import Lepage4 as AAA   
+        super().__init__ ( nToys          = nToys    ,
+                           parallel       = parallel ,
+                           silent         = silent   ,
+                           progress       = progress ,
+                           ESTIMATOR_TYPE = AAA      ,
+                           mcFactor       = mcFactor , **params )
+        
+    # =========================================================================
+    ## Symbol/tag associated with this estimator 
+    @classprop
+    def symbol ( self ) :
+        """`symbol`: Symbol/tag associated with this estimator
+        """
+        return U.symbol_L4
+    
+       
+# =============================================================================
+## @class Lepage5
+#  Goodness of 1D (weighted) fit estimator using Lepage-5 test 
+class Lepage5 ( KolmogorovSmirnov ) : 
+    """ Goodness of 1D (weighted) fit estimator using Lepage-5  test 
+    - mcFactor : (int)   the size of mc-dataset is `mcFactor` times size of real data
+    - nToys    : (int)   number of bootstrapping/toys     
+    """
+    def __init__ ( self                   , *  , 
+                   nToys          = 400   ,
+                   parallel       = False ,
+                   silent         = True  ,
+                   progress       = True  ,
+                   mcFactor       = 20    , **params    ) : 
+        
+        from ostap.stats.gof1dw import Lepage5 as AAA   
+        super().__init__ ( nToys          = nToys    ,
+                           parallel       = parallel ,
+                           silent         = silent   ,
+                           progress       = progress ,
+                           ESTIMATOR_TYPE = AAA      ,
+                           mcFactor       = mcFactor , **params )
+        
+    # =========================================================================
+    ## Symbol/tag associated with this estimator 
+    @classprop
+    def symbol ( self ) :
+        """`symbol`: Symbol/tag associated with this estimator
+        """
+        return U.symbol_L5
+  
+# =============================================================================
+## @class Lepage6
+#  Goodness of 1D (weighted) fit estimator using Lepage-6 test 
+class Lepage6 ( KolmogorovSmirnov ) : 
+    """ Goodness of 1D (weighted) fit estimator using Lepage-6  test 
+    - mcFactor : (int)   the size of mc-dataset is `mcFactor` times size of real data
+    - nToys    : (int)   number of bootstrapping/toys     
+    """
+    def __init__ ( self                   , *  , 
+                   nToys          = 400   ,
+                   parallel       = False ,
+                   silent         = True  ,
+                   progress       = True  ,
+                   mcFactor       = 20    , **params    ) : 
+        
+        from ostap.stats.gof1dw import Lepage6 as AAA   
+        super().__init__ ( nToys          = nToys    ,
+                           parallel       = parallel ,
+                           silent         = silent   ,
+                           progress       = progress ,
+                           ESTIMATOR_TYPE = AAA      ,
+                           mcFactor       = mcFactor , **params )
+        
+    # =========================================================================
+    ## Symbol/tag associated with this estimator 
+    @classprop
+    def symbol ( self ) :
+        """`symbol`: Symbol/tag associated with this estimator
+        """
+        return U.symbol_L6
+    
+# =============================================================================
+## @class Lepage7
+#  Goodness of 1D (weighted) fit estimator using Lepage-7 test 
+class Lepage7 ( KolmogorovSmirnov ) : 
+    """ Goodness of 1D (weighted) fit estimator using Lepage-7  test 
+    - mcFactor : (int)   the size of mc-dataset is `mcFactor` times size of real data
+    - nToys    : (int)   number of bootstrapping/toys     
+    """
+    def __init__ ( self                   , *  , 
+                   nToys          = 400   ,
+                   parallel       = False ,
+                   silent         = True  ,
+                   progress       = True  ,
+                   mcFactor       = 20    , **params    ) : 
+        
+        from ostap.stats.gof1dw import Lepage7 as AAA   
+        super().__init__ ( nToys          = nToys    ,
+                           parallel       = parallel ,
+                           silent         = silent   ,
+                           progress       = progress ,
+                           ESTIMATOR_TYPE = AAA      ,
+                           mcFactor       = mcFactor , **params )
+        
+    # =========================================================================
+    ## Symbol/tag associated with this estimator 
+    @classprop
+    def symbol ( self ) :
+        """`symbol`: Symbol/tag associated with this estimator
+        """
+        return U.symbol_L7
+         
 # =============================================================================
 ## @class KullbackLeibler 
 #  Use "Kullback-Leibler" method to estimate the Goodness-of-Fit

@@ -456,6 +456,14 @@ Labels = {
     'ZK'  : ( U.symbol_ZK  , U.method_ZK  ) ,
     'R'   : ( U.symbol_R   , U.method_R   ) ,
     'U2'  : ( U.symbol_U2  , U.method_U2  ) ,
+    ##
+    'L1'  : ( U.symbol_L1  , U.method_L1  ) , 
+    'L2'  : ( U.symbol_L2  , U.method_L2  ) , 
+    'L3'  : ( U.symbol_L3  , U.method_L3  ) , 
+    'L4'  : ( U.symbol_L4  , U.method_L4  ) , 
+    'L5'  : ( U.symbol_L5  , U.method_L5  ) ,            
+    'L6'  : ( U.symbol_L6  , U.method_L6  ) , 
+    'L7'  : ( U.symbol_L7  , U.method_L7  ) , 
     ## 
     'W1'  : ( U.symbol_W1  , U.method_W1  ) ,
     'W2'  : ( U.symbol_W2  , U.method_W2  ) ,
@@ -503,6 +511,14 @@ Keys = {
     'NLL' : ( 'nll' ,              ) , 
     'AIC' : ( 'aic' , 'akaike'     ) ,  
     'BIC' : ( 'bic' , 'bayesian'   ) , 
+    ##
+    'L1'  : ( 'l1'  , 'lepage' , 'lepage1' , 'lepagel1' ) ,
+    'L2'  : ( 'l2'  ,            'lepage2' , 'lepagel2' ) ,
+    'L3'  : ( 'l3'  ,            'lepage3' , 'lepagel3' ) ,
+    'L4'  : ( 'l4'  ,            'lepage4' , 'lepagel4' ) ,
+    'L5'  : ( 'l5'  ,            'lepage5' , 'lepagel5' ) ,
+    'L6'  : ( 'l6'  ,            'lepage6' , 'lepagel6' ) ,
+    'L7'  : ( 'l7'  ,            'lepage7' , 'lepagel7' ) ,      
     }
 # =============================================================================
 if ( 3 , 15 ) <= python_info : # ==============================================

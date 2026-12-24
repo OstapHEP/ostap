@@ -1142,8 +1142,9 @@ class GoF1DToys(GoF1D) :
                                          n_sigma = n_sigma )
             
             _ , row = self.row ( result , precision = precision , width = width )
-            row = row [ : 2 ] + ( "" , ) * 6 + row [ 2 : ]
+            ##  row = row [ : 2 ] + ( "" , ) * 6 + row [ 2 : ]
             rows.append ( row ) 
+        
         
         if   not title and self.nToys : title = 'Goodness-of-1D-fit with #%d toys' % self.nToys  
         elif not title                : title = 'Goodness-of-1D-fit'

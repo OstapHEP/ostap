@@ -22,14 +22,16 @@ __all__     = (
     'cramer_von_mises'   , ## Cramer-von Mises       2-samples test 
     'anderson_darling'   , ## Anderson-Darling       2-samples test 
     'berk_jones'         , ## Berk-Jones             2-samples test 
-    'ZA'                 , ## Zhang's ZA             2-samples test 
-    'ZC'                 , ## Zhang's ZC             2-samples test 
-    'ZK'                 , ## Zhang's ZK             2-samples test
-    'wasserstein1'       , ## The first  Wasserstein 2-samples test
+     'wasserstein1'       , ## The first  Wasserstein 2-samples test
     'wasserstein2'       , ## The second Wasserstein 2-samples test
     'rosenblatt'         , ## Rosenblatt             2-samples test 
     'watson_u2'          , ## Watson U2              2-samples test
+    ## Zhang' tests: *NO WEIGHT*
+    'ZA'                 , ## Zhang's ZA             2-samples test (NO WEIGHTs!)
+    'ZC'                 , ## Zhang's ZC             2-samples test (NO WEIGHTS!)
+    'ZK'                 , ## Zhang's ZK             2-samples test (NO WEIGHTS!)
     ## Rank-based Two-Samples Tests:  *WITH WEIGHTS* 
+    'mann_whitney'       , ## Mann-Whitney           2-samples test (WITH WEIGHTS!)  
     'ansari_bradley'     , ## Ansari-Bradley         2-samples test (WITH WEIGHTS!)
     'siegel_tukey'       , ## Siegel-Tukey           2-samples test (WITH WEIGHTS!)
     'mood'               , ## Mood                   2-samples test (WITH WEIGHTS!)
@@ -37,8 +39,15 @@ __all__     = (
     'brunner_munzel'     , ## Brunner-Munzel         2-samples test (WITH WEIGHTS!)
     'epps_singleton'     , ## Epps-Singleton         2-samples test (WITH WEIGHTS!) 
     ## Rank-based Two-Samples Tests:  *NO WEIGHTS* 
-    'mann_whitney'       , ## Mann-Whitney           2-samples test (NO WEIGHTS!)
     'savage'             , ## (symmetrized) Savage   2-samples test (NO WEIGHTS!)
+    ## Pair-combined Lepage-like test: *WITH WEIGHTS*
+    'lepage_1'           , ## Lepage-1               2-samples test (WITH WEIGHTS!)
+    'lepage_2'           , ## Lepage-2               2-samples test (WITH WEIGHTS!)
+    'lepage_3'           , ## Lepage-3               2-samples test (WITH WEIGHTS!)
+    'lepage_4'           , ## Lepage-4               2-samples test (WITH WEIGHTS!)
+    'lepage_5'           , ## Lepage-5               2-samples test (WITH WEIGHTS!)
+    'lepage_6'           , ## Lepage-6               2-samples test (WITH WEIGHTS!)
+    'lepage_7'           , ## Lepage-7               2-samples test (WITH WEIGHTS!)
     ## 
     "TwoSamples1DTest"   , ## Two-Samples Test
     "TwoSamples1DToys"   , ## Toys/Permutations for Two-Samples Test 
@@ -300,9 +309,6 @@ def mann_whitney ( data1   ,
     - data2  : the 2nd dataset 
     """
     ##
-    if not weight_trivial ( weight1 ) : raise ValueError ( "Mann-Whitney does not support weights!" )
-    if not weight_trivial ( weight2 ) : raise ValueError ( "Mann-Whitney does not support weights!" )    
-    ## 
     ecdf1 = data2ecdf ( data1 , weight1 )
     ecdf2 = data2ecdf ( data2 , weight2 )
     return Ostap.Math.mann_whitney ( ecdf1 , ecdf2 )
@@ -447,7 +453,6 @@ def van_der_waerden ( data1   ,
     ecdf2 = data2ecdf ( data2 , weight2 )
     return Ostap.Math.van_der_waerden ( ecdf1 , ecdf2 )
 
-
 # =============================================================================
 ## Brunner-Munzel two-sample rank test statistic.
 #
@@ -522,6 +527,197 @@ def epps_singleton ( data1       ,
     ecdf2 = data2ecdf ( data2 , weight2 )
     return Ostap.Math.epps_singleton ( ecdf1 , ecdf2 , frequencies )
 
+
+# =============================================================================
+## Basic Lepage test: 
+#  - Mann-Whitney
+#  - Ansari-Bradley
+#  @code
+#  data1 =...
+#  data2 =...
+#  ss    = lepage_1 ( data1, data2 )
+#  @endcode
+#  @param data1  the 1st dataset 
+#  @param data2  the 2nd dataset 
+#  @return Lepage-1 statistics 
+def lepage_1 ( data1   ,
+               data2   ,
+               weight1 = None , 
+               weight2 = None ) :              
+    """ Get Lepage-1 statistics: Mann-Whitney + Ansari-BRadley
+    - data1  : the 1st dataset 
+    - data2  : the 2nd dataset 
+    """
+    ## 
+    ecdf1 = data2ecdf ( data1 , weight1 )
+    ecdf2 = data2ecdf ( data2 , weight2 )
+    e1    = Ostap.Math.mann_whitney   ( ecdf1 , ecdf2 )
+    e2    = Ostap.Math.ansari_bradley ( ecdf1 , ecdf2 )
+    return e1 * e1 + e2 * e2  
+
+# =============================================================================
+## Lepage-2 test: 
+#  - Mann-Whitney
+#  - Mood 
+#  @code
+#  data1 =...
+#  data2 =...
+#  ss    = lepage_2 ( data1, data2 )
+#  @endcode
+#  @param data1  the 1st dataset 
+#  @param data2  the 2nd dataset 
+#  @return Lepage-1 statistics 
+def lepage_2 ( data1   ,
+               data2   ,
+               weight1 = None , 
+               weight2 = None ) :              
+    """ Get Lepage-2 statistics: Mann-Whitney + Mood 
+    - data1  : the 1st dataset 
+    - data2  : the 2nd dataset 
+    """
+    ## 
+    ecdf1 = data2ecdf ( data1 , weight1 )
+    ecdf2 = data2ecdf ( data2 , weight2 )
+    e1    = Ostap.Math.mann_whitney   ( ecdf1 , ecdf2 )
+    e2    = Ostap.Math.mood           ( ecdf1 , ecdf2 )
+    return e1 * e1 + e2 * e2  
+
+# =============================================================================
+## Lepage-3 test: 
+#  - Mann-Whitney
+#  - Siegel-Tukey 
+#  @code
+#  data1 =...
+#  data2 =...
+#  ss    = lepage_3 ( data1, data2 )
+#  @endcode
+#  @param data1  the 1st dataset 
+#  @param data2  the 2nd dataset 
+#  @return Lepage-1 statistics 
+def lepage_3 ( data1   ,
+               data2   ,
+               weight1 = None , 
+               weight2 = None ) :              
+    """ Get Lepage-3 statistics: Mann-Whitney + Siegel-Tukey 
+    - data1  : the 1st dataset 
+    - data2  : the 2nd dataset 
+    """
+    ## 
+    ecdf1 = data2ecdf ( data1 , weight1 )
+    ecdf2 = data2ecdf ( data2 , weight2 )
+    e1    = Ostap.Math.mann_whitney   ( ecdf1 , ecdf2 )
+    e2    = Ostap.Math.siegel_tukey   ( ecdf1 , ecdf2 )
+    return e1 * e1 + e2 * e2  
+
+# =============================================================================
+## Lepage-4 test: 
+#  - Brunner-Munzel
+#  - Mood
+#  @code
+#  data1 =...
+#  data2 =...
+#  ss    = lepage_4 ( data1, data2 )
+#  @endcode
+#  @param data1  the 1st dataset 
+#  @param data2  the 2nd dataset 
+#  @return Lepage-1 statistics 
+def lepage_4 ( data1   ,
+               data2   ,
+               weight1 = None , 
+               weight2 = None ) :              
+    """ Get Lepage-4 statistics: Brunner-Munzel + Mood 
+    - data1  : the 1st dataset 
+    - data2  : the 2nd dataset 
+    """
+    ## 
+    ecdf1 = data2ecdf ( data1 , weight1 )
+    ecdf2 = data2ecdf ( data2 , weight2 )
+    e1    = Ostap.Math.brunner_munzel ( ecdf1 , ecdf2 )
+    e2    = Ostap.Math.mood           ( ecdf1 , ecdf2 )
+    return e1 * e1 + e2 * e2  
+
+# =============================================================================
+## Lepage-5 test: 
+#  - Brunner-Munzel
+#  - Ansari-Bradley
+#  @code
+#  data1 =...
+#  data2 =...
+#  ss    = lepage_5 ( data1, data2 )
+#  @endcode
+#  @param data1  the 1st dataset 
+#  @param data2  the 2nd dataset 
+#  @return Lepage-5 statistics 
+def lepage_5 ( data1   ,
+               data2   ,
+               weight1 = None , 
+               weight2 = None ) :              
+    """ Get Lepage-5 statistics: Brunner-Munzel + Ansari-Bradley 
+    - data1  : the 1st dataset 
+    - data2  : the 2nd dataset 
+    """
+    ## 
+    ecdf1 = data2ecdf ( data1 , weight1 )
+    ecdf2 = data2ecdf ( data2 , weight2 )
+    e1    = Ostap.Math.brunner_munzel ( ecdf1 , ecdf2 )
+    e2    = Ostap.Math.ansari_bradley ( ecdf1 , ecdf2 )
+    return e1 * e1 + e2 * e2  
+
+# =============================================================================
+## Lepage-6 test: 
+#  - van der Waerden
+#  - Mood
+#  @code
+#  data1 =...
+#  data2 =...
+#  ss    = lepage_6 ( data1, data2 )
+#  @endcode
+#  @param data1  the 1st dataset 
+#  @param data2  the 2nd dataset 
+#  @return Lepage-6 statistics 
+def lepage_6 ( data1   ,
+               data2   ,
+               weight1 = None , 
+               weight2 = None ) :              
+    """ Get Lepage-4 statistics: van der Waerden  + Mood 
+    - data1  : the 1st dataset 
+    - data2  : the 2nd dataset 
+    """
+    ## 
+    ecdf1 = data2ecdf ( data1 , weight1 )
+    ecdf2 = data2ecdf ( data2 , weight2 )
+    e1    = Ostap.Math.van_der_waerden ( ecdf1 , ecdf2 )
+    e2    = Ostap.Math.mood            ( ecdf1 , ecdf2 )
+    return e1 * e1 + e2 * e2  
+
+# =============================================================================
+## Lepage-7 test: 
+#  - van der Waerden
+#  - Ansari-Bradley
+#  @code
+#  data1 =...
+#  data2 =...
+#  ss    = lepage_7 ( data1, data2 )
+#  @endcode
+#  @param data1  the 1st dataset 
+#  @param data2  the 2nd dataset 
+#  @return Lepage-7 statistics 
+def lepage_7 ( data1   ,
+               data2   ,
+               weight1 = None , 
+               weight2 = None ) :              
+    """ Get Lepage-7 statistics: van der Waerden  + Ansari-Bradley  
+    - data1  : the 1st dataset 
+    - data2  : the 2nd dataset 
+    """
+    ## 
+    ecdf1 = data2ecdf ( data1 , weight1 )
+    ecdf2 = data2ecdf ( data2 , weight2 )
+    e1    = Ostap.Math.van_der_waerden ( ecdf1 , ecdf2 )
+    e2    = Ostap.Math.ansari_bradley  ( ecdf1 , ecdf2 )
+    return e1 * e1 + e2 * e2  
+
+
 # =============================================================================
 ## @class TwoSamples1DTest
 #  Two-Samples Test for 1D-datasets  
@@ -573,12 +769,19 @@ class TwoSamples1DTest ( object ) :
             'VDW' : van_der_waerden    ( self.ecdf1 , self.ecdf2 ) , 
             'BM'  : brunner_munzel     ( self.ecdf1 , self.ecdf2 ) ,
             'ES'  : epps_singleton     ( self.ecdf1 , self.ecdf2 , frequencies = self.frequencies ) ,   
+            'MW'  : mann_whitney       ( self.ecdf1 , self.ecdf2 ) , 
+            'L1'  : lepage_1           ( self.ecdf1 , self.ecdf2 ) ,
+            'L2'  : lepage_2           ( self.ecdf1 , self.ecdf2 ) ,
+            'L3'  : lepage_3           ( self.ecdf1 , self.ecdf2 ) ,
+            'L4'  : lepage_4           ( self.ecdf1 , self.ecdf2 ) ,
+            'L5'  : lepage_5           ( self.ecdf1 , self.ecdf2 ) ,
+            'L6'  : lepage_6           ( self.ecdf1 , self.ecdf2 ) ,
+            'L7'  : lepage_7           ( self.ecdf1 , self.ecdf2 ) ,
         }
         if  weight_trivial ( weight1 ) and weight_trivial ( weight2 ) :
             self.__estimators [ 'ZA' ] = ZA           ( self.ecdf1 , self.ecdf2 )
             self.__estimators [ 'ZC' ] = ZC           ( self.ecdf1 , self.ecdf2 )
             self.__estimators [ 'ZK' ] = ZK           ( self.ecdf1 , self.ecdf2 )
-            self.__estimators [ 'MW' ] = mann_whitney ( self.ecdf1 , self.ecdf2 )
             self.__estimators [ 'S'  ] = savage       ( self.ecdf1 , self.ecdf2 )
 
         ## 
@@ -786,8 +989,16 @@ class TwoSamples1DToys(TwoSamples1DTest):
         ref_es  = estimators.get ( 'ES'  , pos_infinity )
         ref_mw  = estimators.get ( 'MW'  , pos_infinity )
         ref_s   = estimators.get ( 'S'   , pos_infinity ) 
-                             
-                                
+        
+        ref_l1  = estimators.get ( 'L1'  , pos_infinity ) 
+        ref_l2  = estimators.get ( 'L2'  , pos_infinity )                          
+        ref_l3  = estimators.get ( 'L3'  , pos_infinity ) 
+        ref_l4  = estimators.get ( 'L4'  , pos_infinity )   
+        ref_l5  = estimators.get ( 'L5'  , pos_infinity ) 
+        ref_l6  = estimators.get ( 'L6'  , pos_infinity )   
+        ref_l7  = estimators.get ( 'L7'  , pos_infinity ) 
+              
+                                        
         for ds1, ds2, w1, w2 in make_permutations ( nToys , 
                                                       data1   = data1   , 
                                                       data2   = data1   , 
@@ -813,7 +1024,17 @@ class TwoSamples1DToys(TwoSamples1DTest):
             vdw = van_der_waerden    ( ecdf1 , ecdf2 )
             bm  = brunner_munzel     ( ecdf1 , ecdf2 )
             es  = epps_singleton     ( ecdf1 , ecdf2 , frequencies = self.frequencies )
-                        
+            mw  = mann_whitney       ( ecdf1 , ecdf2 )  
+            
+            l1  = lepage_1           ( ecdf1 , ecdf2 ) 
+            l2  = lepage_2           ( ecdf1 , ecdf2 ) 
+            l3  = lepage_3           ( ecdf1 , ecdf2 ) 
+            l4  = lepage_4           ( ecdf1 , ecdf2 ) 
+            l5  = lepage_5           ( ecdf1 , ecdf2 )        
+            l6  = lepage_6           ( ecdf1 , ecdf2 ) 
+            l7  = lepage_7           ( ecdf1 , ecdf2 )        
+                               
+                             
             counters [ 'KS'  ] += ks 
             counters [ 'K'   ] += k 
             counters [ 'AD'  ] += ad
@@ -829,7 +1050,16 @@ class TwoSamples1DToys(TwoSamples1DTest):
             counters [ 'VDW' ] += vdw 
             counters [ 'BM'  ] += bm 
             counters [ 'ES'  ] += es 
+            counters [ 'MW'  ] += mw
             
+            counters [ 'L1'  ] += l1
+            counters [ 'L2'  ] += l2
+            counters [ 'L3'  ] += l3
+            counters [ 'L4'  ] += l4
+            counters [ 'L5'  ] += l5
+            counters [ 'L6'  ] += l6
+            counters [ 'L7'  ] += l7               
+                   
             results  [ 'KS'  ] .append ( ks  )    
             results  [ 'K'   ] .append ( k   ) 
             results  [ 'AD'  ] .append ( ad  ) 
@@ -845,7 +1075,17 @@ class TwoSamples1DToys(TwoSamples1DTest):
             results  [ 'VDW' ] .append ( vdw ) 
             results  [ 'BM'  ] .append ( bm  ) 
             results  [ 'ES'  ] .append ( es  ) 
+            results  [ 'MW'  ] .append ( mw  )
             
+            results  [ 'L1'  ] .append ( l1  )
+            results  [ 'L2'  ] .append ( l2  )
+            results  [ 'L3'  ] .append ( l3  )
+            results  [ 'L4'  ] .append ( l4  )
+            results  [ 'L5'  ] .append ( l5  )
+            results  [ 'L6'  ] .append ( l6  )
+            results  [ 'L7'  ] .append ( l7  )                         
+                                    
+              
             in_excess =   ( ref_ks  <= ks  or 
                             ref_k   <= k   or 
                             ref_ad  <= ad  or 
@@ -860,33 +1100,35 @@ class TwoSamples1DToys(TwoSamples1DTest):
                             ref_md  <= md  or 
                             ref_vdw <= vdw or 
                             ref_bm  <= bm  or 
-                            ref_es  <= es  ) 
+                            ref_es  <= es  or 
+                            ref_mw  <= mw  or
+                            ref_l1  <= l1  or  
+                            ref_l2  <= l2  or 
+                            ref_l3  <= l3  or  
+                            ref_l4  <= l4  or
+                            ref_l5  <= l5  or 
+                            ref_l6  <= l6  or
+                            ref_l7  <= l7  )  
                                                                                                             
             if no_weight : 
                 za  = ZA           ( ecdf1 , ecdf2 )
                 zc  = ZC           ( ecdf1 , ecdf2 )                                                
-                zk  = ZK           ( ecdf1 , ecdf2 )
-                mw = mann_whitney  ( ecdf1 , ecdf2 )             
+                zk  = ZK           ( ecdf1 , ecdf2 )   
                 s  = savage        ( ecdf1 , ecdf2 ) 
                           
-                print  ('ZACK', za, zc, zk)
                 counters [ 'ZK'  ] += zk
                 counters [ 'ZA'  ] += za
                 counters [ 'ZC'  ] += zc
-                                 
-                counters [ 'MW'  ] += mw
                 counters [ 'S'   ] += s 
                 
                 results  [ 'ZK'  ] .append ( zk  ) 
                 results  [ 'ZA'  ] .append ( za  ) 
                 results  [ 'ZC'  ] .append ( zc  ) 
-                          
-                results  [ 'MW'  ] .append ( mw ) 
-                results  [ 'S'   ] .append ( s  ) 
+                results  [ 'S'   ] .append ( s   )
+                 
                 in_excess = ( in_excess or ref_zk  <= zk  or 
                                            ref_za  <= za  or 
                                            ref_zc  <= zc  or 
-                                           ref_mw  <= mw  or 
                                            ref_s   <= s      )
                 
             self.__p_counter += in_excess 

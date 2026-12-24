@@ -245,6 +245,9 @@ namespace Ostap
      *  @return \f$|\min(U_1, U_2) - n_1 n_2 / 2|\f$ (smaller = closer)
      */
     double mann_whitney    ( const  ECDF& e1 , const  ECDF& e2 ) ;
+    double mann_whitney    ( const WECDF& e1 , const WECDF& e2 ) ;
+    double mann_whitney    ( const  ECDF& e1 , const WECDF& e2 ) ;
+    double mann_whitney    ( const WECDF& e1 , const  ECDF& e2 ) ;
 
     /** Savage exponential-scores two-sample rank statistic.
      *  @param e1 (INPUT) first unweighted ECDF
