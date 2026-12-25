@@ -7,10 +7,14 @@
 #include <cassert>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <limits>
 #include <type_traits>
-
+// ============================================================================
+#if __cplusplus >= 202002L
+#include <bit>
+#endif
 // ============================================================================
 // Ostap
 // ============================================================================
@@ -46,46 +50,55 @@ namespace
                  "FAILED DOUBLE/INT64 OR IEEE 754 ASSUMPTIONS" );
 
   // ==========================================================================
-  // Safe C++17 bit_cast replacement (avoids undefined behavior from unions)
+  // Safe bit_cast: uses std::bit_cast on C++20+, memcpy fallback on C++17
   // ==========================================================================
   template <typename To, typename From>
+#if __cplusplus >= 202002L
+  constexpr To bit_cast( const From& src ) noexcept
+#else
   inline To bit_cast( const From& src ) noexcept
+#endif
   {
     static_assert( sizeof( To ) == sizeof( From ), "Sizes must match" );
     static_assert( std::is_trivially_copyable_v<To> && std::is_trivially_copyable_v<From>,
                    "Types must be trivially copyable" );
+#if __cplusplus >= 202002L
+    return std::bit_cast<To>( src );
+#else
     To dst;
     std::memcpy( &dst, &src, sizeof( To ) );
     return dst;
+#endif
   }
 
-  // Metafunction to map float/double to their corresponding signed integer types
+  // Metafunction mapping IEEE 754 float/double to matching signed integer types.
   template <typename T>
   using int_type_t = std::conditional_t<sizeof( T ) == 4, std::int32_t, std::int64_t>;
 
-  // Metafunction to map float/double to their corresponding unsigned integer types
+  // Metafunction mapping IEEE 754 float/double to matching unsigned integer types.
   template <typename T>
   using uint_type_t = std::conditional_t<sizeof( T ) == 4, std::uint32_t, std::uint64_t>;
 
   // ==========================================================================
-  // Unified template for ULP distance calculation (C++17)
+  // Unified template for ULP distance calculation (C++17 / C++20+)
   // ==========================================================================
-  // Note: For IEEE 754 values of opposite signs with large magnitudes (such as
-  // -DBL_MAX and +0.1), the signed ULP distance can exceed INT64_MAX. We
-  // explicitly guard against signed overflow in intmax_t arithmetic so that
-  // callers never trigger undefined behavior.
+  // Computes the signed ULP distance from `a` to `b` while guarding against
+  // signed overflow and preserving antisymmetry: dist(a, b) == -dist(b, a).
   template <typename T>
   inline std::intmax_t _distance_impl_( const T a, const T b ) noexcept
   {
     static_assert( std::numeric_limits<T>::is_iec559, "Type must conform to IEEE 754 (IEC 559)" );
 
+    // Equal values (including +0.0 and -0.0) have zero ULP distance.
     if ( a == b ) { return 0; }
+
+    // Non-finite inputs (NaN or infinities) saturate at INTMAX_MAX.
     if ( !std::isfinite( a ) || !std::isfinite( b ) )
     {
       return std::numeric_limits<std::intmax_t>::max();
     }
 
-    // Preserve antisymmetry: dist(a, b) == -dist(b, a).
+    // Preserve antisymmetry by delegating the reversed pair and negating.
     if ( a > b )
     {
       const std::intmax_t rev = _distance_impl_( b, a );
@@ -96,17 +109,24 @@ namespace
       return -rev;
     }
 
-    // Handle opposite signs via magnitudes relative to 0 with overflow clamping.
+    // For opposite signs (a < 0 < b), sum the non-negative ULP distances from
+    // 0 to |a| and from 0 to b. Note: passing (0, -a) rather than (-a, 0) is
+    // critical so dist_neg is positive and does not cancel out dist_pos
+    // (which previously caused ulps_distance_double(-1.0, 1.0) == 0).
     if ( a < static_cast<T>( 0 ) && b > static_cast<T>( 0 ) )
     {
-      const std::intmax_t dist_neg = _distance_impl_( -a, static_cast<T>( 0 ) );
+      const std::intmax_t dist_neg = _distance_impl_( static_cast<T>( 0 ), -a );
       const std::intmax_t dist_pos = _distance_impl_( static_cast<T>( 0 ), b );
       constexpr std::intmax_t kMax = std::numeric_limits<std::intmax_t>::max();
-      if ( dist_neg > kMax - dist_pos ) { return kMax; }
+      if ( dist_neg == kMax || dist_pos == kMax || dist_neg > kMax - dist_pos )
+      {
+        return kMax;
+      }
       return dist_neg + dist_pos;
     }
 
-    // Canonicalize negative pairs to positive ordering so bit representations are monotonic.
+    // Canonicalize negative pairs to positive ordering so bit representations
+    // are monotonically ordered.
     if ( b < static_cast<T>( 0 ) )
     {
       return _distance_impl_( -b, -a );
@@ -116,6 +136,7 @@ namespace
     const auto ai = static_cast<std::intmax_t>( bit_cast<IntT>( a ) );
     const auto bi = static_cast<std::intmax_t>( bit_cast<IntT>( b ) );
 
+    // Clamp subtraction to [INTMAX_MIN, INTMAX_MAX] to avoid signed overflow UB.
     constexpr std::intmax_t kMax = std::numeric_limits<std::intmax_t>::max();
     constexpr std::intmax_t kMin = std::numeric_limits<std::intmax_t>::min();
     if ( bi > 0 && ai < kMin + bi ) { return kMin; }
@@ -134,62 +155,62 @@ namespace
   }
 
   // ==========================================================================
-  // Unified template for ULP stepping (C++17)
+  // Unified template for ULP stepping (C++17 / C++20+)
   // ==========================================================================
-  // Steps `a` by `ulps` in IEEE 754 representation space without signed-integer
-  // overflow UB. Note: when stepping across zero or past finite limits, the
-  // result may become signed zero or +/-infinity; callers that require finite
-  // clamping (such as low_edge/high_edge) check the output explicitly.
   template <typename T>
   inline T _next_impl_( const T a, const int_type_t<T> ulps ) noexcept
   {
     static_assert( std::numeric_limits<T>::is_iec559, "Type must conform to IEEE 754 (IEC 559)" );
-
-    if ( 0 == ulps || !std::isfinite( a ) ) { return a; }
-
-    // Mirror negative inputs to avoid sign-bit ordering issues in integer space.
-    if ( a < static_cast<T>( 0 ) )
-    {
-      using IntT  = int_type_t<T>;
-      using UIntT = uint_type_t<T>;
-      // Compute -ulps in unsigned arithmetic to avoid UB when ulps == INT_MIN.
-      const UIntT neg_ulps_u = static_cast<UIntT>( 0 ) - static_cast<UIntT>( ulps );
-      const T stepped = _next_impl_( -a, static_cast<IntT>( neg_ulps_u ) );
-      return -stepped;
-    }
-
-    using IntT  = int_type_t<T>;
     using UIntT = uint_type_t<T>;
 
-    const UIntT ai_u = bit_cast<UIntT>( a );
+    // Zero step or non-finite inputs (NaN, +/-inf) are returned unchanged.
+    if ( 0 == ulps || !std::isfinite( a ) ) { return a; }
 
-    if ( ulps > 0 )
+    // IEEE 754 sign-bit mask (MSB) and infinity magnitude representation.
+    // Computed from bit widths so it stays constexpr in both C++17 and C++20+.
+    constexpr UIntT sign_bit  = UIntT{ 1 } << ( sizeof( UIntT ) * 8 - 1 );
+    constexpr int   mant_bits = std::numeric_limits<T>::digits - 1;
+    constexpr int   exp_bits  = static_cast<int>( sizeof( UIntT ) * 8 ) - mant_bits - 1;
+    constexpr UIntT inf_mag   = ( ( UIntT{ 1 } << exp_bits ) - 1 ) << mant_bits;
+
+    // Map IEEE 754 values into a monotonic signed-ordinal space:
+    //   min_ord (-inf) < ... < sign_bit - mag (-denorm_min) < sign_bit (+0.0)
+    //     < sign_bit + mag (+denorm_min) < ... < max_ord (+inf).
+    // This makes ULP stepping and saturation uniform across zero and both signs.
+    constexpr UIntT min_ord = sign_bit - inf_mag;
+    constexpr UIntT max_ord = sign_bit + inf_mag;
+
+    // Canonicalize -0.0 to +0.0 before extracting bits so signed-zero edge cases
+    // do not introduce a spurious sign-bit offset.
+    const T     clean_a = ( a == T{ 0 } ) ? T{ 0 } : a;
+    const UIntT bits    = bit_cast<UIntT>( clean_a );
+    const UIntT mag     = bits & ~sign_bit;
+    const UIntT ord     = ( ( bits & sign_bit ) != 0 ) ? ( sign_bit - mag ) : ( sign_bit + mag );
+
+    // Decode `ulps` direction and magnitude in unsigned arithmetic to avoid UB
+    // when negating the minimum signed value (INT32_MIN / INT64_MIN).
+    const bool  neg_step = ulps < 0;
+    const UIntT steps    = neg_step ? ( UIntT{ 0 } - static_cast<UIntT>( ulps ) )
+                                    : static_cast<UIntT>( ulps );
+
+    // Advance in ordinal space with saturation at [-inf, +inf] instead of
+    // wrapping across signed/unsigned boundaries into NaN.
+    UIntT res_ord = ord;
+    if ( neg_step )
     {
-      const UIntT step_u = static_cast<UIntT>( ulps );
-      // Saturate at infinity representation if adding step_u would overflow UIntT.
-      const UIntT max_u = std::numeric_limits<UIntT>::max();
-      if ( step_u > max_u - ai_u )
-      {
-        return std::numeric_limits<T>::infinity();
-      }
-      const UIntT res_u = ai_u + step_u;
-      return bit_cast<T>( res_u );
+      res_ord = ( steps > ord - min_ord ) ? min_ord : ( ord - steps );
     }
     else
     {
-      // Stepping downward from a >= 0: if magnitude is smaller than |ulps|,
-      // cross through 0.0 into the negative domain.
-      const UIntT step_u = static_cast<UIntT>( 0 ) - static_cast<UIntT>( ulps );
-      if ( ai_u >= step_u )
-      {
-        const UIntT res_u = ai_u - step_u;
-        return bit_cast<T>( res_u );
-      }
-      const UIntT rem_u = step_u - ai_u;
-      // Start from +0.0 (bits == 0) and step `rem_u` in the negative direction.
-      const T neg_mag = _next_impl_( static_cast<T>( 0 ), static_cast<IntT>( rem_u ) );
-      return -neg_mag;
+      res_ord = ( steps > max_ord - ord ) ? max_ord : ( ord + steps );
     }
+
+    // Convert back from ordinal space to IEEE 754 sign-magnitude representation.
+    if ( res_ord >= sign_bit )
+    {
+      return bit_cast<T>( res_ord - sign_bit );
+    }
+    return bit_cast<T>( sign_bit | ( sign_bit - res_ord ) );
   }
 
   inline float _next_float_( const float a, const std::int32_t ulps ) noexcept
