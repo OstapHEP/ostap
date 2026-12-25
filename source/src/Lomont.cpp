@@ -84,75 +84,72 @@ namespace
   // ==========================================================================
   // Computes the signed ULP distance from `a` to `b` while guarding against
   // signed overflow and preserving antisymmetry: dist(a, b) == -dist(b, a).
-  template <typename T>
+template <typename T>
   inline std::intmax_t _distance_impl_( const T a, const T b ) noexcept
   {
     static_assert( std::numeric_limits<T>::is_iec559, "Type must conform to IEEE 754 (IEC 559)" );
 
     using UIntT = uint_type_t<T>;
-    constexpr UIntT mag_mask = ~UIntT{ 0 } >> 1;
+    using IntT  = int_type_t<T>;
+    constexpr UIntT sign_bit = UIntT{ 1 } << ( sizeof( UIntT ) * 8 - 1 );
+    constexpr UIntT mag_mask = ~sign_bit;
+    constexpr std::intmax_t kMax = std::numeric_limits<std::intmax_t>::max();
+    constexpr std::intmax_t kMin = std::numeric_limits<std::intmax_t>::min();
 
     const UIntT ua = bit_cast<UIntT>( a );
     const UIntT ub = bit_cast<UIntT>( b );
+    const UIntT ma = ua & mag_mask;
+    const UIntT mb = ub & mag_mask;
 
-    // +0.0 / -0.0 (and identical bit patterns for finite numbers)
-    if ( ( ( ua & mag_mask ) == 0 && ( ub & mag_mask ) == 0 ) ||
-         ( ua == ub && std::isfinite( a ) ) )
-    {
-      return 0;
-    }
+    // +0.0 / -0.0 have zero ULP distance.
+    if ( ma == 0 && mb == 0 ) { return 0; }
 
     // Non-finite inputs (NaN or infinities) saturate at INTMAX_MAX.
-    if ( !std::isfinite( a ) || !std::isfinite( b ) )
+    if ( !std::isfinite( a ) || !std::isfinite( b ) ) { return kMax; }
+
+    // Identical finite bit patterns have zero ULP distance.
+    if ( ua == ub ) { return 0; }
+
+    const bool neg_a = ( ua & sign_bit ) != 0;
+    const bool neg_b = ( ub & sign_bit ) != 0;
+
+    // Opposite signs: sum distances from 0 to |a| and from 0 to |b|.
+    if ( neg_a != neg_b )
     {
-      return std::numeric_limits<std::intmax_t>::max();
+      const UIntT mag_a = ( ma == 0 ) ? 0 : ua;
+      const UIntT mag_b = ( mb == 0 ) ? 0 : ub;
+      const T abs_a = neg_a ? bit_cast<T>( mag_a ) : a;
+      const T abs_b = neg_b ? bit_cast<T>( mag_b ) : b;
+      const std::intmax_t da = _distance_impl_( static_cast<T>( 0 ), abs_a );
+      const std::intmax_t db = _distance_impl_( static_cast<T>( 0 ), abs_b );
+      const std::intmax_t sum =
+        ( da == kMax || db == kMax || da > kMax - db ) ? kMax : ( da + db );
+      return neg_a ? -sum : sum;
     }
 
-    // Preserve antisymmetry by delegating the reversed pair and negating.
-    if ( a > b )
+    // Same sign: for negative numbers, larger magnitude is smaller value.
+    const bool a_gt_b = neg_a ? ( ma > mb ) : ( ma < mb );
+    if ( a_gt_b )
     {
       const std::intmax_t rev = _distance_impl_( b, a );
-      if ( rev == std::numeric_limits<std::intmax_t>::min() )
-      {
-        return std::numeric_limits<std::intmax_t>::max();
-      }
-      return -rev;
+      return ( rev == kMin ) ? kMax : -rev;
     }
 
-    // For opposite signs (a < 0 < b), sum the non-negative ULP distances from
-    // 0 to |a| and from 0 to b. Note: passing (0, -a) rather than (-a, 0) is
-    // critical so dist_neg is positive and does not cancel out dist_pos
-    // (which previously caused ulps_distance_double(-1.0, 1.0) == 0).
-    if ( a < static_cast<T>( 0 ) && b > static_cast<T>( 0 ) )
+    if ( neg_a )
     {
-      const std::intmax_t dist_neg = _distance_impl_( static_cast<T>( 0 ), -a );
-      const std::intmax_t dist_pos = _distance_impl_( static_cast<T>( 0 ), b );
-      constexpr std::intmax_t kMax = std::numeric_limits<std::intmax_t>::max();
-      if ( dist_neg == kMax || dist_pos == kMax || dist_neg > kMax - dist_pos )
-      {
-        return kMax;
-      }
-      return dist_neg + dist_pos;
+      return _distance_impl_( bit_cast<T>( mb ), bit_cast<T>( ma ) );
     }
 
-    // Canonicalize negative pairs to positive ordering so bit representations
-    // are monotonically ordered.
-    if ( b < static_cast<T>( 0 ) )
-    {
-      return _distance_impl_( -b, -a );
-    }
-
-    using IntT = int_type_t<T>;
     const auto ai = static_cast<std::intmax_t>( bit_cast<IntT>( a ) );
     const auto bi = static_cast<std::intmax_t>( bit_cast<IntT>( b ) );
-
-    // Clamp subtraction to [INTMAX_MIN, INTMAX_MAX] to avoid signed overflow UB.
-    constexpr std::intmax_t kMax = std::numeric_limits<std::intmax_t>::max();
-    constexpr std::intmax_t kMin = std::numeric_limits<std::intmax_t>::min();
     if ( bi > 0 && ai < kMin + bi ) { return kMin; }
     if ( bi < 0 && ai > kMax + bi ) { return kMax; }
     return bi - ai;
   }
+
+
+
+  
 
   inline std::intmax_t _distance_float_( const float a, const float b ) noexcept
   {
