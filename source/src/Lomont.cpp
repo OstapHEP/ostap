@@ -80,76 +80,59 @@ namespace
   using uint_type_t = std::conditional_t<sizeof( T ) == 4, std::uint32_t, std::uint64_t>;
 
   // ==========================================================================
-  // Unified template for ULP distance calculation (C++17 / C++20+)
+  // Unified non-recursive template for ULP distance calculation (C++17/C++20+)
   // ==========================================================================
-  // Computes the signed ULP distance from `a` to `b` while guarding against
-  // signed overflow and preserving antisymmetry: dist(a, b) == -dist(b, a).
-template <typename T>
+  template <typename T>
   inline std::intmax_t _distance_impl_( const T a, const T b ) noexcept
   {
     static_assert( std::numeric_limits<T>::is_iec559, "Type must conform to IEEE 754 (IEC 559)" );
 
     using UIntT = uint_type_t<T>;
-    using IntT  = int_type_t<T>;
-    constexpr UIntT sign_bit = UIntT{ 1 } << ( sizeof( UIntT ) * 8 - 1 );
-    constexpr UIntT mag_mask = ~sign_bit;
-    constexpr std::intmax_t kMax = std::numeric_limits<std::intmax_t>::max();
-    constexpr std::intmax_t kMin = std::numeric_limits<std::intmax_t>::min();
+    constexpr UIntT sign_bit  = UIntT{ 1 } << ( sizeof( UIntT ) * 8 - 1 );
+    constexpr UIntT mag_mask  = ~sign_bit;
+    constexpr int   mant_bits = std::numeric_limits<T>::digits - 1;
+    constexpr int   exp_bits  = static_cast<int>( sizeof( UIntT ) * 8 ) - mant_bits - 1;
+    constexpr UIntT inf_mag   = ( ( UIntT{ 1 } << exp_bits ) - 1 ) << mant_bits;
+
+    constexpr std::intmax_t kMax  = std::numeric_limits<std::intmax_t>::max();
+    constexpr std::intmax_t kMin  = std::numeric_limits<std::intmax_t>::min();
+    constexpr UIntT         max_u = static_cast<UIntT>( kMax );
 
     const UIntT ua = bit_cast<UIntT>( a );
     const UIntT ub = bit_cast<UIntT>( b );
     const UIntT ma = ua & mag_mask;
     const UIntT mb = ub & mag_mask;
 
-    // +0.0 / -0.0 have zero ULP distance.
-    if ( ma == 0 && mb == 0 ) { return 0; }
-
-    // Non-finite inputs (NaN or infinities) saturate at INTMAX_MAX.
-    if ( !std::isfinite( a ) || !std::isfinite( b ) ) { return kMax; }
-
-    // Identical finite bit patterns have zero ULP distance.
-    if ( ua == ub ) { return 0; }
-
-    const bool neg_a = ( ua & sign_bit ) != 0;
-    const bool neg_b = ( ub & sign_bit ) != 0;
-
-    // Opposite signs: sum distances from 0 to |a| and from 0 to |b|.
-    if ( neg_a != neg_b )
+    // NaN or Inf: saturate to INTMAX_MAX (same-sign infinities have distance 0).
+    if ( ma > inf_mag || mb > inf_mag ) { return kMax; }
+    if ( ma == inf_mag || mb == inf_mag )
     {
-      const UIntT mag_a = ( ma == 0 ) ? 0 : ua;
-      const UIntT mag_b = ( mb == 0 ) ? 0 : ub;
-      const T abs_a = neg_a ? bit_cast<T>( mag_a ) : a;
-      const T abs_b = neg_b ? bit_cast<T>( mag_b ) : b;
-      const std::intmax_t da = _distance_impl_( static_cast<T>( 0 ), abs_a );
-      const std::intmax_t db = _distance_impl_( static_cast<T>( 0 ), abs_b );
-      const std::intmax_t sum =
-        ( da == kMax || db == kMax || da > kMax - db ) ? kMax : ( da + db );
-      return neg_a ? -sum : sum;
+      if ( ma == inf_mag && mb == inf_mag && ( ( ua & sign_bit ) == ( ub & sign_bit ) ) )
+      {
+        return 0;
+      }
+      return kMax;
     }
 
-    // Same sign: for negative numbers, larger magnitude is smaller value.
-    const bool a_gt_b = neg_a ? ( ma > mb ) : ( ma < mb );
-    if ( a_gt_b )
+    // Map IEEE 754 finite values (including +/-0.0 and FTZ zeros) to one
+    // monotonic ordinal space centered at sign_bit.
+    const UIntT ord_a = ( ma == 0 ) ? sign_bit
+                                   : ( ( ( ua & sign_bit ) != 0 ) ? ( sign_bit - ma )
+                                                                   : ( sign_bit + ma ) );
+    const UIntT ord_b = ( mb == 0 ) ? sign_bit
+                                   : ( ( ( ub & sign_bit ) != 0 ) ? ( sign_bit - mb )
+                                                                   : ( sign_bit + mb ) );
+
+    if ( ord_b >= ord_a )
     {
-      const std::intmax_t rev = _distance_impl_( b, a );
-      return ( rev == kMin ) ? kMax : -rev;
+      const UIntT diff = ord_b - ord_a;
+      return ( diff > max_u ) ? kMax : static_cast<std::intmax_t>( diff );
     }
 
-    if ( neg_a )
-    {
-      return _distance_impl_( bit_cast<T>( mb ), bit_cast<T>( ma ) );
-    }
-
-    const auto ai = static_cast<std::intmax_t>( bit_cast<IntT>( a ) );
-    const auto bi = static_cast<std::intmax_t>( bit_cast<IntT>( b ) );
-    if ( bi > 0 && ai < kMin + bi ) { return kMin; }
-    if ( bi < 0 && ai > kMax + bi ) { return kMax; }
-    return bi - ai;
+    const UIntT diff = ord_a - ord_b;
+    if ( diff > max_u ) { return kMin; }
+    return -static_cast<std::intmax_t>( diff );
   }
-
-
-
-  
 
   inline std::intmax_t _distance_float_( const float a, const float b ) noexcept
   {
@@ -170,38 +153,25 @@ template <typename T>
     static_assert( std::numeric_limits<T>::is_iec559, "Type must conform to IEEE 754 (IEC 559)" );
     using UIntT = uint_type_t<T>;
 
-    // Zero step or non-finite inputs (NaN, +/-inf) are returned unchanged.
     if ( 0 == ulps || !std::isfinite( a ) ) { return a; }
 
-    // IEEE 754 sign-bit mask (MSB) and infinity magnitude representation.
-    // Computed from bit widths so it stays constexpr in both C++17 and C++20+.
     constexpr UIntT sign_bit  = UIntT{ 1 } << ( sizeof( UIntT ) * 8 - 1 );
     constexpr int   mant_bits = std::numeric_limits<T>::digits - 1;
     constexpr int   exp_bits  = static_cast<int>( sizeof( UIntT ) * 8 ) - mant_bits - 1;
     constexpr UIntT inf_mag   = ( ( UIntT{ 1 } << exp_bits ) - 1 ) << mant_bits;
 
-    // Map IEEE 754 values into a monotonic signed-ordinal space:
-    //   min_ord (-inf) < ... < sign_bit - mag (-denorm_min) < sign_bit (+0.0)
-    //     < sign_bit + mag (+denorm_min) < ... < max_ord (+inf).
-    // This makes ULP stepping and saturation uniform across zero and both signs.
     constexpr UIntT min_ord = sign_bit - inf_mag;
     constexpr UIntT max_ord = sign_bit + inf_mag;
 
-    // Canonicalize -0.0 to +0.0 before extracting bits so signed-zero edge cases
-    // do not introduce a spurious sign-bit offset.
     const T     clean_a = ( a == T{ 0 } ) ? T{ 0 } : a;
     const UIntT bits    = bit_cast<UIntT>( clean_a );
     const UIntT mag     = bits & ~sign_bit;
     const UIntT ord     = ( ( bits & sign_bit ) != 0 ) ? ( sign_bit - mag ) : ( sign_bit + mag );
 
-    // Decode `ulps` direction and magnitude in unsigned arithmetic to avoid UB
-    // when negating the minimum signed value (INT32_MIN / INT64_MIN).
     const bool  neg_step = ulps < 0;
     const UIntT steps    = neg_step ? ( UIntT{ 0 } - static_cast<UIntT>( ulps ) )
                                     : static_cast<UIntT>( ulps );
 
-    // Advance in ordinal space with saturation at [-inf, +inf] instead of
-    // wrapping across signed/unsigned boundaries into NaN.
     UIntT res_ord = ord;
     if ( neg_step )
     {
@@ -212,7 +182,6 @@ template <typename T>
       res_ord = ( steps > max_ord - ord ) ? max_ord : ( ord + steps );
     }
 
-    // Convert back from ordinal space to IEEE 754 sign-magnitude representation.
     if ( res_ord >= sign_bit )
     {
       return bit_cast<T>( res_ord - sign_bit );
@@ -336,31 +305,12 @@ double Ostap::Math::Lomont::int2double( const std::int64_t i )
 //  Low & High edges
 // ============================================================================
 
-// ============================================================================
-/* Compute the lower edge value by shifting down by a given number of ULPs.
- *
- * Previously, this function computed `ulps_distance_double(-DBL_MAX, x)` to
- * clamp `ulps`. For values like `x = 0.1`, the distance across zero to
- * `-DBL_MAX` exceeded `INT64_MAX`, causing signed overflow (UB) and a bogus
- * `dist <= 0` early return of `-DBL_MAX`.
- *
- * Now we validate finiteness, handle `ulps == 0` and boundary saturation
- * directly, step downward via `prev_double`, and clamp the result to
- * `[-DBL_MAX, +DBL_MAX]` (also guarding against non-finite outputs).
- *
- * @param x      The input reference value (e.g., xmin)
- * @param ulps   The number of Units in the Last Place to shift down
- * @return       The computed lower edge value clamped to [-DBL_MAX, DBL_MAX]
- * @see          Ostap::Math::Lomont::prev_double
- */
-// ============================================================================
 double Ostap::Math::low_edge( const double x,
                               const unsigned int ulps )
 {
   constexpr double min_limit = -std::numeric_limits<double>::max();
   constexpr double max_limit =  std::numeric_limits<double>::max();
 
-  // Propagate NaN/Inf safely as min_limit (matching prior boundary behavior).
   if ( !std::isfinite( x ) ) { return min_limit; }
   if ( x <= min_limit )      { return min_limit; }
   if ( 0 == ulps )           { return std::min( x, max_limit ); }
@@ -371,31 +321,12 @@ double Ostap::Math::low_edge( const double x,
   return res;
 }
 
-// ============================================================================
-/* Compute the upper edge value by shifting up by a given number of ULPs.
- *
- * Previously, this function computed `ulps_distance_double(x, +DBL_MAX)` to
- * clamp `ulps`. For values like `x = -0.1`, the distance across zero to
- * `+DBL_MAX` exceeded `INT64_MAX`, causing signed overflow (UB) and a bogus
- * `dist <= 0` early return of `+DBL_MAX`.
- *
- * Now we validate finiteness, handle `ulps == 0` and boundary saturation
- * directly, step upward via `next_double`, and clamp the result to
- * `[-DBL_MAX, +DBL_MAX]` (also guarding against non-finite outputs).
- *
- * @param x      The input reference value (e.g., xmax)
- * @param ulps   The number of Units in the Last Place to shift up
- * @return       The computed upper edge value clamped to [-DBL_MAX, DBL_MAX]
- * @see          Ostap::Math::Lomont::next_double
- */
-// ============================================================================
 double Ostap::Math::high_edge( const double x,
                                const unsigned int ulps )
 {
   constexpr double min_limit = -std::numeric_limits<double>::max();
   constexpr double max_limit =  std::numeric_limits<double>::max();
 
-  // Propagate NaN/Inf safely as max_limit (matching prior boundary behavior).
   if ( !std::isfinite( x ) ) { return max_limit; }
   if ( x >= max_limit )      { return max_limit; }
   if ( 0 == ulps )           { return std::max( x, min_limit ); }
