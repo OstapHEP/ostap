@@ -89,8 +89,18 @@ namespace
   {
     static_assert( std::numeric_limits<T>::is_iec559, "Type must conform to IEEE 754 (IEC 559)" );
 
-    // Equal values (including +0.0 and -0.0) have zero ULP distance.
-    if ( a == b ) { return 0; }
+    using UIntT = uint_type_t<T>;
+    constexpr UIntT mag_mask = ~UIntT{ 0 } >> 1;
+
+    const UIntT ua = bit_cast<UIntT>( a );
+    const UIntT ub = bit_cast<UIntT>( b );
+
+    // +0.0 / -0.0 (and identical bit patterns for finite numbers)
+    if ( ( ( ua & mag_mask ) == 0 && ( ub & mag_mask ) == 0 ) ||
+         ( ua == ub && std::isfinite( a ) ) )
+    {
+      return 0;
+    }
 
     // Non-finite inputs (NaN or infinities) saturate at INTMAX_MAX.
     if ( !std::isfinite( a ) || !std::isfinite( b ) )
