@@ -42,6 +42,20 @@ def test_lomont () :
 
     n_pos = Lomont.next_double( -0.0, 1 )
     p_pos = Lomont.prev_double( -0.0, 1 )
+    if not ( n_pos > 0.0 and p_pos < 0.0 ) :
+        for label, val in ( ( "-0.0", -0.0 ), ( "n_pos", n_pos ), ( "p_pos", p_pos ) ) :
+            bits = Lomont.double2int( val )
+            logger.error(
+                f"{label}: val={val!r} bits={bits} (0x{bits & 0xFFFFFFFFFFFFFFFF:016x}) "
+                f"sign={math.copysign( 1.0, val )} isfinite={math.isfinite( val )}"
+            )
+        logger.error(
+            f"ulps_distance_double(p_pos, n_pos)={Lomont.ulps_distance_double( p_pos, n_pos )}"
+        )
+        logger.error(
+            f"next_double(0.0, 1)={Lomont.next_double( 0.0, 1 )!r}, "
+            f"prev_double(0.0, 1)={Lomont.prev_double( 0.0, 1 )!r}"
+        )
     assert n_pos > 0.0 and p_pos < 0.0
     assert Lomont.ulps_distance_double( p_pos, n_pos ) == 2
 
