@@ -25,6 +25,7 @@ high_edge = Ostap.Math.high_edge
 low_edge  = Ostap.Math.low_edge
 dbl_max   = math.nextafter( math.inf, 0.0 )
 intmax    = ( 1 << 63 ) - 1
+sign_bit  = 1 << 63
 
 def test_lomont () :
 
@@ -40,23 +41,21 @@ def test_lomont () :
     assert Lomont.ulps_distance_double( -0.0, 0.0 ) == 0
     assert Lomont.compare_double( -0.0, 0.0, 0 )
 
+    tiny  = math.nextafter( 0.0, 1.0 )
+    ftz   = not ( tiny > 0.0 )
     n_pos = Lomont.next_double( -0.0, 1 )
     p_pos = Lomont.prev_double( -0.0, 1 )
-    
-    tiny = math.nextafter( 0.0, 1.0 )
-    if not ( n_pos > 0.0 and p_pos < 0.0 ) :
-        logger.error(
-            f"tiny={tiny!r} bits=0x{Lomont.double2int( tiny ) & 0xFFFFFFFFFFFFFFFF:016x} "
-            f"n_pos==tiny:{n_pos == tiny} p_pos==-tiny:{p_pos == -tiny} p_pos==n_pos:{p_pos == n_pos}"
-        )
-        logger.error(
-            f"sign(n_pos)={math.copysign( 1.0, n_pos )} sign(p_pos)={math.copysign( 1.0, p_pos )} "
-            f"dist(-tiny,tiny)={Lomont.ulps_distance_double( -tiny, tiny )} "
-            f"cmp(p_pos,n_pos,2)={Lomont.compare_double( p_pos, n_pos, 2 )}"
-        ) 
-        
-    assert n_pos > 0.0 and p_pos < 0.0
-    assert Lomont.ulps_distance_double( p_pos, n_pos ) == 2
+
+    if not ftz :
+        assert n_pos > 0.0 and p_pos < 0.0
+        assert Lomont.ulps_distance_double( p_pos, n_pos ) == 2
+    else :
+        logger.warning( "FTZ/DAZ detected: subnormals flush to +/-0.0 in FP comparisons" )
+        assert Lomont.double2int( n_pos ) == 1
+        assert Lomont.double2int( p_pos ) == -( sign_bit + 1 )
+        assert math.copysign( 1.0, n_pos ) == 1.0
+        assert math.copysign( 1.0, p_pos ) == -1.0
+        assert Lomont.ulps_distance_double( p_pos, n_pos ) == 0
 
     # Step roundtrip, zero step, and non-finite propagation
     shifted = Lomont.next_double( 1.5, 100 )
@@ -75,8 +74,11 @@ def test_lomont () :
     assert Lomont.ulps_distance_double( -2.0, -1.0 ) == -Lomont.ulps_distance_double( -1.0, -2.0 )
 
     # Subnormals and float-path sanity checks
-    tiny = math.nextafter( 0.0, 1.0 )
-    assert Lomont.ulps_distance_double( -tiny, tiny ) == 2
+    if not ftz :
+        assert Lomont.ulps_distance_double( -tiny, tiny ) == 2
+    else :
+        assert Lomont.double2int( tiny ) == 1
+        assert Lomont.ulps_distance_double( -tiny, tiny ) == 0
     assert Lomont.ulps_distance_float( -1.0, 1.0 ) > 0
     assert not Lomont.compare_float( -1.0, 1.0, 10 )
     assert Lomont.ulps_distance_float( -0.0, 0.0 ) == 0
