@@ -3,18 +3,20 @@
   1. Re-implement Zhang's `ZA`, `ZC` & `ZK` estimators.  
   1. Extend Mann-Whitney estimator to deal with weighted data
   1. Add family of Lepage-like estiamators  (pair-wise combinations of weak-estimators)
+  1. Add methods `sigma` & `sigma2` for `Ostap::Math::(W)ECDF`. Ther evaluates to `rms/variance` if all weights are non-negative, and to quantiles otherwise
+  1. More polishig for new `sigma/sigma2` methods 
   
 ## Bug fixes
 
   1. Remove debug prints..
-  1. `test_tools_reweigth3` : fix bugged table format 
-  2. Fix a bug in `TwoSamplesTestBase.tvalues`
-  1. More fixes in `TwoSamplesTest1/2`
-  1. Add parallel processing for `RandomAxes`  Two-Samples-Test
-  1. Fix `Brunner-Munzel` Two-Samples-Test estimator 
-  1. Fix `ZC` Two-Samples-Test estimator
-  1. Fix recently introduced bug in `Lomont`  
-  1. Add extensive test for Lomont-machinery
+  2. `test_tools_reweigth3` : fix bugged table format 
+  3. Fix a bug in `TwoSamplesTestBase.tvalues`
+  4. More fixes in `TwoSamplesTest1/2`
+  5. Add parallel processing for `RandomAxes`  Two-Samples-Test
+  6. Fix `Brunner-Munzel` Two-Samples-Test estimator 
+  7. Fix `ZC` Two-Samples-Test estimator
+  8. Fix recently introduced bug in `Lomont`  
+  9. Add extensive test for Lomont-machinery
   
 ## Backward incompatible
 

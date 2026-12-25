@@ -46,6 +46,10 @@
 namespace
 {
   // ==========================================================================
+  /// +/-1sigma quantile intervals 
+  const std::vector<double> s_pm1SIGMA_quantiles { { Ostap::Math::gauss_cdf ( -1.0 ) , Ostap::Math::gauss_cdf ( +1.0 ) } } ;
+  // ==========================================================================
+
   /// cached version of normalized incomplete beta-function
   double beta_inc
   ( const double alpha      ,
@@ -1103,6 +1107,61 @@ std::complex<double> Ostap::Math::WECDF::ecf ( const double t ) const
   const std::complex<double> phase_factor ( std::cos ( phase ), std::sin ( phase ) ) ;
   return centered_ecf * phase_factor ;
 }
+// ============================================================================
+
+// ============================================================================
+/* "sigma" 
+ *  - rms if weighted variance positive 
+ *  - esle half length between 16% an 84% quantiles
+ */ 
+// ============================================================================
+double Ostap::Math::WECDF::sigma    () const 
+{
+  if ( 2  > size () || !ok() || s_equal ( xmin () , xmax () ) ) { return 0      ; }
+  
+  // all weights are non-negative 
+  if ( 0 <= wmin () ) { return rms () ; }
+
+  // weighted variance 
+  const  double var2 = variance () ;
+  if ( 0 < var2  ) { return std::sqrt ( var2 ) ; }
+  //
+  const std::vector<double> qs { quantiles ( s_pm1SIGMA_quantiles ) } ;
+  Ostap::Assert ( 2 == qs.size() &&  ( qs [ 0 ] <= qs [ 1 ] || s_equal ( qs [ 0 ] , qs [ 1 ] ) ) ,  
+                 "Invalid +/-1sigma quantiles" ,
+                  "Ostap::Math::WECDF::sigma"  ,
+                  INVALID_QUANTILES , __FILE__ , __LINE__ ) ;
+
+  const double result = 0.5 * std::max ( qs [ 1 ] - qs [ 0 ] , 0.0 ) ;
+  return result ;
+} 
+// ============================================================================
+/* "sigma2" 
+ * - variance if weighted variance positive  
+ * - else 1/4 of squared length between 16% and 84% quantiles
+ */  
+// ============================================================================
+double Ostap::Math::WECDF::sigma2  () const 
+{
+  if ( 2  > size () || !ok () || s_equal ( xmin () , xmax () ) ) { return 0 ; }
+
+  // weighted variance 
+  const  double var2 = variance () ;
+  if ( 0 <= wmin () || 0 < var2 ) { return var2 ; }
+
+  const std::vector<double> qs { quantiles ( s_pm1SIGMA_quantiles ) } ;
+  Ostap::Assert ( 2 == qs.size() &&  ( qs [ 0 ] <= qs [ 1 ] || s_equal ( qs [ 0 ] , qs [ 1 ] ) ) ,  
+                 "Invalid +/-1sigma quantiles" ,
+                  "Ostap::Math::WECDF::sigma2" ,
+                  INVALID_QUANTILES , __FILE__ , __LINE__ ) ;
+
+  const double half = 0.5 * std::max ( qs [ 1 ] - qs [ 0 ] , 0.0 ) ;
+  return half * half  ;
+} 
+
+
+
+
 // ============================================================================
 // The END
 // ============================================================================

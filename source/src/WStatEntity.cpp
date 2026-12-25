@@ -63,14 +63,14 @@ Ostap::WStatEntity::WStatEntity
                   INVALID_PARS , __FILE__ , __LINE__ ) ;
   //
   if ( empty () )
-    {
-      Ostap::Assert ( s_zero ( m_mu ) && s_zero  ( m_mu2 ) ,		      
-                      "Ostap::WStatWEntity: invalid mu/mu2 for empty counter!" ,
-                      "Ostap::WStatEntity"                 ,
-                      INVALID_PARS , __FILE__ , __LINE__   ) ;
-      m_mu  = 0 ;
-      m_mu2 = 0 ;
-    }
+  {
+    Ostap::Assert ( s_zero ( m_mu ) && s_zero  ( m_mu2 ) ,		      
+                    "Ostap::WStatWEntity: invalid mu/mu2 for empty counter!" ,
+                    "Ostap::WStatEntity"                 ,
+                    INVALID_PARS , __FILE__ , __LINE__   ) ;
+    m_mu  = 0 ;
+    m_mu2 = 0 ;
+  }
   //
   Ostap::Assert ( m_values.n () == m_weights.n () , 
                   "Ostap::WStatWEntity: inconsistent values/weights counters!" ,
@@ -217,14 +217,23 @@ double Ostap::WStatEntity::meanErr () const
   return v <= 0 ? 0.0 : std::sqrt ( v ) ;
 }
 // ============================================================================
-// calculate rms 
+/* RMS:  
+ * - 0 < variance  ? + sqrt (       variance   ) 
+ * - 0 == varinace ?   0  
+ * - 0 > variance  ? - sqrt ( abs ( variance ) )
+ */ 
 // ============================================================================
 double Ostap::WStatEntity::rms () const
 {
-  if ( 2 > n() ) { return 0 ; }
-  const long double d = dispersion () ;
-  if ( 0 >= d || s_zero ( d ) ) { return 0 ; }
-  return std::sqrt ( d ) ;
+  if ( 2 > n () ) { return 0 ; }
+  //
+  const double d  = dispersion () ;
+  const bool   zz = s_zero ( d  ) ;
+  //
+  if      ( 0 < d  && !zz ) { return  std::sqrt (  d ) ; } 
+  else if ( 0 > d  && !zz ) { return -std::sqrt ( -d ) ; }
+  //
+  return 0 ;
 }
 // ============================================================================
 // calculate effective number of entries 

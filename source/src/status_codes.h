@@ -93,13 +93,14 @@ namespace
     INVALID_VALUES_WEIGHTS_MATCH   = 839 ,    
     // 
     INVALID_QUANTILE               = 840 ,
-    INVALID_QUANTILE_INDEX         = 841 ,
-    INVALID_PROBABILITY            = 842 ,
-    INVALID_PROBABILITIES          = 843 ,
-    INVALID_SELECTION              = 844 ,
-    INVALID_SELECTIONS             = 845 ,  
-    INVALID_COUNTER                = 846 ,
-    INVALID_COUNTERS               = 847 ,
+    INVALID_QUANTILES              = 841 ,
+    INVALID_QUANTILE_INDEX         = 842 ,
+    INVALID_PROBABILITY            = 843 ,
+    INVALID_PROBABILITIES          = 844 ,
+    INVALID_SELECTION              = 845 ,
+    INVALID_SELECTIONS             = 846 ,  
+    INVALID_COUNTER                = 847 ,
+    INVALID_COUNTERS               = 848 ,
     //
     INVALID_FORMULA_CALL           = 850 ,
     //

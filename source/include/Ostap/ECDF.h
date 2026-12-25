@@ -444,6 +444,10 @@ namespace Ostap
       inline double            rms       () const { return m_counter.rms      () ; }
       /// sample variance of @c x
       inline double            variance  () const { return m_counter.variance () ; }
+      /// root-mean-square of @c x
+      inline double            sigma     () const { return m_counter.rms      () ; }
+      /// sample variance of @c x
+      inline double            sigma2    () const { return m_counter.variance () ; }
       // ======================================================================
       /** accumulate sample entries into an external @c Statistic object
        *  @param stat (UPDATE) target statistics object
@@ -575,7 +579,7 @@ namespace Ostap
     operator+
     ( const ECDF& a ,
       const ECDF& b ) { return a.merge ( b ) ; }
-    // ========================================================================
+    // =======================================================================
     /** @class WECDF Ostap/ECDF.h
      *  Empirical cumulative distribution function for weighted data 
      *  @author Vanya Belyaev
@@ -584,7 +588,7 @@ namespace Ostap
     class WECDF : public WStatistic
     {
     public: 
-      // ======================================================================
+      // =====================================================================
       /// tie-handling convention alias (shared with @c ECDF)
       using RankMode = ECDF::RankMode ;
       /// The actual type of entry: (y, w)
@@ -615,8 +619,9 @@ namespace Ostap
         inline bool operator () ( const double a , const Entry& b ) const
         { return a < b.data () ; }
       } ;
-      // ======================================================================
+      // =====================================================================
     public: 
+      // =====================================================================
       /** Constructor from weighted entries
        *  @param data          (INPUT) input entries (filtered for validity and sorted)
        *  @param complementary (INPUT) construct complementary WECDF if true
@@ -624,6 +629,7 @@ namespace Ostap
       WECDF
       ( const Data&         data                  ,
         const bool          complementary = false ) ;
+      // =====================================================================
       /** Constructor from parallel values and weights arrays
        *  @param data          (INPUT) input abscissas
        *  @param weights       (INPUT) input weights
@@ -635,6 +641,7 @@ namespace Ostap
         const ECDF::Data&   weights               ,
         const double        weight        = 1     ,
         const bool          complementary = false ) ;
+      // =====================================================================
       /** Constructor from values with a uniform weight
        *  @param data          (INPUT) input abscissas
        *  @param weight        (INPUT) common weight applied to all values
@@ -644,6 +651,7 @@ namespace Ostap
       ( const ECDF::Data&   data                  ,
         const double        weight        = 1     ,
         const bool          complementary = false ) ;
+      // =====================================================================
       /** Constructor from an unweighted @c ECDF with uniform weight
        *  @param right         (INPUT) source unweighted ECDF
        *  @param weight        (INPUT) common weight applied to all values
@@ -653,6 +661,7 @@ namespace Ostap
       ( const ECDF&         right                 ,
         const double        weight        = 1     ,
         const bool          complementary = false ) ;
+      // =====================================================================
       /** Constructor from an existing @c WECDF scaled by @p weight
        *  @param right         (INPUT) source WECDF
        *  @param weight        (INPUT) multiplicative weight factor
@@ -681,8 +690,9 @@ namespace Ostap
       {
         this -> add ( data , weight ) ;
       } ;
-      // =======================================================================      
+      // =====================================================================      
     public :
+      // =====================================================================
       /// copy constructor
       WECDF ( const WECDF&  right ) = default ;
       /// move constructor 
@@ -691,8 +701,9 @@ namespace Ostap
       WECDF& operator=( const WECDF&  right ) = default ;
       /// move assignment
       WECDF& operator=(       WECDF&& right ) = default ;
-      // ======================================================================
-    public: // the main method 
+      // =====================================================================
+    public: // the main methods
+      // =====================================================================
       /// evaluate weighted CDF (or CCDF if @c complementary() is true) at @p x
       double        evaluate   ( const double x ) const ;
       /// functor shorthand for @c evaluate(x)
@@ -700,8 +711,9 @@ namespace Ostap
       { return evaluate ( x ) ; }
       /// evaluate weighted CDF/CCDF with binomial-like uncertainty estimate
       Ostap::Math::ValueWithError estimate ( const double x ) const ; 
-      // ======================================================================
+      // =====================================================================
     public:
+      // =====================================================================
       /// add a single weighted value
       inline WECDF&
       add
@@ -722,14 +734,16 @@ namespace Ostap
       WECDF& add ( const ECDF::Data&  values  ,
                    const ECDF::Data&  weights , 
                    const double       weight  = 1.0 ) ;      
-      // ======================================================================
+      // =====================================================================
     public:
+      // =====================================================================
       /// Ostap::Math::WStatistic::update (delegates to @c add)
       void update ( const double x , const double w = 1 ) override { this->add ( x , w ) ; }
       /// reset entries and statistics counter
       void reset  () override { m_data.clear() ; m_counter.reset () ; }
-      // ======================================================================
+      // =====================================================================
     public:
+      // =====================================================================
       /// in-place addition operators
       inline WECDF& operator+= ( const double       x ) { return add ( x ) ; }
       inline WECDF& operator+= ( const Entry&       x ) { return add ( x ) ; }
@@ -737,8 +751,9 @@ namespace Ostap
       inline WECDF& operator+= ( const WECDF::Data& x ) { return add ( x ) ; }      
       inline WECDF& operator+= ( const ECDF&        x ) { return add ( x ) ; }
       inline WECDF& operator+= ( const ECDF::Data&  x ) { return add ( x ) ; }
-      // ======================================================================
+      // =====================================================================
     public: 
+      // =====================================================================
       /// Python/ROOT-friendly addition helpers
       inline WECDF& __iadd__ ( const double       x ) { return add ( x ) ; }
       inline WECDF& __iadd__ ( const Entry&       x ) { return add ( x ) ; }
@@ -748,8 +763,9 @@ namespace Ostap
       inline WECDF& __iadd__ ( const ECDF::Data&  x ) { return add ( x ) ; }
       WECDF  __add__  ( const WECDF&  x ) const ;      
       WECDF  __add__  ( const  ECDF&  x ) const ;      
-      // ======================================================================
+      // =====================================================================
     public:
+      // =====================================================================
       /// check validity and positive total weight
       inline bool            ok            () const
       { return !m_data.empty()
@@ -794,18 +810,20 @@ namespace Ostap
       /// end iterator over sorted entries
       inline iterator end   () const { return m_data.end   () ; }      
       // ======================================================================
-      ///minimum value of weight 
-      inline double   wmin () const { return m_counter.wmin () ; }
-      ///maximum value of weight
-      inline double   wmax () const { return m_counter.wmax () ; }
+      /// minimum value of weight 
+      inline double   wmin  () const { return m_counter.wmin () ; }
+      /// maximum value of weight
+      inline double   wmax  () const { return m_counter.wmax () ; }
       // ======================================================================
     public:
+      // ======================================================================
       /// safe lower bound strictly below or at @c xmin()
       double low_edge       () const ; 
       /// safe upper bound strictly above @c xmax()
       double high_edge      () const ; 
       // ======================================================================      
     public:
+      // ======================================================================
       /// get underlying weighted statistics counter
       const Ostap::WStatEntity& counter  () const { return m_counter ; } 
       /// weighted mean \f$\bar{x}_w\f$
@@ -814,6 +832,19 @@ namespace Ostap
       inline double             rms      () const { return m_counter.rms      () ; }
       /// weighted variance
       inline double             variance () const { return m_counter.variance () ; }
+      /** "sigma" 
+       *  - rms if weighted variance positive  
+       *  - esle half length between 16% an 84% quantiles
+       */ 
+      double                    sigma    () const ; 
+      /** "sigma2" 
+       * - variance if weighted variance positive
+       * - else 1/4 of squared length between 16% and 84% quantiles
+       */  
+      double                    sigma2   () const ;
+      // =====================================================================
+    public : 
+      // =====================================================================
       /// accumulate weighted entries into an external @c WStatistic
       Ostap::Math::WStatistic& 
       statistics
@@ -828,6 +859,7 @@ namespace Ostap
       } 
       // =======================================================================
     public: 
+      // =======================================================================
       /** Get weighted Harrell-Davis estimator for quantile function
        *  @param p (INPUT) quantile probability in \f$[0, 1]\f$
        *  @return weighted Harrell-Davis quantile estimate
@@ -836,18 +868,21 @@ namespace Ostap
       double quantile
       ( const double                                     p    , 
         const Ostap::QuantileTypes::HarrellDavisType& /* t */ ) const ;
+      // =====================================================================
       /** Get weighted Harrell-Davis estimator for quantile function (default)
        *  @param p (INPUT) quantile probability in \f$[0, 1]\f$
        *  @return weighted Harrell-Davis quantile estimate
        */
       double quantile ( const double p ) const ; 
+      // =====================================================================
       /** Get weighted Harrell-Davis quantile estimates for a vector of probabilities
        *  @param p (INPUT) vector of quantile probabilities in \f$[0, 1]\f$
        *  @return vector of weighted Harrell-Davis quantile estimates
        */
       std::vector<double> quantiles ( const std::vector<double>& p ) const ; 
-      // ======================================================================
+      // =====================================================================
     public:
+      // =====================================================================
       /** get equidistant weighted quantiles bounded by @c low_edge() and @c high_edge()
        *  @tparam N number of interior grid points
        *  @param t (INPUT) Harrell-Davis estimator tag
@@ -865,6 +900,7 @@ namespace Ostap
         { result [ i ] = this->quantile ( i * 1.0 / ( N + 1 ) , t ) ; }
         return result ;        
       }
+      // =====================================================================
       /** get equidistant weighted quantiles using default Harrell-Davis estimator
        *  @tparam N number of interior grid points
        *  @return array of size @c N+2
@@ -876,29 +912,33 @@ namespace Ostap
         const Ostap::QuantileTypes::HarrellDavisType t {} ;
         return this->template quantiles_<N> ( t ) ;
       }
-      // ======================================================================
+      // =====================================================================
     public:
+      // =====================================================================
       /// project weighted data into a 1D ROOT histogram
       void project ( TH1& histo ) const ;
-      // ======================================================================
+      // =====================================================================
     public: 
+      // =====================================================================
       /// merge two WECDFs
       WECDF merge ( const WECDF& right ) const ;
       /// merge an ECDF into this WECDF
       WECDF merge ( const  ECDF& right ) const ;
       /// swap contents with another WECDF
       void  swap  ( WECDF& right ) ;
-      // ======================================================================
+      // =====================================================================
     public:  // evaluate empirical characteristic function
+      // =====================================================================
       /// evaluate weighted empirical characteristic function \f$\hat{\varphi}_w(t)\f$
       std::complex<double> ecf ( const double t ) const ;  
-      // ======================================================================
+      // =====================================================================
     public:
+      // =====================================================================
       /// scale all weights by factor @p s
       WECDF& scale ( const double s ) ;
       /// in-place weight scaling operator
       WECDF& operator*= ( const double s ) { return scale ( s ) ; } 
-      // ======================================================================      
+      // =====================================================================      
     public: 
       // =====================================================================
       /// cumulative sum of first @p n weights
@@ -918,6 +958,7 @@ namespace Ostap
                                         { return s + entry.weight2 () ; } ) ; }
       // ======================================================================
     public: 
+      // ======================================================================
       /** Compute weighted rank of @p x in this @c WECDF.
        *
        *  For weights \f$w_k > 0\f$:
@@ -933,7 +974,7 @@ namespace Ostap
       Rank rank
       ( const double   x    , 
         const RankMode mode = RankMode::Right ) const ;
-
+      // =====================================================================
       /** Compute weighted mid-rank of @p x in this @c WECDF:
        *  \f$W_{<}(x) + \tfrac{1}{2} W_{=}(x)\f$.
        *
@@ -945,7 +986,7 @@ namespace Ostap
        *  @return weighted mid-rank in \f$[0, \mathrm{sumw}()]\f$
        */
       MidRank mid_rank ( const double x ) const ;
-
+      // =====================================================================
       /** Compute weighted ranks for all elements of @p sample in this @c WECDF
        *  using a single-pass \f$O(N + M)\f$ two-pointer scan.
        *
@@ -956,7 +997,7 @@ namespace Ostap
       Ranks ranks
       ( const  ECDF&   sample , 
         const RankMode mode   = RankMode::Right ) const ;
-
+      // =====================================================================
       /** Compute weighted ranks for all entries of @p sample in this @c WECDF
        *  using a single-pass \f$O(N + M)\f$ two-pointer scan.
        *
@@ -967,7 +1008,7 @@ namespace Ostap
       Ranks ranks
       ( const WECDF&   sample , 
         const RankMode mode   = RankMode::Right ) const ;
-
+      // =====================================================================
       /** Compute weighted mid-ranks for all elements of @p sample in this @c WECDF
        *  using a single-pass \f$O(N + M)\f$ two-pointer scan.
        *
@@ -975,7 +1016,7 @@ namespace Ostap
        *  @return vector of weighted mid-ranks aligned with @p sample
        */
       MidRanks mid_ranks ( const  ECDF& sample ) const ;
-
+      // =====================================================================
       /** Compute weighted mid-ranks for all entries of @p sample in this @c WECDF
        *  using a single-pass \f$O(N + M)\f$ two-pointer scan.
        *
@@ -985,6 +1026,7 @@ namespace Ostap
       MidRanks mid_ranks ( const WECDF& sample ) const ;
       // ======================================================================
     private:
+      // =====================================================================
       /// partition invalid/non-finite entries to the end of @c [begin, end)
       inline Data::iterator remove_bad
       ( Data::iterator begin ,
@@ -995,8 +1037,9 @@ namespace Ostap
                                 { return !entry.valid () ; } ) ; } 
       /// erase invalid/non-finite entries from @c m_data
       WECDF& cleanup () ;
-      // ======================================================================
+      // =====================================================================
     private: 
+      // =====================================================================
       /// container of sorted valid entries
       Data               m_data          {} ;
       /// true for complementary CDF

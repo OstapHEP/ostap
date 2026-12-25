@@ -67,7 +67,11 @@ namespace Ostap
     inline double           dispersion () const { return m_mu2 ; }
     /// variance 
     inline double           variance   () const { return m_mu2 ; }
-    /// RMS 
+    /** RMS:  
+     * - 0 < variance  ? + sqrt (       variance   ) 
+     * - 0 == varinace ?   0  
+     * - 0 > variance  ? - sqrt ( abs ( variance ) )
+     */ 
     double                  rms        () const ;
     /// get the effective number of entries 
     double                  nEff       () const ;

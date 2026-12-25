@@ -123,6 +123,9 @@ __all__     = (
     'next_double'    , ## get next double at distance of 'ulps'
     'prev_double'    , ## get prev double at distance of 'ulps'
     ##
+    'low_edge'       , ## Compute the lower edge value by shifting down by a given number of ULPs.
+    'high_edge'      , ## Compute the upper edge value by shifting up by a given number of ULPs.
+    ##
     'np2raw'         , ## numpy array to raw C++ buffer
     'product'        , ## Make a product over iterable `data`
     ) 
@@ -992,11 +995,60 @@ def next_double ( x , ulps ) :
     """
     return _next_double_ ( x , ulps ) if 0 <= ulps else _prev_double_ ( x , abs ( ulps ) )
 
-## get  previous doubble at distance of <code>ulps</code>
+## get  previous double at distance of <code>ulps</code>
 def prev_double ( x , ulps ) :
     """ Get previous double at distance `ulps'
     """
     return _prev_double_ ( x , ulps ) if 0 <= ulps else _next_double_ ( x , abs ( ulps ) )
+
+
+mULPS_double = Ostap.Math.mULPS_double
+_low_edge_   = Ostap.Math.low_edge
+_high_edge_  = Ostap.Math.high_edge
+
+# ============================================================================
+## Compute the lower edge value by shifting down by a given number of ULPs.
+#  Safely handles IEEE 754 boundaries, 
+#  preventing underflow below -std::numeric_limits<double>::max() using Lomont utilities
+#  @see Ostap::Math::low_edge 
+#  @param x      The input reference value (e.g., xmin)
+#  @param ulps   The number of Units in the Last Place to shift down
+#  @return       The computed lower edge value
+#  @see          Ostap::Math::Lomont::prev_double
+#  @see          Ostap::Math::Lomont::ulps_distance_double
+def low_edge ( x , ulps = mULPS_double  ) :
+    """ Compute the lower edge value by shifting down by a given number of ULPs.
+    Safely handles IEEE 754 boundaries, 
+    preventing underflow below -std::numeric_limits<double>::max() using Lomont utilities
+    - x      The input reference value (e.g., xmin)
+    - ulps   The number of Units in the Last Place to shift down
+    return   The computed lower edge value
+    - see     Ostap.Math.Lomont.prev_double
+    - see     Ostap.Math.Lomont.ulps_distance_double
+    """
+    return _low_edge_ ( x , ulps )
+
+# ============================================================================
+## Compute the upper edge value by shifting up by a given number of ULPs.
+#  Safely handles IEEE 754 boundaries, 
+#  preventing overflow above  std::numeric_limits<double>::max() using Lomont utilities
+#  @param x      The input reference value (e.g., xmax)
+#  @param ulps   The number of Units in the Last Place to shift up
+#  @return       The computed upper edge value
+#  @see          Ostap::Math::Lomont::next_double
+#  @see          Ostap::Math::Lomont::ulps_distance_double
+def high_edge ( x , ulps = mULPS_double  ) :
+    """ Compute the upper edge value by shifting up by a given number of ULPs.
+    Safely handles IEEE 754 boundaries,     
+    preventing overflow above  std::numeric_limits<double>::max() using Lomont utilities
+    
+    - x      The input reference value (e.g., xmax)
+    - ulps   The number of Units in the Last Place to shift up
+    return   The computed upper edge value
+    - see    Ostap.Math.Lomont.next_double
+    - see    Ostap.Math.Lomont.ulps_distance_double
+    """
+    return _high_edge_ ( x , ulps )
 
 # ============================================================================
 ## The first entry for event loops
