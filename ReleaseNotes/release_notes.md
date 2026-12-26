@@ -1,9 +1,11 @@
+# v3.9.0.0
+
 ## New features 
   
   1. Re-implement Zhang's `ZA`, `ZC` & `ZK` estimators.  
   1. Extend Mann-Whitney estimator to deal with weighted data
-  1. Add family of Lepage-like estiamators  (pair-wise combinations of weak-estimators)
-  1. Add methods `sigma` & `sigma2` for `Ostap::Math::(W)ECDF`. Ther evaluates to `rms/variance` if all weights are non-negative, and to quantiles otherwise
+  1. Add family of Lepage-like estimators  (pair-wise combinations of weak-estimators)
+  1. Add methods `sigma` & `sigma2` for `Ostap::Math::(W)ECDF`. They reduce to `rms/variance` for posiitve variances, and to quantile-based result otherwise
   1. More polishig for new `sigma/sigma2` methods 
   
 ## Bug fixes
@@ -20,7 +22,7 @@
   
 ## Backward incompatible
 
- 1. Zhang's `ZA`, `ZC` & `ZK` estimators are now applicaby  onlyu for non-weighted data
+ 1. Zhang's `ZA`, `ZC` & `ZK` estimators are now applicable only for non-weighted data
 
 # v3.8.8.0
 
