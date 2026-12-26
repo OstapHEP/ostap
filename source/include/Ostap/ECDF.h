@@ -288,6 +288,21 @@ namespace Ostap
       // ======================================================================      
     public:
       // ======================================================================
+      /** Number of occurrences of the element:
+       *  - 0 if the element is not in the ECDF
+       *  - number of occurrences if the element is in the ECDF
+       */
+      inline Data::size_type count ( const double x ) const 
+      {
+        if ( empty () || !std::isfinite ( x ) ) { return 0 ; }
+        if ( x < xmin () || x > xmax ()       ) { return 0 ; }
+        const auto it_low  = std::lower_bound ( m_data.begin() , m_data.end() , x ) ;
+        const auto it_high = std::upper_bound ( it_low         , m_data.end() , x ) ;
+        return static_cast<Data::size_type> ( it_high - it_low ) ; 
+      } 
+      // ======================================================================      
+    public:
+      // ======================================================================
       /** assuming that x comes from the same distribution 
        *  return transformed value \f$ g = f(x) \f$, such that 
        *  \f$ g \f$ has Gaussian distribution 
@@ -485,7 +500,7 @@ namespace Ostap
       Rank rank
       ( const double   x    ,
         const RankMode mode = RankMode::Right ) const ;
-
+      // =====================================================================
       /** Compute fractional mid-rank of @p x in this @c ECDF:
        *  \f$\tfrac{1}{2}\left(\mathrm{rank}(x, \mathrm{Left}) + \mathrm{rank}(x, \mathrm{Right})\right)\f$.
        *
@@ -493,7 +508,7 @@ namespace Ostap
        *  @return mid-rank in \f$[0, N]\f$
        */
       MidRank mid_rank ( const double x ) const ;
-
+      // =====================================================================
       /** Compute integer ranks for all elements of @p sample in this @c ECDF
        *  using a single-pass \f$O(N + M)\f$ two-pointer scan.
        *
@@ -504,7 +519,7 @@ namespace Ostap
       Ranks ranks
       ( const ECDF&    sample ,
         const RankMode mode   = RankMode::Right ) const ;
-
+      // =====================================================================
       /** Compute integer ranks for all entries of @p sample in this @c ECDF
        *  using a single-pass \f$O(N + M)\f$ two-pointer scan (abscissas only).
        *
@@ -515,7 +530,7 @@ namespace Ostap
       Ranks ranks
       ( const WECDF&   sample ,
         const RankMode mode   = RankMode::Right ) const ;
-
+      // =====================================================================
       /** Compute mid-ranks for all elements of @p sample in this @c ECDF
        *  using a single-pass \f$O(N + M)\f$ two-pointer scan.
        *
@@ -523,7 +538,7 @@ namespace Ostap
        *  @return vector of mid-ranks aligned with @p sample
        */
       MidRanks mid_ranks ( const ECDF&  sample ) const ;
-
+      // =====================================================================
       /** Compute mid-ranks for all entries of @p sample in this @c ECDF
        *  using a single-pass \f$O(N + M)\f$ two-pointer scan (abscissas only).
        *
@@ -541,6 +556,7 @@ namespace Ostap
       void swap  ( ECDF& right ) ;
       // ======================================================================
     public:  // evaluate empirical characteristic function
+      // ======================================================================
       /// evaluate empirical characteristic function \f$\hat{\varphi}(t)\f$
       std::complex<double> ecf ( const double t ) const ;  
       // ======================================================================
@@ -821,7 +837,46 @@ namespace Ostap
       double low_edge       () const ; 
       /// safe upper bound strictly above @c xmax()
       double high_edge      () const ; 
-      // ======================================================================      
+      // ======================================================================     
+    public:
+      // ======================================================================
+      /** Number of occurrences of the element:
+       *  - 0 if the element is not in the ECDF
+       *  - number of occurrences if the element is in the ECDF
+       */
+      inline Data::size_type count ( const double x ) const 
+      {
+        if ( empty () || !std::isfinite ( x ) ) { return 0 ; }
+        if ( x < xmin () || x > xmax ()       ) { return 0 ; }
+        //
+        const Entry entry { x , 1.0 } ;
+        const auto it_low  = std::lower_bound ( m_data.begin() , m_data.end() , entry , COMPARE () ) ;
+        const auto it_high = std::upper_bound ( it_low         , m_data.end() , entry , COMPARE () ) ;
+        //
+        return static_cast<Data::size_type> ( it_high - it_low ) ; 
+      } 
+      // ======================================================================    
+      /// total/sum-weight associated with given element:
+      inline double sum_weight ( const double x ) const 
+      {
+        if ( empty () || !std::isfinite ( x ) ) { return 0.0 ; }
+        if ( x < xmin () || x > xmax ()       ) { return 0.0 ; }
+        //
+        const Entry entry { x , 1.0 } ;
+        const auto it_low  = std::lower_bound ( m_data.begin() , m_data.end() , entry , COMPARE () ) ;
+        const auto it_high = std::upper_bound ( it_low         , m_data.end() , entry , COMPARE () ) ;
+        //
+        if ( it_low == it_high ) { return 0.0 ; }
+        //
+        const long double result = std::accumulate ( it_low  , 
+                                                     it_high , 
+                                                     0.0L    ,
+                                                     [] ( const long double acc, const Entry& e) -> long double 
+                                                        { return acc + e.weight() ; } ) ; 
+                              
+        return static_cast<double> ( result ) ; 
+      }
+      // =====================================================================
     public:
       // ======================================================================
       /// get underlying weighted statistics counter

@@ -1,3 +1,14 @@
+## New features 
+
+   1. add `count` method for `ECDF`
+   1. add `count` and `sum_weight`methods for `WECDF`
+   
+## Bug fixes
+
+## Backward incompatible
+
+
+
 # v3.9.0.0
 
 ## New features 
