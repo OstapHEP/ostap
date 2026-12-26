@@ -682,7 +682,6 @@ class TwoSamplesTestBase (abc.ABC,Config) :
         tvalues = []
         
         for gof in self.gofs :
-            print ( ' %s TVALUES %s ' % ( typename ( self ) , gof.method ) ) 
             tv = gof.tvalue ( data1      = data1      ,
                               data2      = data2        ,
                               weight1    = weight1    , 
@@ -895,13 +894,9 @@ class TwoSamplesTest2 (TwoSamplesTestBase) :
         >>> results, combined = gof.run ( data1 = ... , data2 = ... ) 
         """
 
-        print ( '%s RUN/1' % typename ( self ) )
-        
         self.results  = ()
         self.combined = ()
 
-        print ( '%s RUN/2' % typename ( self ) )
-        
         if any ( not gof.weights_supported for gof in self.gofs ) : 
             if not weight_trivial ( weight1 ) : raise ValueError ( "weight1 must be *trivial*" ) 
             if not weight_trivial ( weight2 ) : raise ValueError ( "weight2 must be *trivial*" )
@@ -916,8 +911,6 @@ class TwoSamplesTest2 (TwoSamplesTestBase) :
 
         normalize = True
         
-        print ( '%s RUN/3' % typename ( self ) )
-
         if all ( gof.normalize for gof in self.gofs ) :
             uds1 , uds2 = GoFnp.normalize_pooled ( data1   = uds1    ,
                                                    data2   = uds2    ,
@@ -926,7 +919,6 @@ class TwoSamplesTest2 (TwoSamplesTestBase) :
             normalize = False 
 
             
-        print ( '%s RUN/4' % typename ( self ) )
         # =====================================================================
         # check vector of t-values 
         # =====================================================================
@@ -936,7 +928,6 @@ class TwoSamplesTest2 (TwoSamplesTestBase) :
            not len ( tvalues ) == self.N               or \
            not all ( isinstance ( t , num_types ) for t in tvalues ) :
             
-            print ( '%s RUN/5' % typename ( self ) )            
             tvalues = self.tvalues ( data1      = uds1      ,
                                      data2      = uds2      ,
                                      weight1    = weight1   ,
@@ -945,7 +936,6 @@ class TwoSamplesTest2 (TwoSamplesTestBase) :
                                      ## importance = True      )
                                      importance = False      )
             
-        print ( '%s RUN/6' % typename ( self ) )
         
         ## use permutations to get the p-values 
         from ostap.stats.pvalue import PERMUTATORS as RESAMPLER        
@@ -957,7 +947,6 @@ class TwoSamplesTest2 (TwoSamplesTestBase) :
                                 weight2      = weight2           ,
                                 random_state = self.random_state )
         
-        print ( '%s RUN/7' % typename ( self ) )
         results, combined = resampler.run ( self.nToys               ,
                                             parallel = self.parallel ,
                                             silent   = self.silent   ,
