@@ -326,6 +326,8 @@ void Ostap::Math::ECDF::swap
 double Ostap::Math::ECDF::evaluate ( const double x ) const
 {
   if ( m_data.empty() ) { return m_complementary ? 1.0 : 0.0 ; }
+  if ( x < xmin    () ) { return m_complementary ? 1.0 : 0.0 ; }
+  if ( x > xmax    () ) { return m_complementary ? 0.0 : 1.0 ; }
   const double f = static_cast<double>( rank ( x , RankMode::Right ) ) /
                    static_cast<double>( m_data.size() ) ;
   return m_complementary ? ( 1.0 - f ) : f ;
@@ -707,6 +709,8 @@ void Ostap::Math::WECDF::swap
   std::swap ( m_data          , right.m_data          ) ;
   std::swap ( m_complementary , right.m_complementary ) ;
   m_counter.swap ( right.m_counter ) ;
+  // std::swap ( m_sumw          , right.m_sumw          ) ;
+  // std::swap ( m_sumw2         , right.m_sumw2         ) ;
 }
 // ============================================================================
 Ostap::Math::WECDF&
@@ -888,6 +892,8 @@ double Ostap::Math::WECDF::evaluate ( const double x ) const
 {
   const double tot = sumw() ;
   if ( m_data.empty() || 0.0 >= tot ) { return m_complementary ? 1.0 : 0.0 ; }
+  if ( x < xmin    ()               ) { return m_complementary ? 1.0 : 0.0 ; }
+  if ( x > xmax    ()               ) { return m_complementary ? 0.0 : 1.0 ; }
   const double f = rank ( x , RankMode::Right ) / tot ;
   return m_complementary ? ( 1.0 - f ) : f ;
 }
@@ -897,7 +903,7 @@ Ostap::Math::WECDF::estimate ( const double x ) const
 {
   static const Ostap::Math::ValueWithError s_VE_zero { 0.0 , 0.0 } ;
   static const Ostap::Math::ValueWithError s_VE_one  { 1.0 , 0.0 } ;
-  if ( m_data.empty () ) { return m_complementary ? s_VE_one : s_VE_zero ; }
+  if ( m_data.empty () || sumw() <= 0 ) { return m_complementary ? s_VE_one : s_VE_zero ; }
 
   typedef Ostap::Math::ValueWithError VE ;
   const VE all { sumw () , sumw2 () } ;
@@ -927,8 +933,8 @@ Ostap::Math::WECDF::estimate ( const double x ) const
   const VE rej { sumw () - wsum , sumw2() - w2sum } ;
 
   return m_complementary ?
-    Ostap::Math::binomEff2 ( acc , rej ) :
-    Ostap::Math::binomEff2 ( rej , acc ) ;
+    Ostap::Math::binomEff2 ( rej , acc ) :
+    Ostap::Math::binomEff2 ( acc , rej ) ;
 }
 // ============================================================================
 Ostap::Math::WECDF::Rank
@@ -939,14 +945,15 @@ Ostap::Math::WECDF::rank
   if ( m_data.empty() ) { return 0.0 ; }
   const Entry entry { x , 1.0 } ;
   const auto  it_lo = std::lower_bound ( m_data.begin() , m_data.end() , entry , COMPARE() ) ;
-
+  //
   double w_less = 0.0 ;
   for ( auto it = m_data.begin() ; it != it_lo ; ++it ) { w_less += it->weight() ; }
   if ( RankMode::Left == mode ) { return w_less ; }
-
+  //
   const auto it_hi = std::upper_bound ( it_lo , m_data.end() , entry , COMPARE() ) ;
   double w_eq = 0.0 ;
   for ( auto it = it_lo ; it != it_hi ; ++it ) { w_eq += it->weight() ; }
+  //
   return w_less + w_eq ;
 }
 // ============================================================================
