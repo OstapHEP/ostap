@@ -753,14 +753,21 @@ namespace
     const WECDF&               e2    ,
     const std::vector<double>& freqs )
   {
-    if ( freqs.empty () )
-    { return compute_epps_singleton ( e1 , e2 , Ostap::Math::EPPS_SINGLETON_FREQUENCIES ) ; }
+    if ( freqs.empty() && !Ostap::Math::EPPS_SINGLETON_FREQUENCIES.empty () )
+    { return compute_epps_singleton ( e1 , e2 , Ostap::Math::EPPS_SINGLETON_FREQUENCIES ) ; } 
+    //
+    Ostap::Assert ( !freqs.empty()  && std::all_of ( freqs.begin(), freqs.end() , [] ( double f ) -> bool { return 0 < f ; } ) , 
+                    "Invalid collection of frequencies" , 
+                    "Ostap::Math::epps_singleton"       , 
+                    INVALID_PARAMETERS  , __FILE__ , __LINE__ ) ;
 
     const double w1 = e1.sumw () , w2 = e2.sumw () ;
     if ( w1 <= 0.0 || w2 <= 0.0 ) { return 0.0 ; }
 
-    const double mu1      = e1.mean () , mu2 = e2.mean () ;
-    const double s1       = e1.rms  () , s2  = e2.rms  () ;
+    const double mu1      = e1.mean  () , mu2 = e2.mean  () ;
+    // const double s1    = e1.rms   () , s2  = e2.rms   () ;
+    const double s1       = e1.sigma () , s2  = e2.sigma () ;
+
     const double w_tot    = w1 + w2 ;
     const double mu_pool  = ( w1 * mu1 + w2 * mu2 ) / w_tot ;
     const double var_pool = ( w1 * ( s1 * s1 + mu1 * mu1 ) + w2 * ( s2 * s2 + mu2 * mu2 ) ) / w_tot
@@ -783,11 +790,13 @@ namespace
     }
     return stat_sum ;
   }
+  // =========================================================================
 } // namespace
+// ===========================================================================
 
-// ============================================================================
+// ===========================================================================
 // Public Ostap::Math API
-// ============================================================================
+// ===========================================================================
 namespace Ostap
 {
   namespace Math
@@ -858,9 +867,11 @@ namespace Ostap
     double epps_singleton ( const WECDF& e1 , const WECDF& e2 , const std::vector<double>& freqs )
     { return compute_epps_singleton ( e1           , e2           , freqs ) ; }
 
-    // ========================================================================
-  } // namespace Math
-} // namespace Ostap
+    // =======================================================================
+  } //                                        The end of namespace Ostap::Math
+  // =========================================================================
+} //                                                The end of namespace Ostap
+// ===========================================================================
 
 // ============================================================================
 // Rank-based estimators (unweighted ECDF only)

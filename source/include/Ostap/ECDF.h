@@ -1079,7 +1079,22 @@ namespace Ostap
        *  @return vector of weighted mid-ranks aligned with @p sample
        */
       MidRanks mid_ranks ( const WECDF& sample ) const ;
-      // ======================================================================
+      // =====================================================================
+    public:
+      // =====================================================================
+      /** Compute integer rank of @p x in this @c ECDF.
+       *
+       *  - @c RankMode::Left  : count strictly less than @p x (@c std::lower_bound).
+       *  - @c RankMode::Right : count less than or equal to @p x (@c std::upper_bound).
+       *
+       *  @param x    (INPUT) query abscissa
+       *  @param mode (INPUT) tie-handling mode (default: @c RankMode::Right)
+       *  @return integer rank in \f$[0, N]\f$
+       */
+      Ostap::Math::ECDF::Rank irank
+      ( const double   x    ,
+        const RankMode mode = RankMode::Right ) const ;
+      // =====================================================================
     private:
       // =====================================================================
       /// partition invalid/non-finite entries to the end of @c [begin, end)

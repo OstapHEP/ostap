@@ -393,8 +393,8 @@ Ostap::Math::ECDF::__add__ ( const Ostap::Math::ECDF::Data& x ) const
 // ============================================================================
 Ostap::Math::ECDF::Rank
 Ostap::Math::ECDF::rank
-( const double   x    ,
-  const RankMode mode ) const
+( const double                      x    ,
+  const Ostap::Math::ECDF::RankMode mode ) const
 {
   if ( m_data.empty() ) { return 0 ; }
   const auto it_lo = std::lower_bound ( m_data.begin() , m_data.end() , x ) ;
@@ -407,7 +407,8 @@ Ostap::Math::ECDF::rank
 }
 // ============================================================================
 Ostap::Math::ECDF::MidRank
-Ostap::Math::ECDF::mid_rank ( const double x ) const
+Ostap::Math::ECDF::mid_rank
+( const double x ) const
 {
   if ( m_data.empty() ) { return 0.0 ; }
   const auto it_lo = std::lower_bound ( m_data.begin() , m_data.end() , x ) ;
@@ -418,8 +419,8 @@ Ostap::Math::ECDF::mid_rank ( const double x ) const
 // ============================================================================
 Ostap::Math::ECDF::Ranks
 Ostap::Math::ECDF::ranks
-( const Ostap::Math::ECDF& sample ,
-  const RankMode           mode   ) const
+( const Ostap::Math::ECDF&          sample ,
+  const Ostap::Math::ECDF::RankMode mode   ) const
 {
   return ecdf_ranks_two_pointer
     ( m_data , sample.data() ,
@@ -429,8 +430,8 @@ Ostap::Math::ECDF::ranks
 // ============================================================================
 Ostap::Math::ECDF::Ranks
 Ostap::Math::ECDF::ranks
-( const Ostap::Math::WECDF& sample ,
-  const RankMode            mode   ) const
+( const Ostap::Math::WECDF&         sample ,
+  const Ostap::Math::ECDF::RankMode mode   ) const
 {
   return ecdf_ranks_two_pointer
     ( m_data , sample.data() ,
@@ -439,7 +440,8 @@ Ostap::Math::ECDF::ranks
 }
 // ============================================================================
 Ostap::Math::ECDF::MidRanks
-Ostap::Math::ECDF::mid_ranks ( const Ostap::Math::ECDF& sample ) const
+Ostap::Math::ECDF::mid_ranks 
+( const Ostap::Math::ECDF& sample ) const
 {
   return ecdf_midranks_two_pointer
     ( m_data , sample.data() ,
@@ -447,7 +449,8 @@ Ostap::Math::ECDF::mid_ranks ( const Ostap::Math::ECDF& sample ) const
 }
 // ============================================================================
 Ostap::Math::ECDF::MidRanks
-Ostap::Math::ECDF::mid_ranks ( const Ostap::Math::WECDF& sample ) const
+Ostap::Math::ECDF::mid_ranks
+( const Ostap::Math::WECDF& sample ) const
 {
   return ecdf_midranks_two_pointer
     ( m_data , sample.data() ,
@@ -939,8 +942,8 @@ Ostap::Math::WECDF::estimate ( const double x ) const
 // ============================================================================
 Ostap::Math::WECDF::Rank
 Ostap::Math::WECDF::rank
-( const double   x    ,
-  const RankMode mode ) const
+( const double                       x    ,
+  const Ostap::Math::WECDF::RankMode mode ) const
 {
   if ( m_data.empty() ) { return 0.0 ; }
   const Entry entry { x , 1.0 } ;
@@ -958,7 +961,8 @@ Ostap::Math::WECDF::rank
 }
 // ============================================================================
 Ostap::Math::WECDF::MidRank
-Ostap::Math::WECDF::mid_rank ( const double x ) const
+Ostap::Math::WECDF::mid_rank 
+( const double x ) const
 {
   if ( m_data.empty() ) { return 0.0 ; }
   const Entry entry { x , 1.0 } ;
@@ -974,8 +978,8 @@ Ostap::Math::WECDF::mid_rank ( const double x ) const
 // ============================================================================
 Ostap::Math::WECDF::Ranks
 Ostap::Math::WECDF::ranks
-( const Ostap::Math::ECDF& sample ,
-  const RankMode           mode   ) const
+( const Ostap::Math::ECDF&           sample ,
+  const Ostap::Math::WECDF::RankMode mode   ) const
 {
   return wecdf_ranks_two_pointer
     ( m_data , sumw() , sample.data() ,
@@ -985,8 +989,8 @@ Ostap::Math::WECDF::ranks
 // ============================================================================
 Ostap::Math::WECDF::Ranks
 Ostap::Math::WECDF::ranks
-( const Ostap::Math::WECDF& sample ,
-  const RankMode            mode   ) const
+( const Ostap::Math::WECDF&          sample ,
+  const Ostap::Math::WECDF::RankMode mode   ) const
 {
   return wecdf_ranks_two_pointer
     ( m_data , sumw() , sample.data() ,
@@ -995,7 +999,8 @@ Ostap::Math::WECDF::ranks
 }
 // ============================================================================
 Ostap::Math::WECDF::MidRanks
-Ostap::Math::WECDF::mid_ranks ( const Ostap::Math::ECDF& sample ) const
+Ostap::Math::WECDF::mid_ranks 
+( const Ostap::Math::ECDF& sample ) const
 {
   return wecdf_ranks_two_pointer
     ( m_data , sumw() , sample.data() ,
@@ -1004,13 +1009,42 @@ Ostap::Math::WECDF::mid_ranks ( const Ostap::Math::ECDF& sample ) const
 }
 // ============================================================================
 Ostap::Math::WECDF::MidRanks
-Ostap::Math::WECDF::mid_ranks ( const Ostap::Math::WECDF& sample ) const
+Ostap::Math::WECDF::mid_ranks 
+( const Ostap::Math::WECDF& sample ) const
 {
   return wecdf_ranks_two_pointer
     ( m_data , sumw() , sample.data() ,
       [] ( const Data& c , std::size_t idx ) { return c[idx].data() ; } ,
       true , RankMode::Left ) ;
 }
+// ===========================================================================
+/* Compute integer rank of @p x in this @c ECDF.
+ *
+ *  - @c RankMode::Left  : count strictly less than @p x (@c std::lower_bound).
+ *  - @c RankMode::Right : count less than or equal to @p x (@c std::upper_bound).
+ *
+ *  @param x    (INPUT) query abscissa
+ *  @param mode (INPUT) tie-handling mode (default: @c RankMode::Right)
+ *  @return integer rank in \f$[0, N]\f$
+ */
+// =========================================================================== 
+Ostap::Math::ECDF::Rank
+Ostap::Math::WECDF::irank
+( const double                       x    ,
+  const Ostap::Math::WECDF::RankMode mode ) const
+{
+  if ( m_data.empty() ) { return 0 ; }
+  const Entry entry { x , 1.0 } ; 
+  const auto it_lo = std::lower_bound ( m_data.begin() , m_data.end() , entry , COMPARE ()  ) ;
+  if ( RankMode::Left == mode )
+  {
+    return static_cast<Ostap::Math::ECDF::Rank> ( it_lo - m_data.begin() ) ;
+  }
+  const auto it_hi = std::upper_bound ( it_lo , m_data.end() , entry , COMPARE ()  ) ;
+  return static_cast<Ostap::Math::ECDF::Rank> ( it_hi - m_data.begin() ) ;
+}
+
+
 // ============================================================================
 Ostap::Math::WStatistic&
 Ostap::Math::WECDF::statistics

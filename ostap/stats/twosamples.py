@@ -481,14 +481,13 @@ def brunner_munzel ( data1   ,
     ecdf2 = data2ecdf ( data2 , weight2 )
     return Ostap.Math.brunner_munzel ( ecdf1 , ecdf2 )
 
-
 # =============================================================================
 ## Get an array of Epps-Singleton frequencins
 #  N+1 points from low to high uniformly in log-scale  
 def epps_singleton_frequencies ( * , 
                                  low  = 0.2 , 
-                                 high = 10  , 
-                                 N    = 12  ) :
+                                 high = 20  , 
+                                 N    = 20  ) :
     """ Get an array  of Epps-Singleton frequencies
     - N+1 points from low to high uniformly in log-scale 
     """

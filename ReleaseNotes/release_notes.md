@@ -1,13 +1,15 @@
+# v3.9.1.0
+
 ## New features 
 
    1. add `count` method for `ECDF`
    1. add `count` and `sum_weight`methods for `WECDF`
-   
+   1. add `iranks` method for `WECDF` to get "integer-ranks"
+   1. some tweaks for Epps-Singleton estimator
+     
 ## Bug fixes
 
 ## Backward incompatible
-
-
 
 # v3.9.0.0
 
