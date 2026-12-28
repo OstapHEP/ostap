@@ -60,6 +60,7 @@ add_library(ostap SHARED src/format.cpp
                          src/IFuncs.cpp
                          src/Integrator.cpp
                          src/Interpolation.cpp
+                         src/Interval.cpp
                          src/Iterator.cpp
                          src/Kinematics.cpp
                          src/KolmogorovSmirnovDist.cpp
@@ -143,6 +144,7 @@ add_library(ostap SHARED src/format.cpp
                          src/Uniformity.cpp
                          src/UStat.cpp
                          src/Valid.cpp
+                         src/ValueRange.cpp
                          src/ValueWithError.cpp
                          src/Vector3DWithError.cpp
                          src/Voigt.cpp

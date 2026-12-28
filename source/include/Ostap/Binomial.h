@@ -8,6 +8,10 @@
 // ============================================================================
 #include <utility>
 // ============================================================================
+// Ostap
+// ============================================================================
+#include "Ostap/Interval.h"
+// ============================================================================
 /** @file Ostap/Binomial.h
  *  Collection of functions to estimate the confidence intervals for 
  *  binomial proportion/efficiency
@@ -32,7 +36,7 @@ namespace Ostap
      *  @date 2015-09-17
      *  @see http://en.wikipedia.org.wiki/Binomial_proportion_confidence_interval
      */
-    std::pair<double,double>
+    Ostap::Math::Interval 
     wald_interval
     ( const unsigned long accepted  ,
       const unsigned long rejected  ,
@@ -47,7 +51,7 @@ namespace Ostap
      *  @date 2015-09-17
      *  @see http://en.wikipedia.org.wiki/Binomial_proportion_confidence_interval
      */
-    std::pair<double,double>
+    Ostap::Math::Interval 
     wilson_score_interval
     ( const unsigned long accepted  ,
       const unsigned long rejected  ,
@@ -62,7 +66,7 @@ namespace Ostap
      *  @date 2015-09-17
      *  @see http://en.wikipedia.org.wiki/Binomial_proportion_confidence_interval
      */
-    std::pair<double,double>
+    Ostap::Math::Interval 
     wilson_score_continuity_interval
     ( const unsigned long accepted  ,
       const unsigned long rejected  ,
@@ -77,7 +81,7 @@ namespace Ostap
      *  @date 2015-09-17
      *  @see http://en.wikipedia.org.wiki/Binomial_proportion_confidence_interval
      */
-    std::pair<double,double>
+    Ostap::Math::Interval 
     arcsin_interval
     ( const unsigned long accepted  ,
       const unsigned long rejected  ,
@@ -92,7 +96,7 @@ namespace Ostap
      *  @date 2015-09-17
      *  @see http://en.wikipedia.org.wiki/Binomial_proportion_confidence_interval
      */
-    std::pair<double,double>
+    Ostap::Math::Interval 
     agresti_coull_interval
     ( const unsigned long accepted  ,
       const unsigned long rejected  ,
@@ -108,7 +112,7 @@ namespace Ostap
      *  @date 2015-09-17
      *  @see http://en.wikipedia.org.wiki/Binomial_proportion_confidence_interval
      */
-    std::pair<double,double>
+    Ostap::Math::Interval 
     jeffreys_interval
     ( const unsigned long accepted  ,
       const unsigned long rejected  ,
@@ -124,8 +128,8 @@ namespace Ostap
      *  @date 2015-09-17
      *  @see http://en.wikipedia.org.wiki/Binomial_proportion_confidence_interval
      */
-    std::pair<double,double>
-    clopper_pearson_interval
+    Ostap::Math::Interval 
+      clopper_pearson_interval
     ( const unsigned long  accepted  ,
       const unsigned long  rejected  ,
       const double         conflevel ) ;
@@ -140,7 +144,7 @@ namespace Ostap
      *  @param  conflevel the confidence level:    0 <= CL <= 1 
      *  @return the confidence interval 
      */
-    std::pair<double,double>
+    Ostap::Math::Interval 
     bayes_interval
     ( const unsigned long accepted  ,
       const unsigned long rejected  ,

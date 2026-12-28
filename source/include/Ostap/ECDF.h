@@ -24,6 +24,7 @@
 #include "Ostap/WeightedEntry.h"
 #include "Ostap/Moments.h"
 #include "Ostap/QuantileTypes.h"
+#include "Ostap/ValueRange.h"
 #include "Ostap/IsContainerOf.h"
 // ============================================================================
 // Forward declarations 
@@ -264,8 +265,8 @@ namespace Ostap
       inline double          xmax          () const { return m_counter.max  () ; } 
       // ======================================================================
       /// get the abscissa value with the given index (clamped to @c xmax())
-      inline double operator[] ( const unsigned int index ) const
-      { return index < m_data.size() ? m_data[index] : xmax ()  ; }
+      inline double operator[] ( const Data::size_type index ) const
+      { return index < m_data.size () ? m_data [ index ] : xmax ()  ; }
       // ======================================================================
       /// get the step value \f$F_k = k / N\f$ clamped to \f$[0, 1]\f$
       inline double Fk ( const unsigned int k ) const
@@ -448,6 +449,90 @@ namespace Ostap
         { result [ i ] = this->quantile ( i * 1.0 / ( N + 1 ) , t ) ; }
         return result ;        
       }        
+      // ======================================================================      
+    public:
+      //=======================================================================
+      /** Estimates the uncertainty on the position of quantile @p p directly
+       *        in units of coordinate @c x using order statistics.
+       *
+       * - Avoids both local density estimation and bootstrapping.
+       * - Automatically accounts for asymmetry and heavy tails (
+       *
+       * @par Algorithm
+       * 1. Sort the sample of @c N events (e.g., @c N = 1000 toys):
+       *    @f$ x_{(0)} \le x_{(1)} \le \dots \le x_{(N-1)} @f$.
+       * 2. Locate the nominal quantile near index @f$ k_0 = p(N - 1) @f$.
+       * 3. Because the count below the threshold is binomial, the rank (index)
+       *    standard deviation is:
+       *    @f[
+       *      \Delta k = \sqrt{N p (1 - p)}
+       *    @f]
+       *    For @c N = 1000 and @c p = 0.16 (or @c 0.84), @f$ \Delta k \approx 11.6 @f$
+       *    (about 12 events).
+       * 4. Read off the @f$\pm 1\sigma@f$ band directly in coordinate @c x:
+       *    @f$ x_{\text{lo}} = x_{(k_0 - \Delta k)} @f$,
+       *    @f$ x_{\text{hi}} = x_{(k_0 + \Delta k)} @f$.
+       *    For @c N = 1000, @c p = 0.16 corresponds roughly to indices 148 and 172,
+       *    and @c p = 0.84 to 828 and 852.
+       */
+      ValueRange quantile_estimate
+      ( const double                                     p     , 
+	const Ostap::QuantileTypes::ABQuantileType&      ab    ) const ;
+      //=======================================================================
+      /** Estimates the uncertainty on the position of quantile @p p directly
+       *        in units of coordinate @c x using order statistics.
+       *
+       * - Avoids both local density estimation and bootstrapping.
+       * - Automatically accounts for asymmetry and heavy tails (
+       *
+       * @par Algorithm
+       * 1. Sort the sample of @c N events (e.g., @c N = 1000 toys):
+       *    @f$ x_{(0)} \le x_{(1)} \le \dots \le x_{(N-1)} @f$.
+       * 2. Locate the nominal quantile near index @f$ k_0 = p(N - 1) @f$.
+       * 3. Because the count below the threshold is binomial, the rank (index)
+       *    standard deviation is:
+       *    @f[
+       *      \Delta k = \sqrt{N p (1 - p)}
+       *    @f]
+       *    For @c N = 1000 and @c p = 0.16 (or @c 0.84), @f$ \Delta k \approx 11.6 @f$
+       *    (about 12 events).
+       * 4. Read off the @f$\pm 1\sigma@f$ band directly in coordinate @c x:
+       *    @f$ x_{\text{lo}} = x_{(k_0 - \Delta k)} @f$,
+       *    @f$ x_{\text{hi}} = x_{(k_0 + \Delta k)} @f$.
+       *    For @c N = 1000, @c p = 0.16 corresponds roughly to indices 148 and 172,
+       *    and @c p = 0.84 to 828 and 852.
+       */
+      ValueRange quantile_estimate
+      ( const double                                     p    , 
+        const Ostap::QuantileTypes::HarrellDavisType& /* t */ ) const ;
+      //=======================================================================
+      /** Estimates the uncertainty on the position of quantile @p p directly
+       *        in units of coordinate @c x using order statistics.
+       *
+       * - Avoids both local density estimation and bootstrapping.
+       * - Automatically accounts for asymmetry and heavy tails (
+       *
+       * @par Algorithm
+       * 1. Sort the sample of @c N events (e.g., @c N = 1000 toys):
+       *    @f$ x_{(0)} \le x_{(1)} \le \dots \le x_{(N-1)} @f$.
+       * 2. Locate the nominal quantile near index @f$ k_0 = p(N - 1) @f$.
+       * 3. Because the count below the threshold is binomial, the rank (index)
+       *    standard deviation is:
+       *    @f[
+       *      \Delta k = \sqrt{N p (1 - p)}
+       *    @f]
+       *    For @c N = 1000 and @c p = 0.16 (or @c 0.84), @f$ \Delta k \approx 11.6 @f$
+       *    (about 12 events).
+       * 4. Read off the @f$\pm 1\sigma@f$ band directly in coordinate @c x:
+       *    @f$ x_{\text{lo}} = x_{(k_0 - \Delta k)} @f$,
+       *    @f$ x_{\text{hi}} = x_{(k_0 + \Delta k)} @f$.
+       *    For @c N = 1000, @c p = 0.16 corresponds roughly to indices 148 and 172,
+       *    and @c p = 0.84 to 828 and 852.
+       */
+      ValueRange quantile_estimate
+      ( const double                                     p    ,
+	const Ostap::QuantileTypes::HyndmanFanType       t =
+        Ostap::QuantileTypes::HyndmanFanType::Eight           ) const ;
       // ======================================================================      
     public:
       //=======================================================================
@@ -968,6 +1053,43 @@ namespace Ostap
         return this->template quantiles_<N> ( t ) ;
       }
       // =====================================================================
+    public:
+      // =====================================================================
+      /** Estimates the weighted quantile @p p and its approximate
+       *  @f$\pm 1\sigma@f$ range in data units using the effective sample
+       * size @c nEff() and cumulative-weight rank shift.
+       *
+       * Weighted counterpart of @c ECDF::quantile_estimate(): instead of shifting
+       * a raw index by @f$\pm\Delta k@f$, shifts the probability by
+       * @f$\Delta p = \sqrt{p(1 - p) / N_{\text{eff}}}@f$ and evaluates
+       * @c quantile() at the clamped boundaries.
+       *
+       * @param p  Quantile probability in @f$[0, 1]@f$.
+       * @return @c ValueRange containing the nominal quantile and lower/upper bounds.
+       */
+      // ============================================================================
+      ValueRange
+      quantile_estimate
+      ( const double                                     p     ,
+        const Ostap::QuantileTypes::HarrellDavisType& /* t */ ) const ;
+      // =====================================================================
+      /** Estimates the weighted quantile @p p and its approximate
+       *  @f$\pm 1\sigma@f$ range in data units using the effective sample
+       * size @c nEff() and cumulative-weight rank shift.
+       *
+       * Weighted counterpart of @c ECDF::quantile_estimate(): instead of shifting
+       * a raw index by @f$\pm\Delta k@f$, shifts the probability by
+       * @f$\Delta p = \sqrt{p(1 - p) / N_{\text{eff}}}@f$ and evaluates
+       * @c quantile() at the clamped boundaries.
+       *
+       * @param p  Quantile probability in @f$[0, 1]@f$.
+       * @return @c ValueRange containing the nominal quantile and lower/upper bounds.
+       */
+      // ============================================================================
+      ValueRange
+      quantile_estimate
+      ( const double p  ) const ;                  
+      // =====================================================================      
     public:
       // =====================================================================
       /// project weighted data into a 1D ROOT histogram

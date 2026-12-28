@@ -50,19 +50,19 @@ namespace
  *  @date 2015-09-17
  */
 // ============================================================================
-std::pair<double,double>
+Ostap::Math::Interval 
 Ostap::Math::wald_interval
 ( const unsigned long accepted  ,
   const unsigned long rejected  ,
   const double        conflevel )
 {
   //
-  if ( 0 == accepted && 0 == rejected ) { return std::make_pair ( 0.0 , 1.0 ) ; }
+  if ( 0 == accepted && 0 == rejected ) { return Interval ( 0.0 , 1.0 ) ; }
   //
-  if ( 1 <= conflevel ) { return std::make_pair ( 0.0 , 1.0 ) ; }
+  if ( 1 <= conflevel ) { return Interval ( 0.0 , 1.0 ) ; }
   const double a = accepted ;
   const double p = a / ( a + rejected ) ;
-  if ( 0 >= conflevel  ) { return std::make_pair ( p , p )     ; }
+  if ( 0 >= conflevel  ) { return Interval ( p , p )     ; }
   //
   const double alpha = 1 - conflevel ;
   const double  z    = probit ( 1 - 0.5  * alpha ) ;
@@ -78,7 +78,7 @@ Ostap::Math::wald_interval
   const double low  = std::max ( 0.0 , p - z * dx ) ;
   const double high = std::min ( 1.0 , p + z * dx ) ;
   //
-  return std::make_pair ( low , high ) ;
+  return Interval ( low , high ) ;
   //
 }
 // ============================================================================
@@ -91,18 +91,18 @@ Ostap::Math::wald_interval
  *  @date 2015-09-17
  */
 // ============================================================================
-std::pair<double,double>
+Ostap::Math::Interval 
 Ostap::Math::wilson_score_interval
 ( const unsigned long accepted  ,
   const unsigned long rejected  ,
   const double        conflevel )
 {
-  if ( 0 == accepted && 0 == rejected ) { return std::make_pair ( 0.0 , 1.0 ) ; }
+  if ( 0 == accepted && 0 == rejected ) { return Interval ( 0.0 , 1.0 ) ; }
   //
-  if ( 1 <= conflevel ) { return std::make_pair ( 0.0 , 1.0 ) ; }
+  if ( 1 <= conflevel ) { return Interval ( 0.0 , 1.0 ) ; }
   const double a = accepted ;
   const double p = a / ( a + rejected ) ;
-  if ( 0 >= conflevel  ) { return std::make_pair ( p , p )     ; }
+  if ( 0 >= conflevel  ) { return Interval ( p , p )     ; }
   //
   const double alpha = 1 - conflevel ;
   const double  z  = probit ( 1 - 0.5  * alpha ) ;
@@ -115,7 +115,7 @@ Ostap::Math::wilson_score_interval
   const double low  = f2 * ( f1 - z * dx ) ;
   const double high = f2 * ( f1 + z * dx ) ;
   //
-  return std::make_pair ( low  , high ) ;  
+  return Interval ( low  , high ) ;  
 }
 // ============================================================================
 /*  Wilson score interval with continuity correction for binomial proportion/efficiency 
@@ -127,18 +127,18 @@ Ostap::Math::wilson_score_interval
  *  @date 2015-09-17
  */
 // ============================================================================
-std::pair<double,double>
+Ostap::Math::Interval 
 Ostap::Math::wilson_score_continuity_interval
 ( const unsigned long accepted  ,
   const unsigned long rejected  ,
   const double        conflevel )
 {
-  if ( 0 == accepted && 0 == rejected ) { return std::make_pair ( 0.0 , 1.0 ) ; }
+  if ( 0 == accepted && 0 == rejected ) { return Interval ( 0.0 , 1.0 ) ; }
   //
-  if ( 1 <= conflevel ) { return std::make_pair ( 0.0 , 1.0 ) ; }
+  if ( 1 <= conflevel ) { return Interval ( 0.0 , 1.0 ) ; }
   const double a = accepted ;
   const double p = a / ( a + rejected ) ;
-  if ( 0 >= conflevel  ) { return std::make_pair ( p , p )     ; }
+  if ( 0 >= conflevel  ) { return Interval ( p , p )     ; }
   //
   const double alpha = 1 - conflevel ;
   const double  z  = probit ( 1 - 0.5  * alpha ) ;
@@ -154,7 +154,7 @@ Ostap::Math::wilson_score_continuity_interval
   const double low  = std::max ( 0.0 , f2 * ( f1 - dx ) ) ;
   const double high = std::min ( 1.0 , f2 * ( f1 + dx ) ) ;
   //
-  return std::make_pair ( low  , high ) ;  
+  return Interval ( low  , high ) ;  
 }
 // ============================================================================
 /*  ArcSin interval with continuity correction for binomial proportion/efficiency 
@@ -166,18 +166,18 @@ Ostap::Math::wilson_score_continuity_interval
  *  @date 2015-09-17
  */
 // ============================================================================
-std::pair<double,double>
+Ostap::Math::Interval 
 Ostap::Math::arcsin_interval
 ( const unsigned long accepted  ,
   const unsigned long rejected  ,
   const double        conflevel )
 {
-  if ( 0 == accepted && 0 == rejected ) { return std::make_pair ( 0.0 , 1.0 ) ; }
+  if ( 0 == accepted && 0 == rejected ) { return Interval ( 0.0 , 1.0 ) ; }
   //
-  if ( 1 <= conflevel ) { return std::make_pair ( 0.0 , 1.0 ) ; }
+  if ( 1 <= conflevel ) { return Interval ( 0.0 , 1.0 ) ; }
   const double a = accepted ;
   const double p = a / ( a + rejected ) ;
-  if ( 0 >= conflevel  ) { return std::make_pair ( p , p )     ; }
+  if ( 0 >= conflevel  ) { return Interval ( p , p )     ; }
   //
   const double alpha = 1 - conflevel ;
   const double  z    = probit ( 1 - 0.5  * alpha ) ;
@@ -201,7 +201,7 @@ Ostap::Math::arcsin_interval
   const double h1  =
     0 == rejected ? 1.0 : std::sin ( asp + dx ) ;
   //
-  return std::make_pair ( l1 * l1  , h1 * h1  ) ;  
+  return Interval ( l1 * l1  , h1 * h1  ) ;  
 }
 // ============================================================================
 /*  Agresti-Coull interval with continuity correction for binomial proportion/efficiency 
@@ -213,18 +213,18 @@ Ostap::Math::arcsin_interval
  *  @date 2015-09-17
  */
 // ============================================================================
-std::pair<double,double>
+Ostap::Math::Interval 
 Ostap::Math::agresti_coull_interval
 ( const unsigned long accepted  ,
   const unsigned long rejected  ,
   const double        conflevel )
 {
-  if ( 0 == accepted && 0 == rejected ) { return std::make_pair ( 0.0 , 1.0 ) ; }
+  if ( 0 == accepted && 0 == rejected ) { return Interval ( 0.0 , 1.0 ) ; }
   //
-  if ( 1 <= conflevel ) { return std::make_pair ( 0.0 , 1.0 ) ; }
+  if ( 1 <= conflevel ) { return Interval ( 0.0 , 1.0 ) ; }
   const double a = accepted ;
   const double p = a / ( a + rejected ) ;
-  if ( 0 >= conflevel  ) { return std::make_pair ( p , p )     ; }
+  if ( 0 >= conflevel  ) { return Interval ( p , p )     ; }
   //
   const double alpha = 1 - conflevel ;
   const double  z    = probit ( 1 - 0.5  * alpha ) ;
@@ -237,7 +237,7 @@ Ostap::Math::agresti_coull_interval
   const double low  = std::max ( 0.0 , p1 - dx ) ;
   const double high = std::min ( 1.0 , p1 + dx ) ;
   //
-  return std::make_pair ( low , high ) ;  
+  return Interval ( low , high ) ;  
 }
 // ============================================================================
 /*  Jeffreys interval for binomial proportion/efficiency 
@@ -251,28 +251,26 @@ Ostap::Math::agresti_coull_interval
  *  @see http://en.wikipedia.org.wiki/Binomial_proportion_connfidence_interval
  */
 // ============================================================================
-std::pair<double,double>
+Ostap::Math::Interval 
 Ostap::Math::jeffreys_interval
 ( const unsigned long accepted  ,
   const unsigned long rejected  ,
   const double        conflevel )
 {
   //
-  if ( 0 == accepted && 0 == rejected ) { return std::make_pair ( 0.0 , 1.0 ) ; }
+  if ( 0 == accepted && 0 == rejected ) { return Interval ( 0.0 , 1.0 ) ; }
   //
-  if ( 1 <= conflevel ) { return std::make_pair ( 0.0 , 1.0 ) ; }
+  if ( 1 <= conflevel ) { return Interval ( 0.0 , 1.0 ) ; }
   const double a = accepted ;
   const double p = a / ( a + rejected ) ;
-  if ( 0 >= conflevel  ) { return std::make_pair ( p , p )     ; }
+  if ( 0 >= conflevel  ) { return Interval ( p , p )     ; }
   //
   const double alpha = 1 - conflevel ;
   //
-  const double low   =
-    0 == accepted ? 0.0 : ibeta_inv (  accepted + 0.5 , rejected + 0.5 ,     0.5 * alpha ) ;
-  const double high  =
-    0 == rejected ? 1.0 : ibeta_inv (  accepted + 0.5 , rejected + 0.5 , 1 - 0.5 * alpha ) ;
+  const double low   = 0 == accepted ? 0.0 : ibeta_inv (  accepted + 0.5 , rejected + 0.5 ,     0.5 * alpha ) ;
+  const double high  = 0 == rejected ? 1.0 : ibeta_inv (  accepted + 0.5 , rejected + 0.5 , 1 - 0.5 * alpha ) ;
   //
-  return std::make_pair ( low  , high ) ;
+  return Interval ( low  , high ) ;
 }
 // ============================================================================
 /* Clopper-Pearson interval for binomial proportion/efficiency 
@@ -285,28 +283,26 @@ Ostap::Math::jeffreys_interval
  *  @date 2015-09-17
  */
 // ============================================================================
-std::pair<double,double>
+Ostap::Math::Interval 
 Ostap::Math::clopper_pearson_interval
 ( const unsigned long accepted  ,
   const unsigned long rejected  ,
   const double        conflevel )
 {
   //
-  if ( 0 == accepted && 0 == rejected ) { return std::make_pair ( 0.0 , 1.0 ) ; }
+  if ( 0 == accepted && 0 == rejected ) { return Interval ( 0.0 , 1.0 ) ; }
   //
-  if ( 1 <= conflevel ) { return std::make_pair ( 0.0 , 1.0 ) ; }
+  if ( 1 <= conflevel ) { return Interval ( 0.0 , 1.0 ) ; }
   const double a = accepted ;
   const double p = a / ( a + rejected ) ;
-  if ( 0 >= conflevel  ) { return std::make_pair ( p , p )     ; }
+  if ( 0 >= conflevel  ) { return Interval ( p , p )     ; }
   //
   const double alpha = 1 - conflevel ;
   //
-  const double low   =
-    0 == accepted ? 0.0 : ibeta_inv (  accepted     , rejected + 1 ,     0.5 * alpha ) ;
-  const double high  =
-    0 == rejected ? 1.0 : ibeta_inv (  accepted + 1 , rejected     , 1 - 0.5 * alpha ) ;
+  const double low   = 0 == accepted ? 0.0 : ibeta_inv (  accepted     , rejected + 1 ,     0.5 * alpha ) ;
+  const double high  = 0 == rejected ? 1.0 : ibeta_inv (  accepted + 1 , rejected     , 1 - 0.5 * alpha ) ;
   //
-  return std::make_pair ( low  , high ) ;
+  return Interval ( low  , high ) ;
 }
 // ============================================================================
 

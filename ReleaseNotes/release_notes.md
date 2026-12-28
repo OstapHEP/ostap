@@ -1,3 +1,15 @@
+## New features
+
+   1. Add priminite classes `Ostap::Math::Interval` and `Ostap::Math::ValueRange`	
+   1. Make use of new classes for bonomal intervals 
+   1. Empirical cunmulative distribution functions: Add method to estimaet the uncertainties for quantile functions 
+      
+   
+## Bug fixes
+
+## Backward incompatible
+
+
 # v3.9.1.0
 
 ## New features 

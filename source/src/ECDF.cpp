@@ -472,6 +472,18 @@ double Ostap::Math::ECDF::quantile
 ( const double                               p ,
   const Ostap::QuantileTypes::HyndmanFanType t ) const
 {
+  //
+  Ostap::Assert ( !empty() ,
+		  "ECDF is empty!"                      ,
+                  "Ostap::Math::ECDF::quantile"         ,
+		  EMPTY_CONTAINER , __FILE__ , __LINE__ ) ;
+		  
+  Ostap::Assert ( 0 < p && p < 1 ,
+                  "Invalid probability" ,
+                  "Ostap::Math::ECDF::quantile" ,
+                  INVALID_PROBABILITY , __FILE__ , __LINE__ ) ;
+  //
+  if      ( !p     || s_zero  ( p     ) || p < 0 ) { return low_edge  () ; }
   if      ( !p     || s_zero  ( p     ) || p < 0 ) { return low_edge  () ; }
   else if ( 1 == p || s_equal ( p , 1 ) || p > 1 ) { return high_edge () ; }
 
@@ -488,13 +500,20 @@ double Ostap::Math::ECDF::quantile
 ( const double                                     p ,
   const Ostap::QuantileTypes::HarrellDavisType& /* t */ ) const
 {
-  if      ( !p     || s_zero  ( p     ) || p < 0 ) { return low_edge  () ; }
-  else if ( 1 == p || s_equal ( p , 1 ) || p > 1 ) { return high_edge () ; }
-
+  //
+  Ostap::Assert ( !empty() ,
+		  "ECDF is empty!"                      ,
+                  "Ostap::Math::ECDF::quantile"         ,
+		  EMPTY_CONTAINER , __FILE__ , __LINE__ ) ;
+  //
   Ostap::Assert ( 0 < p && p < 1 ,
                   "Invalid probability" ,
                   "Ostap::Math::ECDF::quantile" ,
                   INVALID_PROBABILITY , __FILE__ , __LINE__ ) ;
+  //
+  if      ( !p     || s_zero  ( p     ) || p < 0 ) { return low_edge  () ; }
+  else if ( 1 == p || s_equal ( p , 1 ) || p > 1 ) { return high_edge () ; }
+
   if ( 1 == size() ) { return m_data.front() ; }
   const Ostap::Math::HarrellDavis estimator { false } ;
   return estimator.quantile ( m_data.begin () , m_data.end () , p ) ;
@@ -504,9 +523,20 @@ double Ostap::Math::ECDF::quantile
 ( const double                                p  ,
   const Ostap::QuantileTypes::ABQuantileType& ab ) const
 {
+  //
+  Ostap::Assert ( !empty() ,
+		  "ECDF is empty!"                      ,
+                  "Ostap::Math::ECDF::quantile"         ,
+		  EMPTY_CONTAINER , __FILE__ , __LINE__ ) ;
+  //
+  Ostap::Assert ( 0 < p && p < 1 ,
+                  "Invalid probability" ,
+                  "Ostap::Math::ECDF::quantile" ,
+                  INVALID_PROBABILITY , __FILE__ , __LINE__ ) ;
+  //
   if      ( !p     || s_zero  ( p     ) || p < 0 ) { return low_edge  () ; }
   else if ( 1 == p || s_equal ( p , 1 ) || p > 1 ) { return high_edge () ; }
-
+  //
   Ostap::Assert ( 0 < p && p < 1 ,
                   "Invalid probability" ,
                   "Ostap::Math::ECDF::quantile" ,
@@ -515,6 +545,134 @@ double Ostap::Math::ECDF::quantile
   const Ostap::Math::ABQuantile estimator { ab , false } ;
   return estimator.quantile ( m_data.begin () , m_data.end () , p ) ;
 }
+// ============================================================================
+/*  Estimates the uncertainty on the position of quantile @p p directly
+ *        in units of coordinate @c x using order statistics.
+ *
+ * - Avoids both local density estimation and bootstrapping.
+ * - Automatically accounts for asymmetry and heavy tails 
+ *
+ * @par Algorithm
+ * 1. Sort the sample of @c N events (e.g., @c N = 1000 toys):
+ *    @f$ x_{(0)} \le x_{(1)} \le \dots \le x_{(N-1)} @f$.
+ * 2. Locate the nominal quantile near index @f$ k_0 = p(N - 1) @f$.
+ * 3. Because the count below the threshold is binomial, the rank (index)
+ *    standard deviation is:
+ *    @f[
+ *      \Delta k = \sqrt{N p (1 - p)}
+ *    @f]
+ *    For @c N = 1000 and @c p = 0.16 (or @c 0.84), @f$ \Delta k \approx 11.6 @f$
+ *    (about 12 events).
+ * 4. Read off the @f$\pm 1\sigma@f$ band directly in coordinate @c x:
+ *    @f$ x_{\text{lo}} = x_{(k_0 - \Delta k)} @f$,
+ *    @f$ x_{\text{hi}} = x_{(k_0 + \Delta k)} @f$.
+ *    For @c N = 1000, @c p = 0.16 corresponds roughly to indices 148 and 172,
+ *    and @c p = 0.84 to 828 and 852.
+ */
+// ============================================================================
+Ostap::Math::ValueRange
+Ostap::Math::ECDF::quantile_estimate
+( const double                                     p     , 
+  const Ostap::QuantileTypes::ABQuantileType&      ab    ) const
+{
+  const double          q     = quantile ( p , ab ) ;  
+  const Data::size_type n     = size () ;
+  //
+  const double          k2    = n * p * ( 1 - p )  ;
+  const Data::size_type k     = Ostap::Math::round ( std::ceil ( std::sqrt ( k2 ) ) ) ;
+  const Data::size_type i     = Ostap::Math::round ( std::ceil ( p *  ( n - 1 ) ) ) ;
+  //
+  const double          low   =       k <= i ?  m_data [ i - k ] : xmin () ;
+  const double          high  =  i + k  <  n ?  m_data [ i + k ] : xmax () ;
+  //
+  return ValueRange ( q , low , high ) ;
+}
+// ============================================================================
+/* Estimates the uncertainty on the position of quantile @p p directly
+ *        in units of coordinate @c x using order statistics.
+ *
+ * - Avoids both local density estimation and bootstrapping.
+ * - Automatically accounts for asymmetry and heavy tails (
+ *
+ * @par Algorithm
+ * 1. Sort the sample of @c N events (e.g., @c N = 1000 toys):
+ *    @f$ x_{(0)} \le x_{(1)} \le \dots \le x_{(N-1)} @f$.
+ * 2. Locate the nominal quantile near index @f$ k_0 = p(N - 1) @f$.
+ * 3. Because the count below the threshold is binomial, the rank (index)
+ *    standard deviation is:
+ *    @f[
+ *      \Delta k = \sqrt{N p (1 - p)}
+ *    @f]
+ *    For @c N = 1000 and @c p = 0.16 (or @c 0.84), @f$ \Delta k \approx 11.6 @f$
+ *    (about 12 events).
+ * 4. Read off the @f$\pm 1\sigma@f$ band directly in coordinate @c x:
+ *    @f$ x_{\text{lo}} = x_{(k_0 - \Delta k)} @f$,
+ *    @f$ x_{\text{hi}} = x_{(k_0 + \Delta k)} @f$.
+ *    For @c N = 1000, @c p = 0.16 corresponds roughly to indices 148 and 172,
+ *    and @c p = 0.84 to 828 and 852.
+ */
+// ============================================================================
+Ostap::Math::ValueRange
+Ostap::Math::ECDF::quantile_estimate
+( const double                                  p     , 
+  const Ostap::QuantileTypes::HarrellDavisType& t ) const
+{
+  const double          q     = quantile ( p , t  ) ;  
+  const Data::size_type n     = size () ;
+  //
+  const double          k2    = n * p * ( 1 - p )  ;
+  const Data::size_type k     = Ostap::Math::round ( std::ceil ( std::sqrt ( k2 ) ) ) ;
+  const Data::size_type i     = Ostap::Math::round ( std::ceil ( p *  ( n - 1 ) ) ) ;
+  //
+  const double          low   =       k <= i ?  m_data [ i - k ] : xmin () ;
+  const double          high  =  i + k  <  n ?  m_data [ i + k ] : xmax () ;
+  //
+  return ValueRange ( q , low , high ) ;
+}
+// ============================================================================
+/*  Estimates the uncertainty on the position of quantile @p p directly
+ *        in units of coordinate @c x using order statistics.
+ *
+ * - Avoids both local density estimation and bootstrapping.
+ * - Automatically accounts for asymmetry and heavy tails (
+ *
+ * @par Algorithm
+ * 1. Sort the sample of @c N events (e.g., @c N = 1000 toys):
+ *    @f$ x_{(0)} \le x_{(1)} \le \dots \le x_{(N-1)} @f$.
+ * 2. Locate the nominal quantile near index @f$ k_0 = p(N - 1) @f$.
+ * 3. Because the count below the threshold is binomial, the rank (index)
+ *    standard deviation is:
+ *    @f[
+ *      \Delta k = \sqrt{N p (1 - p)}
+ *    @f]
+ *    For @c N = 1000 and @c p = 0.16 (or @c 0.84), @f$ \Delta k \approx 11.6 @f$
+ *    (about 12 events).
+ * 4. Read off the @f$\pm 1\sigma@f$ band directly in coordinate @c x:
+ *    @f$ x_{\text{lo}} = x_{(k_0 - \Delta k)} @f$,
+ *    @f$ x_{\text{hi}} = x_{(k_0 + \Delta k)} @f$.
+ *    For @c N = 1000, @c p = 0.16 corresponds roughly to indices 148 and 172,
+ *    and @c p = 0.84 to 828 and 852.
+ */
+// ============================================================================
+Ostap::Math::ValueRange
+Ostap::Math::ECDF::quantile_estimate
+( const double                                     p     , 
+  const Ostap::QuantileTypes::HyndmanFanType       t ) const
+{
+  const double          q     = quantile ( p , t  ) ;  
+  const Data::size_type n     = size () ;
+  //
+  const double          k2    = n * p * ( 1 - p )  ;
+  const Data::size_type k     = Ostap::Math::round ( std::ceil ( std::sqrt ( k2 ) ) ) ;
+  const Data::size_type i     = Ostap::Math::round ( std::ceil ( p *  ( n - 1 ) ) ) ;
+  //
+  const double          low   =       k <= i ?  m_data [ i - k ] : xmin () ;
+  const double          high  =  i + k  <  n ?  m_data [ i + k ] : xmax () ;
+  //
+  return ValueRange ( q , low , high ) ;
+}
+// ============================================================================
+  
 // ============================================================================
 std::vector<double>
 Ostap::Math::ECDF::quantiles
@@ -1058,13 +1216,21 @@ double Ostap::Math::WECDF::quantile
 ( const double                                     p ,
   const Ostap::QuantileTypes::HarrellDavisType& /* t */ ) const
 {
-  if      ( !p     || s_zero  ( p     ) || p < 0 ) { return low_edge  () ; }
-  else if ( 1 == p || s_equal ( p , 1 ) || p > 1 ) { return high_edge () ; }
-
+  //
+  Ostap::Assert ( !empty() && 0 < sumw ()                              ,
+		  "WECDF is empty or sume of weights is non-positive!" ,
+                  "Ostap::Math::WECDF::quantile"                       ,
+		  EMPTY_CONTAINER , __FILE__ , __LINE__                ) ;
+		  
+  //
   Ostap::Assert ( 0 < p && p < 1 ,
                   "Invalid probability" ,
                   "Ostap::Math::WECDF::quantile" ,
                   INVALID_PROBABILITY , __FILE__ , __LINE__ ) ;
+
+  if      ( !p     || s_zero  ( p     ) || p < 0 ) { return low_edge  () ; }
+  else if ( 1 == p || s_equal ( p , 1 ) || p > 1 ) { return high_edge () ; }
+
   const double w  = sumw  () ;
   const double w2 = sumw2 () ;
   Ostap::Assert ( 0 < w  , "Invalid sum of weights!"         , "Ostap::Math::WECDF::quantile" , INVALID_SUMW  , __FILE__ , __LINE__ ) ;
@@ -1098,6 +1264,61 @@ Ostap::Math::WECDF::quantiles
   const Ostap::Math::WHarrellDavis estimator { false } ;
   return estimator.quantiles ( m_data.begin () , m_data.end () , p , w , w2 ) ;
 }
+// ============================================================================
+/* Estimates the weighted quantile @p p and its approximate
+ *         @f$\pm 1\sigma@f$ range in data units using the effective sample
+ *         size @c nEff() and cumulative-weight rank shift.
+ *
+ * Weighted counterpart of @c ECDF::quantile_estimate(): instead of shifting
+ * a raw index by @f$\pm\Delta k@f$, shifts the probability by
+ * @f$\Delta p = \sqrt{p(1 - p) / N_{\text{eff}}}@f$ and evaluates
+ * @c quantile() at the clamped boundaries.
+ *
+ * @param p  Quantile probability in @f$[0, 1]@f$.
+ * @return @c ValueRange containing the nominal quantile and lower/upper bounds.
+ */
+// ============================================================================
+Ostap::Math::ValueRange
+Ostap::Math::WECDF::quantile_estimate
+( const double                                     p  ,
+  const Ostap::QuantileTypes::HarrellDavisType&    t  ) const
+{
+  const double q     = quantile ( p , t ) ;
+  const double n_eff = nEff () ;
+  
+  const double dp    = std::sqrt ( p * ( 1.0 - p ) / n_eff ) ;
+  const double p_lo  = std::max ( 0.0 , p - dp ) ;
+  const double p_hi  = std::min ( 1.0 , p + dp ) ;
+
+  const double low   = ( p_lo > 0.0 ) ? quantile ( p_lo , t ) : xmin () ;
+  const double high  = ( p_hi < 1.0 ) ? quantile ( p_hi , t ) : xmax () ;
+
+  return ValueRange ( q , low , high ) ;
+}
+// ============================================================================
+// ============================================================================
+/* Estimates the weighted quantile @p p and its approximate
+ *         @f$\pm 1\sigma@f$ range in data units using the effective sample
+ *         size @c nEff() and cumulative-weight rank shift.
+ *
+ * Weighted counterpart of @c ECDF::quantile_estimate(): instead of shifting
+ * a raw index by @f$\pm\Delta k@f$, shifts the probability by
+ * @f$\Delta p = \sqrt{p(1 - p) / N_{\text{eff}}}@f$ and evaluates
+ * @c quantile() at the clamped boundaries.
+ *
+ * @param p  Quantile probability in @f$[0, 1]@f$.
+ * @return @c ValueRange containing the nominal quantile and lower/upper bounds.
+ */
+// ============================================================================
+Ostap::Math::ValueRange
+Ostap::Math::WECDF::quantile_estimate
+( const double                                     p  ) const 
+{
+  const Ostap::QuantileTypes::HarrellDavisType t {} ;
+  return quantile_estimate ( p , t ) ;
+}
+// ============================================================================
+// project weighted data into a 1D ROOT histogram
 // ============================================================================
 void Ostap::Math::WECDF::project
 ( TH1& histo ) const

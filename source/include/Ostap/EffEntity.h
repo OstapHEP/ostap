@@ -13,6 +13,7 @@
 // Ostap
 // ============================================================================
 #include "Ostap/Statistic.h"
+#include "Ostap/Interval.h"
 #include "Ostap/ValueWithError.h"
 // ============================================================================
 namespace Ostap
@@ -28,7 +29,8 @@ namespace Ostap
     /// the  content type: Number of entries  
     typedef  std::uintmax_t          size_type ;
     /// interval type
-    typedef std::pair<double,double> Interval  ; 
+    // typedef std::pair<double,double> Interval  ; 
+    typedef Ostap::Math::Interval    Interval  ; 
     // ======================================================================
   public:
     // ======================================================================

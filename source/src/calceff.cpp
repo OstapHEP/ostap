@@ -15,6 +15,7 @@
 // Ostap
 // ============================================================================
 #include "Ostap/Binomial.h"
+#include "Ostap/Interval.h"
 #include "Ostap/MoreMath.h"
 #include "Ostap/Hash.h"
 #include "Ostap/LinAlg.h"
@@ -64,24 +65,24 @@ namespace
  *  @see DOI: 10.2172/15017262
  */
 // ============================================================================
-std::pair<double,double>
+Ostap::Math::Interval 
 Ostap::Math::bayes_interval
 ( const unsigned long accepted  ,
   const unsigned long rejected  ,
   const double        conflevel )
 {
-  if ( 0 == accepted && 0 == rejected              ) { return std::make_pair ( 0.0 , 1.0 ) ; }
-  if ( 1 <= conflevel || s_equal ( conflevel , 1 ) ) { return std::make_pair ( 0.0 , 1.0 ) ; }
+  if ( 0 == accepted && 0 == rejected              ) { return Interval ( 0.0 , 1.0 ) ; }
+  if ( 1 <= conflevel || s_equal ( conflevel , 1 ) ) { return Interval ( 0.0 , 1.0 ) ; }
   //
   const double a = accepted ;
   const double e = a / ( a + rejected ) ;
-  if ( 0 >= conflevel || s_zero ( conflevel ) ) { return std::make_pair ( e , e ) ; }
+  if ( 0 >= conflevel || s_zero ( conflevel ) ) { return Interval ( e , e ) ; }
   //
-  if ( !accepted ) { return std::make_pair ( 0.0 , 1 - std::pow ( 1 - conflevel , 1.0 / ( rejected + 1 ) )       ) ; }
-  if ( !rejected ) { return std::make_pair (           std::pow ( 1 - conflevel , 1.0 / ( accepted + 1 ) ) , 1.0 ) ; }  
+  if ( !accepted ) { return Interval ( 0.0 , 1 - std::pow ( 1 - conflevel , 1.0 / ( rejected + 1 ) )       ) ; }
+  if ( !rejected ) { return Interval (           std::pow ( 1 - conflevel , 1.0 / ( accepted + 1 ) ) , 1.0 ) ; }  
   ///
   typedef std::tuple<unsigned long,unsigned long,double> KEY    ;
-  typedef std::pair<double,double>                       RESULT ; 
+  typedef Interval                                       RESULT ; 
   typedef std::map<KEY,RESULT>                           MAP    ;
   typedef SyncedCache<MAP>                               CACHE  ;
   ///

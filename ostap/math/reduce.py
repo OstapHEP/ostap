@@ -359,7 +359,6 @@ def abs_factory ( arg , *args ) :
     
     return Ostap.Math.Interpolation.Abscissas ( arg , *args ) 
 
-
 # =============================================================================
 ## Reduce interpolation abscissas 
 def abs_reduce ( a ) :

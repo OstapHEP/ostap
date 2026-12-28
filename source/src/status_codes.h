@@ -111,8 +111,9 @@ namespace
     INVALID_SUMW                   = 871 ,    
     INVALID_SUMW2                  = 872 ,
     //
-    INVALID_DATA_WEIGHT            = 873 ,
-    INVALID_PRESCALE               = 874 , 
+    INVALID_DATA_WEIGHT            = 873 ,    
+    INVALID_PRESCALE               = 874 ,
+    EMPTY_CONTAINER                = 875 ,    
     // =========================================================================
     ERROR_BOOK_MVA                 = 880 ,
     INVALID_CHOPPING_SIZE          = 881 ,
@@ -136,6 +137,8 @@ namespace
     INVALID_MASSES                 = 915 , 
     INVALID_INDEX                  = 916 , 
     INVALID_INDICES                = 917 , 
+    INVALID_INTERVAL               = 918 , 
+    INVALID_VALUE_RANGE            = 919 , 
     // =========================================================================
     MATRIX_ALLOCATION_FAILURE      = 920 ,
     VECTOR_ALLOCATION_FAILURE      = 921 ,    

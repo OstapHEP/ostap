@@ -21,8 +21,10 @@
 """
 # ============================================================================= 
 __all__     = (
-    'VE'  ,  # Value with error  
-    'VVE' ,  # vector of values with errors
+    'VE'       ,  # Value with error  
+    'VVE'      ,  # vector of values with errors
+    'Interval' ,  # interval of values 
+    'VR'       ,  # Value with range 
     )
 # ============================================================================= 
 from   ostap.math.math_base  import Ostap, std , iszero, isequal
@@ -38,6 +40,8 @@ logger = getLogger ( 'ostap.math.ve' )
 # ============================================================================= 
 
 VE        = Ostap.Math.ValueWithError
+Interval  = Ostap.Math.Interval
+VR        = Ostap.Math.ValueRange 
 VVE       = std.vector ( VE )
 
 VE.Vector = VVE
@@ -81,14 +85,6 @@ for t in ( Ostap.Math.ValueWithError         ,
         t._new_str_ = t.toString
         t.__str__   = t.toString
         t.__repr__  = t.toString
-
-
-## ve_fmt = '%%+.4g %s %%-.4g' % plus_minus 
-## def _ve_str_ ( ve ) : return ve.toString ( ve_fmt )
-def _ve_str_ ( ve ) : return nice_ve ( ve , precision = 3 , width = 4 ) 
-
-Ostap.Math.ValueWithError .__str__  = _ve_str_
-Ostap.Math.ValueWithError .__repr__ = _ve_str_
 
 # ============================================================================= 
 ## Calculate the "effective" background-to-signal ratio from the valeu 
@@ -510,7 +506,7 @@ def fmt_pretty_ve ( value               , * ,
     """ Formats for nice printout of the ValueWithError object  ( string + exponent)
     >>> fmt , fmtv , fmte , expo = fmt_pretty_ve ( number ) 
     """
-    assert isinstance ( value , VE ) , "Invalid `value' parameter: %s" % typename ( value )
+    if not isinstance ( value , VE ) : raise TypeError ( "Invalid `value' parameter: %s" % typename ( value ) ) 
     ## decode object           
     v , e = value.value () , max ( 0 , value.error () )
     from ostap.logger.pretty import fmt_pretty_error 
@@ -520,6 +516,54 @@ def fmt_pretty_ve ( value               , * ,
                               parentheses = parentheses ,
                               with_sign   = with_sign   ,
                               latex       = latex       )
+
+# ===================================================================================
+## Formats for nice printout of the Interval object  ( string + exponent)
+#  @code
+#  fmt , expo = fmt_pretty_interval ( number ) 
+#  @endcode
+#  @return nice string and the separate exponent 
+def fmt_pretty_interval ( value               , * , 
+                          width       = 6     ,
+                          precision   = 4     ,
+                          with_sign   = True  ,
+                          latex       = False ) :
+    """ Formats for nice printout of the ValueWithError object  ( string + exponent)
+    >>> fmt , expo = fmt_pretty_interval ( number ) 
+    """
+    if not isinstance ( value , Interval ) : raise TypeError ( "Invalid `value' parameter: %s" % typename ( value ) ) 
+    ## decode object
+    l , h = value 
+    from ostap.logger.pretty import fmt_pretty_values 
+    return fmt_pretty_values ( l , h , 
+                               width       = width       ,
+                               precision   = precision   ,
+                               with_sign   = with_sign   ,
+                               latex       = latex       )
+
+# ===================================================================================
+## Formats for nice printout of the ValueRange object  ( string + exponent)
+#  @code
+#  fmt , expo = fmt_pretty_value_range ( number ) 
+#  @endcode
+#  @return nice string and the separate exponent 
+def fmt_pretty_value_range ( value               , * , 
+                             width       = 6     ,
+                             precision   = 4     ,
+                             with_sign   = True  ,
+                             latex       = False ) :
+    """ Formats for nice printout of the ValueRange object  ( string + exponent)
+    >>> fmt , expo = fmt_pretty_value_range ( number ) 
+    """
+    if not isinstance ( value , VR ) : raise TypeError ( "Invalid `value' parameter: %s" % typename ( value ) ) 
+    ## decode object
+    v , l , h = value 
+    from ostap.logger.pretty import fmt_pretty_values 
+    return fmt_pretty_values ( v , l , h , 
+                               width       = width       ,
+                               precision   = precision   ,
+                               with_sign   = with_sign   ,
+                               latex       = latex       )
 
 # =============================================================================
 ## Formats for nice printout of several ValueWithError object  ( string + exponent)
@@ -570,7 +614,7 @@ def pretty_ve ( value               , * ,
     - return nice stirng and the separate exponent 
     >>> s , expo = pretty_ve ( number ) 
     """
-    assert isinstance ( value , VE ) , "Invalid `value' parameter: %s" % typename ( value )
+    if not isinstance ( value , VE ) : raise TypeError ( "Invalid `value' parameter: %s" % typename ( value ) ) 
     ## decode object
     v , e =  value.value () , max ( 0 , value.error () )
     
@@ -587,6 +631,87 @@ def pretty_ve ( value               , * ,
                           parentheses = parentheses ,
                           latex       = latex       ,
                           strip       = strip       )
+
+
+# =============================================================================
+## nice printout of the Interval object  ( string + exponent)
+#  @code
+#  s , expo = pretty_interval ( number ) 
+#  @endcode
+#  @return nice string and the separate exponent 
+def pretty_interval ( value               , * , 
+                      width       = 7     ,
+                      precision   = 5     ,
+                      with_sign   = True  , 
+                      parentheses = True  ,
+                      latex       = False ,
+                      strip       = False ) :
+    """ Nice printout of the Interval object  ( string + exponent)
+    - return nice stirng and the separate exponent 
+    >>> s , expo = pretty_interval ( number ) 
+    """
+    if not isinstance ( value , Interval ) : raise TypeError ( "Invalid `value' parameter: %s" % typename ( value ) )
+    ##
+    fmt , expo = fmt_pretty_interval ( value       = value       ,
+                                       width       = width       ,
+                                       precision   = precision   ,
+                                       with_sign   = with_sign   , 
+                                       latex       = latex       )
+    ## unpack 
+    l , h = value
+    if expo :
+        l = l / 10 ** expo 
+        h = h / 10 ** expo
+    ##
+    l = fmt % l 
+    h = fmt % h
+    ##
+    if parentheses : result = '(%s,%s)' % ( l , h )
+    else           : result = '%s,%s'   % ( l , h )
+    # 
+    return result , expo 
+
+# =============================================================================
+## nice printout of the ValueRange object  ( string + exponent)
+#  @code
+#  s , expo = pretty_value_range( number ) 
+#  @endcode
+#  @return nice string and the separate exponent 
+def pretty_value_range ( value               , * , 
+                         width       = 7     ,
+                         precision   = 5     ,
+                         with_sign   = True  , 
+                         parentheses = True  ,
+                         latex       = False ,
+                         strip       = False ) :
+    """ Nice printout of the ValueRange object  ( string + exponent)
+    - return nice stirng and the separate exponent 
+    >>> s , expo = pretty_value_range ( number ) 
+    """
+    if not isinstance ( value , VR ) : raise TypeError ( "Invalid `value' parameter: %s" % typename ( value ) )
+    ##
+    fmt , expo = fmt_pretty_value_range ( value       = value       ,
+                                          width       = width       ,
+                                          precision   = precision   ,
+                                          with_sign   = with_sign   , 
+                                          latex       = latex       )
+    ## unpack 
+    v , l , h = value
+    if expo :
+        v = v / 10 ** expo 
+        l = l / 10 ** expo 
+        h = h / 10 ** expo
+    ##
+    v = fmt % v 
+    l = fmt % l 
+    h = fmt % h
+    ##
+    if parentheses : result = '(%s,low=%s,high=%s)' % ( v , l , h )
+    else           : result = '%s,low=%s,high=%s'   % ( v , l , h )
+    # 
+    return result , expo 
+
+pretty_vr = pretty_value_range
 
 # =============================================================================
 ## nice ready-to-use printout of the ValueWithError object  ( string + exponent)
@@ -619,31 +744,86 @@ def nice_ve ( value               , * ,
     ##
     return result.strip() if strip else result 
 
+# =============================================================================
+## nice ready-to-use printout of the Interval object  ( string + exponent)
+#  @code
+#  result =  nice_interval ( number ) 
+#  @endcode
+#  @return nice string 
+def nice_interval ( value               , * , 
+                    width       = 7     ,
+                    precision   = 5     ,
+                    with_sign   = True  , 
+                    parentheses = True  ,
+                    latex       = False ,
+                    strip       = False ) :
+    """ Nice ready-to-use printout of the Interval object  ( string + exponent)
+    >>> result =  nice_interval ( number ) 
+    """    
+    result, expo = pretty_interval ( value                     ,
+                                     width       = width       ,
+                                     precision   = precision   ,
+                                     with_sign   = with_sign   , 
+                                     parentheses = parentheses ,
+                                     latex       = latex       )
+    
+    from ostap.logger.pretty import format_pow10 
+    if   expo and latex : result = '%s %s 10^{%+d}' % ( result , '\\times' , expo                  )
+    elif expo           : result = '%s %s %s'       % ( result , times     , format_pow10 ( expo ) )
+    ##
+    return result.strip() if strip else result 
+
+# =============================================================================
+## nice ready-to-use printout of the ValueRange object  ( string + exponent)
+#  @code
+#  result =  nice_value_range( number ) 
+#  @endcode
+#  @return nice string 
+def nice_value_range ( value               , * , 
+                       width       = 7     ,
+                       precision   = 5     ,
+                       with_sign   = True  , 
+                       parentheses = True  ,
+                       latex       = False ,
+                       strip       = False ) :
+    """ Nice ready-to-use printout of the ValueRange object  ( string + exponent)
+    >>> result =  nice_value_range ( number ) 
+    """    
+    result, expo = pretty_value_range  ( value                     ,
+                                         width       = width       ,
+                                         precision   = precision   ,
+                                         with_sign   = with_sign   , 
+                                         parentheses = parentheses ,
+                                         latex       = latex       )
+    
+    from ostap.logger.pretty import format_pow10 
+    if   expo and latex : result = '%s %s 10^{%+d}' % ( result , '\\times' , expo                  )
+    elif expo           : result = '%s %s %s'       % ( result , times     , format_pow10 ( expo ) )
+    ##
+    return result.strip() if strip else result 
+
+
+nice_vr = nice_value_range
+
+def _ve_str_       ( ve ) : return nice_ve       ( ve , precision = 3 , width = 4 ) 
+def _interval_str_ ( ve ) : return nice_interval ( ve , precision = 3 , width = 4 ) 
+def _vr_str_       ( ve ) : return nice_vr       ( ve , precision = 3 , width = 4 ) 
+
+Ostap.Math.ValueWithError .__str__  = _ve_str_
+Ostap.Math.ValueWithError .__repr__ = _ve_str_
+Ostap.Math.Interval       .__str__  = _interval_str_
+Ostap.Math.Interval       .__repr__ = _interval_str_
+Ostap.Math.ValueRange     .__str__  = _vr_str_
+Ostap.Math.ValueRange     .__repr__ = _vr_str_
+
+
 # ==============================================================================
 Ostap.Math.ValueWithError.pretty_print = pretty_ve 
 Ostap.Math.ValueWithError.nice_print   = nice_ve 
-
-# ==============================================================================
-## factory for unpickling of <code>Ostap::Math::ValueWithError</code>
-#  @see Ostap::Math::ValueWithError
-def ve_factory ( value , cov2 ) :
-    """ Factory for unpickling of <code>Ostap::Math::ValueWithError</code>
-    - see Ostap::Math::ValueWithError
-    """
-    return VE ( value , cov2 ) 
-    
-# =============================================================================
-## reduce <code>Ostap::Math::ValueWithError</code>
-#  @see Ostap::Math::ValueWithError
-def ve_reduce ( v ) :
-    """ Reduce `Ostap.Math.ValueWithError`
-    - see Ostap.Math.ValueWithError
-    """
-    return ve_factory , ( v.value() , v.cov2() )
-
-Ostap.Math.ValueWithError.__reduce__ = ve_reduce
-
-# =============================================================================
+Ostap.Math.Interval      .pretty_print = pretty_interval 
+Ostap.Math.Interval      .nice_print   = nice_interval 
+Ostap.Math.ValueRange    .pretty_print = pretty_value_range 
+Ostap.Math.ValueRange    .nice_print   = nice_value_range
 
 # ====================================================================================
 ## make a rounding according to PDG prescription
@@ -723,7 +903,103 @@ def _ve_pdg_format_ ( ve , latex = False ) :
 
 VE.pdg        = _ve_pdg_
 VE.pdg_format = _ve_pdg_format_ 
+
+
+# ==============================================================================
+## iterator for unpacking interval
+#  @code
+#  interval = ...
+#  low ,high = interval 
+#  @endcode
+#  @see Ostap::Math::Interval 
+def _interval_iter_ ( v ) :
+    """ Iterator for unpacking interval
+    - see `Ostap.Math.Interval`
+    >>> interval = ...
+    >>> low ,high = interval
+    """
+    yield v.low  ()
+    yield v.high ()
+
+# ==============================================================================
+## iterator for unpacking ValueRange 
+#  @code
+#  vrng = ...
+#  value , low ,high = vrng 
+#  @endcode 
+#  @see Ostap::Math::ValueRange 
+def _vr_iter_ ( v ) :
+    """ Iterator for unpacking ValueRange 
+    - see `Ostap.Math.ValueRange`
+    >>> vrng = ...
+    >>> value , low ,high = vrng 
+    """
+    yield v.value ()
+    yield v.low   ()
+    yield v.high  ()
     
+Interval.__iter__ = _interval_iter_
+VR      .__iter__ = _vr_iter_
+
+# ==============================================================================
+## factory for unpickling of <code>Ostap::Math::ValueWithError</code>
+#  @see Ostap::Math::ValueWithError
+def ve_factory ( value , cov2 ) :
+    """ Factory for unpickling of <code>Ostap::Math::ValueWithError</code>
+    - see Ostap::Math::ValueWithError
+    """
+    return VE ( value , cov2 ) 
+    
+# =============================================================================
+## reduce <code>Ostap::Math::ValueWithError</code>
+#  @see Ostap::Math::ValueWithError
+def ve_reduce ( v ) :
+    """ Reduce `Ostap.Math.ValueWithError`
+    - see Ostap.Math.ValueWithError
+    """
+    return ve_factory , ( v.value() , v.cov2() )
+
+# ==============================================================================
+## factory for unpickling of <code>Ostap::Math::Interval</code>
+#  @see Ostap::Math::Interval 
+def interval_factory ( low , high ) :
+    """ Factory for unpickling of <code>Ostap::Math::Interval</code>
+    - see Ostap::Math::Interval
+    """
+    return  Interval ( low , high ) 
+    
+# =============================================================================
+## reduce <code>Ostap::Math::Interval</code>
+#  @see Ostap::Math::Interval
+def interval_reduce ( v ) :
+    """ Reduce `Ostap.Math.Interval`
+    - see Ostap.Math.Interval
+    """
+    return interval_factory , ( v.low () , v.high () )
+
+# ==============================================================================
+## factory for unpickling of <code>Ostap::Math::ValueRange</code>
+#  @see Ostap::Math::ValueRange 
+def vr_factory ( value , low , high ) :
+    """ Factory for unpickling of <code>Ostap::Math::ValueRange</code>
+    - see Ostap::Math::ValueRange
+    """
+    return VR ( value , low , high ) 
+    
+# =============================================================================
+## reduce <code>Ostap::Math::ValueRange</code>
+#  @see Ostap::Math::ValueRange
+def vr_reduce ( v ) :
+    """ Reduce `Ostap.Math.ValueRange`
+    - see Ostap.Math.ValueRange 
+    """
+    return vr_factory , ( v.value() , v.low() , v.high () )
+
+
+Ostap.Math.ValueWithError .__reduce__ = ve_reduce
+Ostap.Math.Interval       .__reduce__ = interval_reduce
+Ostap.Math.ValueRange     .__reduce__ = vr_reduce
+
 # =============================================================================
 ## decorated classes 
 _decorated_classes_  = (
@@ -731,40 +1007,49 @@ _decorated_classes_  = (
     Ostap.Math.ValueWithError.Vector  ,
     Ostap.Math.Point3DWithError       ,
     Ostap.Math.Vector3DWithError      ,
-    Ostap.Math.LorentzVectorWithError )
+    Ostap.Math.LorentzVectorWithError ,
+    ##
+    Ostap.Math.Interval               ,
+    Ostap.Math.ValueRange             )
 
 # =============================================================================
 
 # =============================================================================
 ## decorated methods 
 _new_methods_ = (
-    VE.Vector  . __str__  ,
-    VE.Vector  . __repr__ , 
-    VVE.Vector . __str__  ,
-    VVE.Vector . __repr__ , 
-    VVE.Vector . __len__  , 
-    VE . b2s              , 
-    VE . B2S              , 
-    VE . purity           ,  
-    VE . punzi            ,  
-    VE . precision        , 
-    VE . prec             , 
-    VE . FoM              , 
-    VE . FoM1             , 
-    VE . FoM2             , 
-    VE . background       , 
-    VE . __lt__           ,
-    VE . __le__           , 
-    VE . __gt__           , 
-    VE . __ge__           , 
-    VE . __eq__           , 
-    VE . __ne__           , 
-    VE . __hash__         , 
-    VE . minmax           ,
-    VE . gauss            , 
-    VE . poisson          ,
-    VE . __reduce__       ,
-    VE . pretty_print     ,
+    VE.Vector  . __str__   ,
+    VE.Vector  . __repr__  , 
+    VVE.Vector . __str__   ,
+    VVE.Vector . __repr__  , 
+    VVE.Vector . __len__   , 
+    VE . b2s               , 
+    VE . B2S               , 
+    VE . purity            ,  
+    VE . punzi             ,  
+    VE . precision         , 
+    VE . prec              , 
+    VE . FoM               , 
+    VE . FoM1              , 
+    VE . FoM2              , 
+    VE . background        , 
+    VE . __lt__            ,
+    VE . __le__            , 
+    VE . __gt__            , 
+    VE . __ge__            , 
+    VE . __eq__            , 
+    VE . __ne__            , 
+    VE . __hash__          , 
+    VE . minmax            ,
+    VE . gauss             , 
+    VE . poisson           ,
+    VE . pretty_print      ,
+    ##
+    VE       . __reduce__  ,
+    Interval . __reduce__  ,
+    VR       . __reduce__  ,
+    ##
+    Interval .__iter__     , 
+    VR       .__iter__     , 
    )
 
 # =============================================================================
