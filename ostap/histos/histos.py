@@ -2428,7 +2428,8 @@ def binom_interval_h1 ( accepted , rejected , func , interval = one_sigma ) :
         res    = func ( l1 , l2 , interval )
 
         ## unpack the interval  
-        minv, maxc = res 
+        minv, maxv = res
+         
         ## minv   = res.first
         ## maxv   = res.second
         #
