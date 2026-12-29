@@ -917,7 +917,6 @@ class TwoSamplesTest2 (TwoSamplesTestBase) :
                                                    weight1 = weight1 ,
                                                    weight2 = weight2 )
             normalize = False 
-
             
         # =====================================================================
         # check vector of t-values 
@@ -935,8 +934,7 @@ class TwoSamplesTest2 (TwoSamplesTestBase) :
                                      normalize  = normalize ,
                                      ## importance = True      )
                                      importance = False      )
-            
-        
+                    
         ## use permutations to get the p-values 
         from ostap.stats.pvalue import PERMUTATORS as RESAMPLER        
         resampler = RESAMPLER ( gofs         = self.gofs         ,

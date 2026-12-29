@@ -25,6 +25,7 @@ __all__     = (
     'nEff'                    , ## Compute effective sample size (Kish's design effect formula)
     'np2vct'                  , ## numpy arrays into SVectorWithError
     'eff_size'                , ## effective size of two samples
+    'subsample'               , ## get (random) sub-sample 
     ## 
     'structured2unstructured' , ## convert structured numpy-array to unstructured one
     ##
@@ -178,14 +179,15 @@ __all__     = (
     # =========================================================================
 ) # ===========================================================================
 # =============================================================================
-from   collections            import namedtuple 
-from   ostap.core.ostap_types import num_types, numpy_buffer_types, sized_types 
-from   ostap.utils.core       import typename
-from   ostap.stats.counters   import ECDF, WECDF 
-from   ostap.math.math_base   import data2vct, isfinite , FIRST_ENTRY , LAST_ENTRY
-from   ostap.math.math_ve     import significance
-from   ostap.math.ve          import VE
-import ostap.logger.symbols   as     S 
+from   collections             import namedtuple 
+from   ostap.core.ostap_types  import num_types, numpy_buffer_types, sized_types, integer_types 
+from   ostap.utils.core        import typename
+from   ostap.stats.counters    import ECDF, WECDF 
+from   ostap.math.math_base    import data2vct, isfinite , FIRST_ENTRY , LAST_ENTRY
+from   ostap.math.math_ve      import significance
+from   ostap.math.ve           import VE
+from   ostap.utils.random_seed import seed_for_NUMPY 
+import ostap.logger.symbols    as     S 
 import numpy, math
 # =============================================================================
 # logging 
@@ -988,7 +990,6 @@ def truncated_mean ( x         , *    ,
         
     return numpy.mean ( trimmed, axis = axis )
     
-
 # ============================================================================
 ECDF_types = ECDF , WECDF
 # ============================================================================
@@ -1011,6 +1012,127 @@ def data2ecdf ( data , weight = None ) :
     weight = numpy.ascontiguousarray ( weight )
     
     return WECDF ( data2vct ( data ) , data2vct ( weight ) ) 
+
+# =============================================================================
+## Get the (random) subsample for the given dataset
+#  One can specify either
+#  - `size`     of output data, OR 
+#  - `fraction` of input events
+#  @code
+#  data = ...
+#  weight = ...
+#  nd , nw = subsample ( data = data , weight = weight , size = 30 , replace = True )
+#  @endcode 
+def subsample ( data             ,
+                weight   = None  , * ,
+                size     = None  , 
+                fraction = None  ,
+                replace  = False ,
+                sample   = False , 
+                rng      = None  ) :
+    """ Get the (random) subsample for the given dataset
+    One can specify either
+    - `size` if piutput data, OR 
+    - `fraction` of events
+    >>> data = ...
+    >>> weight = ...
+    >>> nd , nw = subsample ( data = data , weight = weight , size = 30 , replace = True )
+    """
+    
+    ## (1) convert "integer" fraction to float fraction  :
+    if isinstance ( fraction , integer_types ) and 1 <  fraction : fraction = 1.0 / fraction 
+    
+    ## (2) one can specify EITHER size or FRACTION, not both:
+    valid_size     = isinstance ( size     , integer_types ) and 1 <= size
+    valid_fraction = isinstance ( fraction , float         ) and 0.0 < fraction < 1.0  
+    if valid_size == valid_fraction : raise ValueError ( "Invalid `size/fraction` : %s/%s" % ( size , fraction ) )
+
+    ## (3) check generator: 
+    if not isinstance ( rng , numpy.random.Generator ) :
+        seed = seed_for_NUMPY           ( rng   ) 
+        rng  = numpy.random.default_rng ( seed  ) 
+        return subsample ( data     ,
+                           weight   = weight   ,
+                           size     = size     ,
+                           fraction = fraction ,
+                           replace  = replace  ,
+                           sample   = sample   , 
+                           rng      = rng      )
+
+    ## (4) check input data
+    if not valid_data_shape    ( data          ) : raise TypeError ( "Invalid `data`   shape"     ) 
+    if not valid_weights_shape ( weight        ) : raise TypeError ( "Invalid `weight` shape"     ) 
+    if not compatible_weights  ( data , weight ) : raise TypeError ( "Incompatible `data/weight`" ) 
+    
+    ## (5) empty data ? 
+    N = num_samples ( data )
+    if 0 == N : return data , weight
+
+    ## (6) convert valid "fraction" into "size"
+    if valid_fraction :
+        n        = fraction * N 
+        new_size = rng.poisson ( n ) if sample else round ( n )
+        new_size = max ( 1 , int ( new_size ) ) 
+        if not replace : new_size = min ( N , new_size )
+        return subsample ( data ,
+                           weight   = weight   ,
+                           size     = new_size ,
+                           fraction = None     ,
+                           replace  = replace  ,
+                           sample   = False    , 
+                           rng      = rng      )
+    
+    ## (7) final check:
+    if not valid_size : raise ValueError ( "Invalid `size` %s" % size )
+    
+    ## (8) final check:
+    if N < size and not replace : 
+        raise ValueError ( "Invalid `size/N/replace` %s/%s/%s" % ( size , N , replace ) )
+
+    ## (9) sample "size" if requested     
+    if sample :
+        new_size = rng.poisson ( size ) 
+        new_size = max ( 1 , int ( new_size ) ) 
+        if not replace : new_size = min ( N , new_size )
+        return subsample ( data ,
+                           weight   = weight   ,
+                           size     = new_size ,
+                           fraction = None     ,
+                           replace  = replace  ,
+                           sample   = False    , 
+                           rng      = rng      )
+
+    
+    ## (10) convert data to numpy 
+    data_np = numpy.asarray ( data )
+     
+    ## (11) get the random indices 
+    indices = rng.choice ( N , size = size , replace = replace )
+    
+    ## (12) make a data slice 
+    data_sub = data_np [ indices ]
+
+    ## (13) check... 
+    NS = num_samples ( data_sub ) 
+    if NS != size : raise ValueError ( "Data lenght is invalid" ) 
+
+    ## (14) weight is trivial, skip ...
+    if weight_trivial ( weight ) : return data_sub, None
+
+    ## (15) convert weight to numpy  
+    weight_np = numpy.asarray ( weight )
+    if   1 < weight_np.ndim  : weight_np = numpy.reshape    ( weight_np , (-1,) )
+    elif weight_np.ndim == 0 : weight_np = numpy.atleast_1d ( weight_np )
+
+    ## (16) chelk the size
+    if num_samples ( weight_np ) != N : raise ValueError ( "Weight lenght is invalid/1" )         
+
+    ## (17) make a weight slice
+    weight_sub = weight_np [ indices ]    
+    if num_samples ( weight_sub ) != NS : raise ValueError( "`Data/weight` mismatch")
+
+    ## (18) result:
+    return data_sub, weight_sub
 
 # =============================================================================
 ## comparison result  

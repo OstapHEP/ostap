@@ -1,14 +1,15 @@
+# v3.9.2.0
+
 ## New features
 
    1. Add priminite classes `Ostap::Math::Interval` and `Ostap::Math::ValueRange`	
    1. Make use of new classes for bonomal intervals 
-   1. Empirical cunmulative distribution functions: Add method to estimaet the uncertainties for quantile functions 
-      
+   1. Empirical cumulative distribution functions: Add method to estimate the uncertainties for quantiles
+   1. Add `subsample` function to `ostap.stats.utuls` module to get random subsample (with weights) of given dataset 
    
 ## Bug fixes
 
 ## Backward incompatible
-
 
 # v3.9.1.0
 
