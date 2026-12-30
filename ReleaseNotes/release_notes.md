@@ -2,6 +2,16 @@
 
 ## New features
 
+   1. Few tweaks for Random-Axes/Cramer-Wold TwoSaples test
+   
+## Bug fixes
+
+## Backward incompatible
+
+# v3.9.2.0
+
+## New features
+
    1. Add priminite classes `Ostap::Math::Interval` and `Ostap::Math::ValueRange`	
    1. Make use of new classes for bonomal intervals 
    1. Empirical cumulative distribution functions: Add method to estimate the uncertainties for quantiles

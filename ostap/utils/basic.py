@@ -46,6 +46,7 @@ __all__     = (
     'SafeLoop'             , ## A safe loop wrapper that catches `KeyboardInterrupt` 
     'safe_loop'            , ## A safe loop wrapper that catches `KeyboardInterrupt` 
     ##
+    'GC'                   , ## Call gc as context manager 
     'LoopGC'               , ## Loop wrapper that calls `gc.collect`
     'loop_GC'              , ## Loop wrapper that calls `gc.collect`
     'gc_loop'              , ## Loop wrapper that calls `gc.collect`    
@@ -533,6 +534,24 @@ def loop_GC ( iterable   ,
 
 gc_loop  = loop_GC
 
+
+# =============================================================================
+## Trivial contetx manager that calls gc at the exit
+class GC(object) :
+    """ Trivial contetx manager that calls gc at the exit
+    """
+    ## context manager: ENTER 
+    def __enter__ ( self ) :
+        """ Context manager: ENTER
+        """
+        return self
+    ## context manager: EXIT 
+    def __exit__ ( self , *_ ) :
+        """ Context manager: EXIT 
+        """
+        gc.collect ()
+
+        
 # =============================================================================
 if __name__ == '__main__' :
 
