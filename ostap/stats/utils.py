@@ -305,15 +305,13 @@ method_MD      = method_name ( 'Mood'                          )
 method_VDW     = method_name ( 'Van der Waerden'               )
 method_BM      = method_name ( 'Brunner-Munzel'                )
 method_ES      = method_name ( 'Epps-Singleton'                )
-method_RA      = method_name ( 'Cramer-Wold'                   )
+method_RA      = method_name ( 'Random Axes/Cramer-Wold'       )
 
 ## Unformity methods 
 method_MS      = method_name ( "Moran-spacing" )
 method_MXS     = method_name ( "Max-spacing"   )
 method_GW      = method_name ( "Greenwood"     )
 method_LT      = method_name ( "Log-tail"      )
-
-   
 
 method_NLL     = method_name ( f'-{S.delta_symbol}log{S.script_L}' if S.show else 'Negative Delta Likelihood' ) 
 method_AIC     = method_name ( 'Akaike IC'   )

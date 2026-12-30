@@ -207,7 +207,7 @@ def zw_zc(x, y):
             a = ni / (j - 0.5) - 1.0
             b = N / (Rij - 0.5) - 1.0
             u += math.log(a) * math.log(b)
-    return u / N  # исходная левосторонняя Z_C; с минусом для smaller = closer
+    return u / N  
 
 
 

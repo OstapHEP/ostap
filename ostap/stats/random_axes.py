@@ -74,7 +74,7 @@ __all__     = (
 # =============================================================================
 from   ostap.core.ostap_types   import sequence_types 
 from   ostap.utils.core         import typename 
-from   ostap.utils.basic        import classprop, LoopGC 
+from   ostap.utils.basic        import classprop, LoopGC, GC  
 from   ostap.stats.pvalue       import make_permutations
 from   ostap.utils.config       import Config
 from   ostap.stats.gof          import AGoFnp
@@ -200,7 +200,7 @@ class RandomAxes(AGoFnp,Config) :
                           nToys             = self.__nToys             ,
                           weights_supported = self.__weights_supported ,
                           two_samples       = True                     , 
-                          comparators       = '[ %s ]' % ( ', '.join ( str ( c.method ) for c in self.__comparators ) ) ,
+                          comparators       = '[ %s ]' % ( ', '.join ( sorted ( str ( c.method ) for c in self.__comparators ) ) )  ,
                           symbol            = self.symbol              , 
                           method            = self.method              ,                           
                           random_state      = random_state             )  
@@ -376,16 +376,12 @@ class RandomAxes(AGoFnp,Config) :
         n_comps  = self.nComps
         t_matrix = numpy.empty ( ( n_comps , n_axes ) , dtype = numpy.float64 )
 
-        silent = self.silent ## or not self.progress
+        silent = True ## self.silent ## or not self.progress
         for i in progress_bar ( n_axes , description = '#Axes:' , silent = silent ) :  
             u = proj1 [ : , i ]
             v = proj2 [ : , i ]
-            for c_idx , comp in enumerate ( self.comparators ) :
-                t_matrix [ c_idx , i ] = comp.tvalue ( data1     = u       , 
-                                                       data2     = v       , 
-                                                       weight1   = weight1 , 
-                                                       weight2   = weight2 , 
-                                                       normalize = False   )
+            t_matrix  [ : , i ] = self.t_vector ( u , v , weight1 = weight1 , weight2 = weight2 )
+            
         return t_matrix
 
     # =========================================================================
@@ -401,37 +397,87 @@ class RandomAxes(AGoFnp,Config) :
         n_comps  = self.nComps
         t_matrix = numpy.empty ( ( n_comps , n_axes ) , dtype = numpy.float64 )
 
-        silent = self.silent ## or not self.progress
+        silent = True ## self.silent ## or not self.progress
         for i in progress_bar ( n_axes , description = '#Axes:' , silent = silent ) :
             
             axis = self.axes [ i ]
             # Compute 1D projections only for the current axis and release them right after
             u    = numpy.dot ( data1 , axis )
             v    = numpy.dot ( data2 , axis )
-            for c_idx , comp in enumerate ( self.comparators ) :
-                t_matrix [ c_idx , i ] = comp.tvalue ( data1     = u       ,
-                                                       data2     = v       ,
-                                                       weight1   = weight1 ,
-                                                       weight2   = weight2 ,
-                                                       normalize = False   )
+            t_matrix [ : , i ] = self.t_vector ( u , v , weight1 = weight1 , weight2 = weight2 )
             del u , v
 
         return t_matrix
 
-    ## # =========================================================================
-    ## ## Public helper to compute t-matrix from precomputed projections
-    ## def t_matrix ( self    ,
-    ##               proj1   ,
-    ##               proj2   , * ,
-    ##               weight1 = None ,
-    ##               weight2 = None ) :
-    ##    """ Compute t-matrix from already projected data 
-    ##    """
-    ##    return self.t_matrix_from_proj ( proj1     = proj1   ,
-    ##                                     proj2     = proj2   ,
-    ##                                     weight1   = weight1 ,
-    ##                                     weight2   = weight2 )
+    # =========================================================================
+    ## Internal helper to compute t-matrix by projecting onto each axis on the fly
+    def t_matrix_parallel ( self    ,
+                            data1   ,
+                            data2   , * ,
+                            weight1 = None ,
+                            weight2 = None ) :
+        
+        """ Project samples onto each axis one by one to avoid storing full (N, nAxes) matrices.
+        """
+        n_axes   = self.nAxes
+        n_comps  = self.nComps
+        t_matrix = numpy.empty ( ( n_comps , n_axes ) , dtype = numpy.float64 )
+        
+        from ostap.utils.basic       import numcpu
+        from ostap.utils.memory      import memory_enough
+        from ostap.parallel.parallel import WorkManager
+          
+        me       = math.floor ( memory_enough() ) + 1 
     
+        arguments = [] 
+        ## loop over all axes and dprepare argument list
+        for i in range ( n_axes ) :
+            axis = self.axes [ i ]
+            # Compute 1D projections
+            u    = numpy.dot ( data1 , axis )
+            v    = numpy.dot ( data2 , axis )
+            data_item = u , v , weight1 , weight2                                 
+            arguments.append ( data_item )
+            
+        arguments = tuple ( arguments )
+        njobs     = len ( arguments )
+        if not self.silent : logger.info ( 'RandomAxes %s : #%d parallel subjobs to run' % ( S.p_value_expr , njobs ) )
+                
+        with GC() , WorkManager ( silent = self.silent ) as manager :
+            
+            ## submit parallel jobs
+            description = '#Calc'
+            index       = 0 
+            for t_array in manager.execute ( self.t_vector_star ,
+                                             arguments     ,    
+                                             block_size    = min ( me , 2 * numcpu () ) , 
+                                             progress      = self.progress    ,
+                                             njobs         = njobs            ,
+                                             description   = description      ) :
+        
+                t_matrix [ : , index ] = t_array 
+                index += 1   
+                      
+            del arguments 
+                                   
+        return t_matrix
+
+    # ========================================================================    
+    ## Get t-vector: t-value response of for each comparator
+    def t_vector ( self , u , v , weight1 = None , weight2 = None  ) :
+        """ Get t-vector: t-value response for each comparator
+        """
+        return numpy.fromiter ( ( comp.tvalue ( data1     = u       ,
+                                                data2     = v       ,
+                                                weight1   = weight1 ,
+                                                weight2   = weight2 ,
+                                                normalize = False   ) for comp in self.comparators ) ,
+                               dtype = numpy.float64 ,
+                               count = self.nComps   )
+        
+    ## Get t-vector: t-value response of for each comparator
+    def t_vector_star ( self , args ) : return self.t_vector ( *args )
+       
     # =========================================================================
     ## Calculate the matrix (#comparators x #axes) of t-values
     #  @code
@@ -478,6 +524,15 @@ class RandomAxes(AGoFnp,Config) :
         proj_dtype = numpy.result_type ( numpy.asarray ( data1 ).dtype ,
                                          numpy.asarray ( data2 ).dtype ,
                                          self.axes.dtype )
+        
+        
+        ## make a try to calculate it in parallel 
+        if self.parallel : 
+            return self.t_matrix_parallel ( data1     = data1   ,
+                                            data2     = data2   ,
+                                            weight1   = weight1 ,
+                                            weight2   = weight2 )
+
 
         # Use dense projection matrices only when they stay within the budget
         if self.use_dense_projections ( len ( data1 ) , len ( data2 ) , n_axes , proj_dtype ) :
@@ -680,53 +735,39 @@ class RandomAxes(AGoFnp,Config) :
         rows  = T.remove_empty_columns ( rows )
         title = title if title else '%s Random Axes/%s #axes=%d #comps=%d' % ( self.symbol, self.method , self.nAxes, self.nComps ) 
         return T.table ( rows , title = title , prefix = prefix , alignment = 'llcccccccc' , style = style )
-        
+
+
 # =============================================================================
-## @class RA_PERMUTATOR
-#  Helper class - permutator for RandomAxis  estamator
-class RA_PERMUTATOR(object) :
-    """ Helper class - permutator for RandomAxis  estamator
+## @class RA_HELPER
+#  Helper base class for calculator & permutator for RandomAxis  estamator
+class RA_HELPER(object) :
+    """ Helper base class for calculator and permutator for RandomAxis  estamator
     """
     def __init__ ( self                ,
                    estimator           ,
-                   t_values            , 
-                   dense_proj          , 
                    data1               ,
                    data2               ,
                    weight1      = None ,
                    weight2      = None ,
-                   random_state = None ,
+                   random_state = None , 
                    description  = ''   ) :
                 
         if not isinstance ( estimator , RandomAxes ) :
-            raise TypeError ( "Invaid type for `estiamtor': %s" % typename ( estimator ) )
+            raise TypeError ( "Invaid type for `estimator': %s" % typename ( estimator ) )
 
         self.__random_axes  = estimator        
-        self.__t_values     = t_values 
-        self.__dense_proj   = True if dense_proj else False 
-        self.__data1        = data1
-        self.__data2        = data2
-        self.__weight1      = weight1 
-        self.__weight2      = weight2
         self.__random_state = random_state 
-        
-        if not description : description = U.symbol_PERMUTATION + ' ' + S.fixed_width ( estimator.symbol , 4 ) + ':'
         self.__description  = description  
             
     # =========================================================================
     ## Serialize the object for multiprocessing
     def __getstate__ ( self ) :
-        """ Serialize state dictionary without redundant original ds2
+        """ Serialize state dictionary
         """
         state = {} 
         state [ 'random_axes'  ] = self.random_axes 
-        state [ 't_values'     ] = self.__t_values  
-        state [ 'dense_proj'   ] = self.__dense_proj 
-        state [ 'data1'        ] = self.__data1 
-        state [ 'data2'        ] = self.__data2
-        state [ 'weight1'      ] = self.__weight1 
-        state [ 'weight2'      ] = self.__weight2 
-        state [ 'random_state' ] = self.random_state   
+        
+        state [ 'random_state' ] = self.__random_state   
         state [ 'description'  ] = self.__description
         ##
         return state
@@ -736,56 +777,16 @@ class RA_PERMUTATOR(object) :
         """ Restore object state from dictionary
         """
         self.__random_axes  = state.pop ( 'random_axes'  )
-        self.__t_values     = state.pop ( 't_values'     )
-        self.__dense_proj   = state.pop ( 'dense_proj'   )
-        self.__data1        = state.pop ( 'data1'        )
-        self.__data2        = state.pop ( 'data2'        )
-        self.__weight1      = state.pop ( 'weight1'      )
-        self.__weight2      = state.pop ( 'weight2'      )
+       
         self.__random_state = state.pop ( 'random_state' )
         self.__description  = state.pop ( 'description'  ) 
 
-    @property
-    def data1 ( self ) :
-        """`data1` : the first dataset
-        """
-        return self.__data1 
-
-    @property
-    def data2 ( self ) :
-        """`data2` : the second  dataset
-        """
-        return self.__data2
-    
-    @property
-    def weight1 ( self ) :
-        """`weight1` : the first weight
-        """
-        return self.__weight1 
-
-    @property
-    def weight2 ( self ) :
-        """`weight2` : the second weight
-        """
-        return self.__weight2 
-        
+   
     @property
     def random_state ( self ) :
         """`random_state` :  random seed fo toys/permuattinos/bootstrapping
         """
         return self.__random_state 
-
-    @property
-    def dense_proj ( self ) :
-        """`dense_proj` : use `dense-projections' branch 
-        """
-        return self.__dense_proj
-                               
-    @property
-    def t_values ( self ) :
-        """`t_values` : observed t-values 
-        """
-        return self.__t_values 
     
     @property
     def description ( self ) :
@@ -799,7 +800,102 @@ class RA_PERMUTATOR(object) :
         """
         return self.__random_axes 
 
+# =============================================================================
+## @class RA_PERMUTATOR
+#  Helper class - permutator for RandomAxis  estamator
+class RA_PERMUTATOR(RA_HELPER) :
+    """ Helper class - permutator for RandomAxis  estamator
+    """
+    def __init__ ( self                ,
+                   estimator           ,
+                   t_values            , 
+                   dense_proj          , 
+                   data1               ,
+                   data2               ,
+                   weight1      = None ,
+                   weight2      = None ,
+                   random_state = None ,
+                   description  = ''   ) :
+                
+        self.__t_values     = t_values 
+        self.__dense_proj   = True if dense_proj else False 
+        
+        self.__data1        = data1
+        self.__data2        = data2
+        self.__weight1      = weight1 
+        self.__weight2      = weight2
+               
+        if not description : description = U.symbol_PERMUTATION + ' ' + S.fixed_width ( estimator.symbol , 4 ) + ':'
+      
+        super().__init__ ( estimator    = estimator     , 
+                           random_state = random_state  , 
+                           description  = description   ) 
+
+    # =========================================================================
+    ## Serialize the object for multiprocessing
+    def __getstate__ ( self ) :
+        """ Serialize state dictionary without redundant original ds2
+        """
+        state = super().__getstate__() 
+        state [ 't_values'     ] = self.__t_values  
+        state [ 'dense_proj'   ] = self.__dense_proj
+        state [ 'data1'        ] = self.__data1 
+        state [ 'data2'        ] = self.__data2
+        state [ 'weight1'      ] = self.__weight1 
+        state [ 'weight2'      ] = self.__weight2 
+        ##
+        return state
     
+    ## De-serialize the object
+    def __setstate__ ( self , state ) :
+        """ Restore object state from dictionary
+        """ 
+        self.__t_values     = state.pop ( 't_values'     )
+        self.__dense_proj   = state.pop ( 'dense_proj'   )
+        self.__data1        = state.pop ( 'data1'        )
+        self.__data2        = state.pop ( 'data2'        )
+        self.__weight1      = state.pop ( 'weight1'      )
+        self.__weight2      = state.pop ( 'weight2'      )
+        ##
+        return super().__setstate__ ( state )
+        
+    @property
+    def dense_proj ( self ) :
+        """`dense_proj` : use `dense-projections' branch 
+        """
+        return self.__dense_proj
+                               
+    @property
+    def t_values ( self ) :
+        """`t_values` : observed t-values 
+        """
+        return self.__t_values 
+      
+      
+    @property
+    def data1 ( self ) :
+        """`data1` : the first dataset
+        """
+        return self.__data1 
+      
+    @property
+    def data2 ( self ) :
+        """`data2` : the second  dataset
+        """
+        return self.__data2
+          
+    @property
+    def weight1 ( self ) :
+        """`weight1` : the first weight
+        """
+        return self.__weight1 
+      
+    @property
+    def weight2 ( self ) :
+        """`weight2` : the second weight
+        """
+        return self.__weight2 
+              
     # =========================================================================
     ## Run N resamplings/permutations/boostrappings
     #  @code
@@ -835,10 +931,8 @@ class RA_PERMUTATOR(object) :
                                                               description  = self.description ) ) : 
             
             ## get new matrix of t-values 
-            if self.dense_proj : tmatrix = random_axes.t_matrix_from_proj  ( proj1   = ds1 , proj2   = ds2 , 
-                                                                             weight1 = w1  , weight2 = w2  )
-            else               : tmatrix = random_axes.t_matrix_on_the_fly ( data1   = ds1 , data2   = ds2 ,
-                                                                             weight1 = w1  , weight2 = w2  )
+            if self.dense_proj : tmatrix = random_axes.t_matrix_from_proj  ( proj1 = ds1 , proj2 = ds2 , weight1 = w1 , weight2 = w2 )
+            else               : tmatrix = random_axes.t_matrix_on_the_fly ( data1 = ds1 , data2 = ds2 , weight1 = w1 , weight2 = w2 )
             
             ## max t-value 
             tm_max = numpy.max ( tmatrix , axis = 1 )
@@ -917,6 +1011,8 @@ class RA_PERMUTATOR(object) :
         ## final results 
         return p_counters, p_counter  
     
+
+        
 # =============================================================================
 if '__main__' == __name__ :
 
