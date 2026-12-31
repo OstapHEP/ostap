@@ -1,4 +1,14 @@
-# v3.9.2.0
+# v3.9.4.0
+
+## New features
+
+   1. More tweaks&fixes  for Random-Axes/Cramer-Wold TwoSaples test
+   
+## Bug fixes
+
+## Backward incompatible
+
+# v3.9.3.0
 
 ## New features
 

@@ -745,10 +745,6 @@ class RA_HELPER(object) :
     """
     def __init__ ( self                ,
                    estimator           ,
-                   data1               ,
-                   data2               ,
-                   weight1      = None ,
-                   weight2      = None ,
                    random_state = None , 
                    description  = ''   ) :
                 
@@ -766,7 +762,6 @@ class RA_HELPER(object) :
         """
         state = {} 
         state [ 'random_axes'  ] = self.random_axes 
-        
         state [ 'random_state' ] = self.__random_state   
         state [ 'description'  ] = self.__description
         ##
@@ -777,7 +772,6 @@ class RA_HELPER(object) :
         """ Restore object state from dictionary
         """
         self.__random_axes  = state.pop ( 'random_axes'  )
-       
         self.__random_state = state.pop ( 'random_state' )
         self.__description  = state.pop ( 'description'  ) 
 
